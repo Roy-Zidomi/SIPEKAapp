@@ -1,0 +1,271 @@
+openapi: 3.1.0
+info:
+  title: FixFlow Campus API
+  version: 0.1.0
+  description: API MVP. Browser authentication uses secure Supabase session cookies; mutating requests also require Origin and X-CSRF-Token.
+servers:
+  - url: /api/v1
+security:
+  - cookieSession: []
+tags:
+  - name: Auth
+  - name: Tickets
+  - name: Attachments
+  - name: Admin
+paths:
+  /health:
+    get:
+      security: []
+      responses:
+        "200": { description: Service process is available }
+  /auth/csrf:
+    get:
+      security: []
+      tags: [Auth]
+      responses:
+        "200": { description: CSRF token and SameSite cookie }
+  /auth/login:
+    post:
+      security: []
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+      responses:
+        "200": { description: Authenticated session cookie }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /auth/me:
+    get:
+      tags: [Auth]
+      responses:
+        "200": { description: Current application profile and server-derived role }
+        "401": { $ref: "#/components/responses/Error" }
+  /auth/password:
+    post:
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password, confirmation]
+              properties:
+                password: { type: string, minLength: 12 }
+                confirmation: { type: string, minLength: 12 }
+      responses:
+        "200": { description: Password changed and initial-password restriction cleared }
+        "422": { $ref: "#/components/responses/Error" }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      responses:
+        "204": { description: Session revoked and cookies cleared }
+  /reference-data:
+    get:
+      parameters:
+        - in: query
+          name: entity
+          required: true
+          schema: { type: string, enum: [buildings, rooms, facilities, facility-categories, ticket-categories, vendors, technicians] }
+        - in: query
+          name: parent_id
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Active reference options filtered for the current role }
+  /tickets:
+    get:
+      tags: [Tickets]
+      parameters:
+        - { in: query, name: q, schema: { type: string, maxLength: 100 } }
+        - { in: query, name: status, schema: { $ref: "#/components/schemas/TicketStatus" } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: page_size, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        "200": { description: Object-scoped ticket page }
+    post:
+      tags: [Tickets]
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateTicket" }
+      responses:
+        "201": { description: Ticket created atomically with history }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /tickets/{ticketId}:
+    get:
+      tags: [Tickets]
+      parameters: [{ $ref: "#/components/parameters/TicketId" }]
+      responses:
+        "200": { description: Role-filtered ticket detail }
+        "404": { $ref: "#/components/responses/Error" }
+  /tickets/{ticketId}/information:
+    post:
+      tags: [Tickets]
+      parameters: [{ $ref: "#/components/parameters/TicketId" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      responses: { "201": { description: Reporter supplied requested information }, "409": { $ref: "#/components/responses/Error" } }
+  /tickets/{ticketId}/triage:
+    post:
+      tags: [Tickets]
+      parameters: [{ $ref: "#/components/parameters/TicketId" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      responses: { "200": { description: Information requested, ticket triaged, or rejected }, "409": { $ref: "#/components/responses/Error" } }
+  /tickets/{ticketId}/assignments:
+    post:
+      tags: [Tickets]
+      parameters: [{ $ref: "#/components/parameters/TicketId" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      responses: { "201": { description: Internal or external assignment created }, "409": { $ref: "#/components/responses/Error" } }
+  /tickets/{ticketId}/transitions:
+    post:
+      tags: [Tickets]
+      parameters: [{ $ref: "#/components/parameters/TicketId" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      responses: { "200": { description: START, WAIT, RESUME, or CANCEL completed }, "409": { $ref: "#/components/responses/Error" } }
+  /tickets/{ticketId}/work-logs:
+    post:
+      tags: [Tickets]
+      parameters: [{ $ref: "#/components/parameters/TicketId" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      responses: { "201": { description: Append-only work log created }, "422": { $ref: "#/components/responses/Error" } }
+  /tickets/{ticketId}/resolutions:
+    post:
+      tags: [Tickets]
+      parameters: [{ $ref: "#/components/parameters/TicketId" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      responses: { "201": { description: Pending resolution created and ticket moved to RESOLVED }, "409": { $ref: "#/components/responses/Error" } }
+  /tickets/{ticketId}/comments:
+    post:
+      tags: [Tickets]
+      parameters: [{ $ref: "#/components/parameters/TicketId" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      responses: { "201": { description: Comment created with requested visibility }, "409": { $ref: "#/components/responses/Error" } }
+  /tickets/{ticketId}/timeline:
+    get:
+      tags: [Tickets]
+      parameters: [{ $ref: "#/components/parameters/TicketId" }]
+      responses: { "200": { description: Filtered chronological events } }
+  /resolutions/{resolutionId}/verifications:
+    post:
+      tags: [Tickets]
+      parameters:
+        - { in: path, name: resolutionId, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      responses: { "201": { description: ACCEPTED closes ticket; RETURNED resumes work }, "409": { $ref: "#/components/responses/Error" } }
+  /attachments/upload-intents:
+    post:
+      tags: [Attachments]
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      responses: { "201": { description: Private signed upload intent valid for two hours }, "413": { $ref: "#/components/responses/Error" }, "507": { $ref: "#/components/responses/Error" } }
+  /attachments/{attachmentId}/complete:
+    post:
+      tags: [Attachments]
+      parameters:
+        - { in: path, name: attachmentId, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      responses: { "200": { description: Object decoded and marked VALIDATED }, "415": { $ref: "#/components/responses/Error" } }
+  /attachments/{attachmentId}/cancel:
+    post:
+      tags: [Attachments]
+      parameters: [{ in: path, name: attachmentId, required: true, schema: { type: string, format: uuid } }]
+      responses: { "204": { description: Unlinked object removed } }
+  /attachments/{attachmentId}/access:
+    get:
+      tags: [Attachments]
+      parameters: [{ in: path, name: attachmentId, required: true, schema: { type: string, format: uuid } }]
+      responses: { "200": { description: Authorized signed read URL valid for 60 seconds }, "404": { $ref: "#/components/responses/Error" } }
+  /admin/users:
+    get:
+      tags: [Admin]
+      responses: { "200": { description: Account page without credentials } }
+    post:
+      tags: [Admin]
+      responses: { "201": { description: Auth identity and application profile provisioned; initial password returned once } }
+  /admin/users/{userId}:
+    patch:
+      tags: [Admin]
+      parameters: [{ in: path, name: userId, required: true, schema: { type: string, format: uuid } }]
+      responses: { "200": { description: Profile, role, or active state updated }, "409": { $ref: "#/components/responses/Error" } }
+  /admin/users/{userId}/reset-credentials:
+    post:
+      tags: [Admin]
+      parameters: [{ in: path, name: userId, required: true, schema: { type: string, format: uuid } }]
+      responses: { "200": { description: New initial password returned once } }
+  /admin/master-data/{entity}:
+    get:
+      tags: [Admin]
+      parameters: [{ in: path, name: entity, required: true, schema: { type: string } }]
+      responses: { "200": { description: Allowlisted master entity list } }
+    post:
+      tags: [Admin]
+      parameters: [{ in: path, name: entity, required: true, schema: { type: string } }]
+      responses: { "201": { description: Master record created } }
+  /admin/master-data/{entity}/{id}:
+    patch:
+      tags: [Admin]
+      parameters:
+        - { in: path, name: entity, required: true, schema: { type: string } }
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      responses: { "200": { description: Master record corrected or soft-deactivated } }
+  /admin/service-settings:
+    get:
+      tags: [Admin]
+      responses: { "200": { description: Service limits and identity } }
+    patch:
+      tags: [Admin]
+      responses: { "200": { description: Service settings updated and audited } }
+components:
+  securitySchemes:
+    cookieSession:
+      type: apiKey
+      in: cookie
+      name: sb-access-token
+  parameters:
+    TicketId:
+      in: path
+      name: ticketId
+      required: true
+      schema: { type: string, format: uuid }
+    IdempotencyKey:
+      in: header
+      name: Idempotency-Key
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    Error:
+      description: Error envelope
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+  schemas:
+    TicketStatus:
+      type: string
+      enum: [SUBMITTED, NEED_INFORMATION, TRIAGED, ASSIGNED, IN_PROGRESS, WAITING, RESOLVED, CLOSED, REJECTED, CANCELLED]
+    CreateTicket:
+      type: object
+      required: [room_id, title, description]
+      properties:
+        room_id: { type: string, format: uuid }
+        facility_id: { type: [string, "null"], format: uuid }
+        title: { type: string, minLength: 5, maxLength: 160 }
+        description: { type: string, minLength: 10, maxLength: 5000 }
+        urgent_flag: { type: boolean, default: false }
+        related_ticket_id: { type: [string, "null"], format: uuid }
+        attachment_ids: { type: array, maxItems: 3, items: { type: string, format: uuid } }
+    ErrorEnvelope:
+      type: object
+      required: [error, request_id]
+      properties:
+        error:
+          type: object
+          required: [code, message, field_errors]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            field_errors: { type: object, additionalProperties: { type: array, items: { type: string } } }
+        request_id: { type: string, format: uuid }

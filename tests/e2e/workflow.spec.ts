@@ -1,0 +1,108 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const adminEmail = process.env.E2E_ADMIN_EMAIL;
+const adminPassword = process.env.E2E_ADMIN_PASSWORD;
+
+async function login(page: Page, email: string, password: string) {
+  const response = await page.request.post("/api/v1/auth/login", {
+    data: { email, password },
+    headers: { origin: "http://127.0.0.1:3000" },
+  });
+  expect(response.ok(), await response.text()).toBe(true);
+}
+
+async function mutate<T>(page: Page, path: string, body: unknown, method = "POST"): Promise<T> {
+  const csrfResponse = await page.request.get("/api/v1/auth/csrf");
+  const csrfBody = await csrfResponse.json();
+  const response = await page.request.fetch(path, {
+    method,
+    data: body,
+    headers: {
+      "x-csrf-token": csrfBody.data.csrf_token,
+      "idempotency-key": crypto.randomUUID(),
+      origin: "http://127.0.0.1:3000",
+    },
+  });
+  const payload = response.status() === 204 ? undefined : await response.json();
+  expect(response.ok(), JSON.stringify(payload)).toBe(true);
+  return payload?.data as T;
+}
+
+async function logout(page: Page) {
+  await mutate(page, "/api/v1/auth/logout", {});
+}
+
+test("alur terautentikasi laporan sampai CLOSED", async ({ page }, testInfo) => {
+  test.skip(!adminEmail || !adminPassword, "Kredensial admin E2E tidak tersedia.");
+  test.skip(testInfo.project.name.includes("mobile"), "Workflow mutasi dijalankan satu kali pada project desktop.");
+  await page.goto("/");
+  await login(page, adminEmail!, adminPassword!);
+  const run = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  const initialUsers: Record<string, { email: string; password: string; id: string }> = {};
+  for (const role of ["REPORTER", "COORDINATOR", "TECHNICIAN"] as const) {
+    const email = `${role.toLowerCase()}.${run}@example.test`;
+    const created = await mutate<{ user: { id: string }; temporary_password: string }>(page, "/api/v1/admin/users", {
+      display_name: `${role} E2E`, email, role,
+    });
+    initialUsers[role] = { email, password: created.temporary_password, id: created.user.id };
+  }
+  const technicianMaster = await mutate<{ id: string }>(page, "/api/v1/admin/master-data/technicians", {
+    type: "INTERNAL", name: "Teknisi E2E", user_id: initialUsers.TECHNICIAN.id, specialty: "E2E",
+  });
+  await logout(page);
+
+  const changedPasswords: Record<string, string> = {};
+  for (const role of ["REPORTER", "COORDINATOR", "TECHNICIAN"] as const) {
+    await login(page, initialUsers[role].email, initialUsers[role].password);
+    const password = `E2E-${role}-${run}-aA1!`;
+    await mutate(page, "/api/v1/auth/password", { password, confirmation: password });
+    changedPasswords[role] = password;
+    await logout(page);
+  }
+
+  await login(page, initialUsers.REPORTER.email, changedPasswords.REPORTER);
+  const roomResponse = await page.request.get("/api/v1/reference-data?entity=rooms");
+  const rooms = await roomResponse.json();
+  const ticket = await mutate<{ id: string; version: number }>(page, "/api/v1/tickets", {
+    room_id: rooms.data.items[0].id,
+    facility_id: null,
+    title: "Lampu ruang uji tidak menyala",
+    description: "Lampu tidak menyala ketika sakelar diaktifkan pada pengujian E2E.",
+    urgent_flag: false,
+    attachment_ids: [],
+  });
+  await logout(page);
+
+  await login(page, initialUsers.COORDINATOR.email, changedPasswords.COORDINATOR);
+  const categoriesResponse = await page.request.get("/api/v1/reference-data?entity=ticket-categories");
+  const categories = await categoriesResponse.json();
+  const triaged = await mutate<{ version: number }>(page, `/api/v1/tickets/${ticket.id}/triage`, {
+    action: "TRIAGE", category_id: categories.data.items[0].id, priority: "MEDIUM", expected_version: ticket.version,
+  });
+  const assigned = await mutate<{ version: number }>(page, `/api/v1/tickets/${ticket.id}/assignments`, {
+    handler_type: "INTERNAL", internal_technician_id: technicianMaster.id, expected_version: triaged.version,
+  });
+  await logout(page);
+
+  await login(page, initialUsers.TECHNICIAN.email, changedPasswords.TECHNICIAN);
+  const started = await mutate<{ version: number }>(page, `/api/v1/tickets/${ticket.id}/transitions`, {
+    action: "START", expected_version: assigned.version,
+  });
+  await mutate(page, `/api/v1/tickets/${ticket.id}/work-logs`, {
+    event_type: "ACTION", visibility: "PUBLIC", description: "Mengganti lampu uji.", occurred_at: new Date().toISOString(), attachment_ids: [],
+  });
+  const resolution = await mutate<{ id: string; version: number }>(page, `/api/v1/tickets/${ticket.id}/resolutions`, {
+    action_summary: "Lampu diganti", test_result: "Lampu menyala stabil", no_photo_reason: "Skenario E2E tanpa foto",
+    occurred_at: new Date().toISOString(), attachment_ids: [], expected_version: started.version,
+  });
+  await logout(page);
+
+  await login(page, initialUsers.COORDINATOR.email, changedPasswords.COORDINATOR);
+  const closed = await mutate<{ ticket_status: string }>(page, `/api/v1/resolutions/${resolution.id}/verifications`, {
+    decision: "ACCEPTED", notes: "Hasil uji diterima pada skenario E2E.", verified_at: new Date().toISOString(), expected_version: resolution.version,
+  });
+  expect(closed.ticket_status).toBe("CLOSED");
+  const detailResponse = await page.request.get(`/api/v1/tickets/${ticket.id}`);
+  const detail = await detailResponse.json();
+  expect(detail.data.ticket.status).toBe("CLOSED");
+});

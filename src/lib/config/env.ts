@@ -1,0 +1,53 @@
+import { z } from "zod";
+
+const publicSchema = z.object({
+  NEXT_PUBLIC_SUPABASE_URL: z.url(),
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(20),
+});
+
+const serverSchema = publicSchema.extend({
+  SUPABASE_SECRET_KEY: z.string().min(20),
+  DATABASE_URL: z.string().min(20),
+  APP_ORIGIN: z.url(),
+  CSRF_SECRET: z.string().min(32),
+  IDEMPOTENCY_HASH_SECRET: z.string().min(32),
+  RATE_LIMIT_HASH_SECRET: z.string().min(32),
+  DB_POOL_MAX: z.coerce.number().int().min(1).max(10).default(3),
+});
+
+export type PublicEnv = z.infer<typeof publicSchema>;
+export type ServerEnv = z.infer<typeof serverSchema>;
+
+let publicCache: PublicEnv | undefined;
+let serverCache: ServerEnv | undefined;
+
+export function isSupabaseConfigured(): boolean {
+  return publicSchema.safeParse({
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
+  }).success;
+}
+
+export function publicEnv(): PublicEnv {
+  publicCache ??= publicSchema.parse({
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  });
+  return publicCache;
+}
+
+export function serverEnv(): ServerEnv {
+  serverCache ??= serverSchema.parse({
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
+    DATABASE_URL: process.env.DATABASE_URL,
+    APP_ORIGIN: process.env.APP_ORIGIN,
+    CSRF_SECRET: process.env.CSRF_SECRET,
+    IDEMPOTENCY_HASH_SECRET: process.env.IDEMPOTENCY_HASH_SECRET,
+    RATE_LIMIT_HASH_SECRET: process.env.RATE_LIMIT_HASH_SECRET,
+    DB_POOL_MAX: process.env.DB_POOL_MAX,
+  });
+  return serverCache;
+}

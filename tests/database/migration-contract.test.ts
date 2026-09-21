@@ -1,0 +1,28 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+const migration = readFileSync(resolve("supabase/migrations/202609210001_initial_schema.sql"), "utf8");
+
+describe("database migration contract", () => {
+  it("menyimpan domain pada schema privat dan menutup akses browser langsung", () => {
+    expect(migration).toContain("create schema if not exists app");
+    expect(migration).toContain("revoke all on schema app from public, anon, authenticated");
+    expect(migration).toContain("create role fixflow_runtime");
+  });
+
+  it("menegakkan satu assignment aktif dan satu resolusi pending", () => {
+    expect(migration).toMatch(/unique index ticket_assignments_one_active_idx[\s\S]+where status = 'ACTIVE'/);
+    expect(migration).toMatch(/unique index resolutions_one_pending_idx[\s\S]+where status = 'PENDING'/);
+  });
+
+  it("menjaga ticket CLOSED hanya setelah verifikasi diterima", () => {
+    expect(migration).toContain("create function app.validate_closed_ticket()");
+    expect(migration).toContain("Closed ticket requires an accepted verification");
+  });
+
+  it("tidak memasukkan tabel fitur Versi 1", () => {
+    expect(migration).not.toMatch(/create table app\.(notifications|sla_rules)/);
+  });
+});

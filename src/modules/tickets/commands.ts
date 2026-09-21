@@ -1,0 +1,518 @@
+import type { Actor } from "@/lib/auth/actor";
+import type { TransactionSql } from "@/lib/db/transaction";
+import { ApiError } from "@/lib/http/api-error";
+import type {
+  assignmentSchema,
+  commentSchema,
+  createTicketSchema,
+  informationReplySchema,
+  resolutionSchema,
+  transitionSchema,
+  triageSchema,
+  verificationSchema,
+  workLogSchema,
+} from "@/modules/tickets/schemas";
+import { assertExpectedVersion, type TicketStatus } from "@/modules/tickets/domain";
+import type { z } from "zod";
+
+type CreateTicketInput = z.infer<typeof createTicketSchema>;
+type TriageInput = z.infer<typeof triageSchema>;
+type AssignmentInput = z.infer<typeof assignmentSchema>;
+type TransitionInput = z.infer<typeof transitionSchema>;
+type WorkLogInput = z.infer<typeof workLogSchema>;
+type ResolutionInput = z.infer<typeof resolutionSchema>;
+type VerificationInput = z.infer<typeof verificationSchema>;
+type CommentInput = z.infer<typeof commentSchema>;
+type InformationReplyInput = z.infer<typeof informationReplySchema>;
+
+export type TicketSummary = {
+  id: string;
+  ticket_number: string;
+  title: string;
+  status: string;
+  priority: string | null;
+  urgent_flag: boolean;
+  version: number;
+  submitted_at: Date;
+};
+
+type LockedTicket = {
+  id: string;
+  reporter_id: string;
+  status: TicketStatus;
+  version: number;
+};
+
+type ActiveAssignment = {
+  id: string;
+  ticket_id: string;
+  handler_type: "INTERNAL" | "EXTERNAL";
+  internal_technician_id: string | null;
+  vendor_id: string | null;
+  external_technician_id: string | null;
+  technician_user_id: string | null;
+  handler_snapshot: Record<string, unknown>;
+};
+
+async function lockedTicket(tx: TransactionSql, ticketId: string): Promise<LockedTicket> {
+  const rows = await tx<Array<LockedTicket>>`
+    select id, reporter_id, status, version from app.tickets where id = ${ticketId} for update
+  `;
+  if (!rows[0]) throw new ApiError(404, "TICKET_NOT_FOUND", "Laporan tidak ditemukan.");
+  return rows[0];
+}
+
+async function activeAssignment(tx: TransactionSql, ticketId: string): Promise<ActiveAssignment | null> {
+  const rows = await tx<Array<ActiveAssignment>>`
+    select a.id, a.ticket_id, a.handler_type, a.internal_technician_id, a.vendor_id,
+      a.external_technician_id, tech.user_id as technician_user_id, a.handler_snapshot
+    from app.ticket_assignments a
+    left join app.technicians tech on tech.id = a.internal_technician_id
+    where a.ticket_id = ${ticketId} and a.status = 'ACTIVE'
+  `;
+  return rows[0] ?? null;
+}
+
+function assertActiveHandler(actor: Actor, assignment: ActiveAssignment | null): asserts assignment is ActiveAssignment {
+  if (!assignment) throw new ApiError(409, "ACTIVE_ASSIGNMENT_REQUIRED", "Tidak ada penugasan aktif.");
+  if (actor.role === "TECHNICIAN" && assignment.technician_user_id !== actor.id) {
+    throw new ApiError(403, "NOT_ACTIVE_HANDLER", "Penugasan ini tidak lagi menjadi tanggung jawab Anda.");
+  }
+}
+
+async function history(
+  tx: TransactionSql,
+  actor: Actor,
+  ticketId: string,
+  from: TicketStatus,
+  to: TicketStatus,
+  requestId: string,
+  reason?: string,
+) {
+  await tx`
+    insert into app.ticket_status_histories (ticket_id, changed_by, from_status, to_status, reason, request_id)
+    values (${ticketId}, ${actor.id}, ${from}, ${to}, ${reason ?? null}, ${requestId})
+  `;
+}
+
+async function audit(
+  tx: TransactionSql,
+  actor: Actor,
+  ticketId: string,
+  action: string,
+  resourceType: string,
+  resourceId: string,
+  changes: Record<string, unknown>,
+  requestId: string,
+) {
+  await tx`
+    insert into app.activity_logs (actor_id, ticket_id, action, resource_type, resource_id, safe_changes, request_id)
+    values (${actor.id}, ${ticketId}, ${action}, ${resourceType}, ${resourceId}, ${tx.json(changes as never)}, ${requestId})
+  `;
+}
+
+async function linkAttachments(
+  tx: TransactionSql,
+  actor: Actor,
+  ids: string[],
+  purpose: "REPORT" | "WORK_LOG" | "RESOLUTION",
+  ticketId: string,
+  parentId?: string,
+) {
+  if (!ids.length) return;
+  const linked = await tx<Array<{ id: string }>>`
+    update app.attachments
+    set status = 'LINKED', ticket_id = ${ticketId},
+      work_log_id = ${purpose === "WORK_LOG" ? (parentId ?? null) : null},
+      resolution_id = ${purpose === "RESOLUTION" ? (parentId ?? null) : null},
+      linked_at = clock_timestamp()
+    where id in ${tx(ids)} and uploaded_by = ${actor.id} and purpose = ${purpose} and status = 'VALIDATED'
+    returning id
+  `;
+  if (linked.length !== ids.length) {
+    throw new ApiError(422, "INVALID_ATTACHMENT", "Satu atau lebih lampiran tidak dapat dikaitkan.");
+  }
+}
+
+export async function createTicket(
+  tx: TransactionSql,
+  actor: Actor,
+  input: CreateTicketInput,
+  requestId: string,
+): Promise<TicketSummary> {
+  const location = await tx<
+    Array<{
+      room_id: string;
+      room_code: string;
+      room_name: string;
+      building_code: string;
+      building_name: string;
+      facility_id: string | null;
+      facility_code: string | null;
+      facility_name: string | null;
+    }>
+  >`
+    select room.id as room_id, room.code as room_code, room.name as room_name,
+      building.code as building_code, building.name as building_name,
+      facility.id as facility_id, facility.asset_code as facility_code, facility.name as facility_name
+    from app.rooms room
+    join app.buildings building on building.id = room.building_id
+    left join app.facilities facility on facility.id = ${input.facility_id ?? null} and facility.room_id = room.id and facility.is_active
+    where room.id = ${input.room_id} and room.is_active and building.is_active
+      and (${input.facility_id ?? null}::uuid is null or facility.id is not null)
+    limit 1
+  `;
+  if (!location[0]) throw new ApiError(422, "INVALID_LOCATION", "Lokasi atau fasilitas tidak aktif.");
+
+  const snapshot = {
+    building: { code: location[0].building_code, name: location[0].building_name },
+    room: { code: location[0].room_code, name: location[0].room_name },
+    facility: location[0].facility_id
+      ? { code: location[0].facility_code, name: location[0].facility_name }
+      : null,
+  };
+
+  const rows = await tx<Array<TicketSummary>>`
+    insert into app.tickets
+      (reporter_id, room_id, facility_id, title, description, urgent_flag, location_snapshot, related_ticket_id)
+    values
+      (${actor.id}, ${input.room_id}, ${input.facility_id ?? null}, ${input.title}, ${input.description},
+       ${input.urgent_flag}, ${tx.json(snapshot)}, ${input.related_ticket_id ?? null})
+    returning id, ticket_number, title, status, priority, urgent_flag, version, submitted_at
+  `;
+  const ticket = rows[0];
+
+  if (input.attachment_ids.length) {
+    const linked = await tx<Array<{ id: string }>>`
+      update app.attachments
+      set status = 'LINKED', ticket_id = ${ticket.id}, linked_at = clock_timestamp()
+      where id in ${tx(input.attachment_ids)} and uploaded_by = ${actor.id}
+        and purpose = 'REPORT' and status = 'VALIDATED'
+      returning id
+    `;
+    if (linked.length !== input.attachment_ids.length) {
+      throw new ApiError(422, "INVALID_ATTACHMENT", "Satu atau lebih lampiran tidak dapat dikaitkan.");
+    }
+  }
+
+  await tx`
+    insert into app.ticket_status_histories (ticket_id, changed_by, from_status, to_status, request_id)
+    values (${ticket.id}, ${actor.id}, null, 'SUBMITTED', ${requestId})
+  `;
+  await tx`
+    insert into app.activity_logs (actor_id, ticket_id, action, resource_type, resource_id, safe_changes, request_id)
+    values (${actor.id}, ${ticket.id}, 'TICKET_CREATED', 'ticket', ${ticket.id},
+      ${tx.json({ urgent_flag: input.urgent_flag, attachment_count: input.attachment_ids.length })}, ${requestId})
+  `;
+  return ticket;
+}
+
+export async function triageTicket(
+  tx: TransactionSql,
+  actor: Actor,
+  ticketId: string,
+  input: TriageInput,
+  requestId: string,
+) {
+  const ticket = await lockedTicket(tx, ticketId);
+  assertExpectedVersion(ticket.version, input.expected_version);
+  if (ticket.status !== "SUBMITTED") {
+    throw new ApiError(409, "INVALID_TICKET_STATE", "Hanya laporan SUBMITTED yang dapat ditriage.");
+  }
+
+  let next: TicketStatus;
+  let reason: string | undefined;
+  if (input.action === "REQUEST_INFORMATION") {
+    next = "NEED_INFORMATION";
+    reason = input.question;
+    await tx`
+      insert into app.ticket_comments (ticket_id, author_id, comment_type, visibility, body)
+      values (${ticketId}, ${actor.id}, 'INFO_REQUEST', 'PUBLIC', ${input.question})
+    `;
+    await tx`update app.tickets set status = ${next}, version = version + 1 where id = ${ticketId}`;
+  } else if (input.action === "REJECT") {
+    next = "REJECTED";
+    reason = input.reason;
+    await tx`
+      update app.tickets set status = ${next}, terminal_reason = ${reason}, terminated_at = clock_timestamp(), version = version + 1
+      where id = ${ticketId}
+    `;
+  } else {
+    next = "TRIAGED";
+    await tx`
+      update app.tickets set status = ${next}, category_id = ${input.category_id}, priority = ${input.priority},
+        first_triaged_at = coalesce(first_triaged_at, clock_timestamp()), version = version + 1
+      where id = ${ticketId}
+    `;
+  }
+  await history(tx, actor, ticketId, ticket.status, next, requestId, reason);
+  await audit(tx, actor, ticketId, `TICKET_${input.action}`, "ticket", ticketId, { from: ticket.status, to: next }, requestId);
+  return { id: ticketId, status: next, version: ticket.version + 1 };
+}
+
+export async function supplyInformation(
+  tx: TransactionSql,
+  actor: Actor,
+  ticketId: string,
+  input: InformationReplyInput,
+  requestId: string,
+) {
+  const ticket = await lockedTicket(tx, ticketId);
+  assertExpectedVersion(ticket.version, input.expected_version);
+  if (ticket.reporter_id !== actor.id || ticket.status !== "NEED_INFORMATION") {
+    throw new ApiError(409, "INVALID_TICKET_STATE", "Laporan tidak sedang menunggu informasi dari Anda.");
+  }
+  await tx`
+    insert into app.ticket_comments (ticket_id, author_id, comment_type, visibility, body)
+    values (${ticketId}, ${actor.id}, 'INFO_REPLY', 'PUBLIC', ${input.body})
+  `;
+  await linkAttachments(tx, actor, input.attachment_ids, "REPORT", ticketId);
+  await tx`update app.tickets set status = 'SUBMITTED', version = version + 1 where id = ${ticketId}`;
+  await history(tx, actor, ticketId, "NEED_INFORMATION", "SUBMITTED", requestId, "Informasi dilengkapi pelapor");
+  return { id: ticketId, status: "SUBMITTED" as const, version: ticket.version + 1 };
+}
+
+export async function assignTicket(
+  tx: TransactionSql,
+  actor: Actor,
+  ticketId: string,
+  input: AssignmentInput,
+  requestId: string,
+) {
+  const ticket = await lockedTicket(tx, ticketId);
+  assertExpectedVersion(ticket.version, input.expected_version);
+  if (!["TRIAGED", "ASSIGNED", "IN_PROGRESS", "WAITING"].includes(ticket.status)) {
+    throw new ApiError(409, "INVALID_TICKET_STATE", "Ticket belum siap ditugaskan.");
+  }
+  const previous = await activeAssignment(tx, ticketId);
+  if (previous && !input.reason) {
+    throw new ApiError(422, "REASSIGNMENT_REASON_REQUIRED", "Alasan pergantian pelaksana wajib diisi.");
+  }
+  if (previous) {
+    await tx`
+      update app.ticket_assignments
+      set status = 'REASSIGNED', ended_at = clock_timestamp(), end_reason = ${input.reason ?? null}
+      where id = ${previous.id}
+    `;
+  }
+
+  let snapshot: Record<string, unknown>;
+  let internalId: string | null = null;
+  let vendorId: string | null = null;
+  let externalId: string | null = null;
+  if (input.handler_type === "INTERNAL") {
+    const person = await tx<Array<{ id: string; name: string }>>`
+      select id, name from app.technicians where id = ${input.internal_technician_id} and type = 'INTERNAL' and is_active
+    `;
+    if (!person[0]) throw new ApiError(422, "INVALID_TECHNICIAN", "Teknisi internal tidak aktif.");
+    internalId = person[0].id;
+    snapshot = { type: "INTERNAL", technician_name: person[0].name };
+  } else {
+    const handler = await tx<Array<{ vendor_id: string; vendor_name: string; technician_id: string | null; technician_name: string | null }>>`
+      select vendor.id as vendor_id, vendor.name as vendor_name,
+        technician.id as technician_id, technician.name as technician_name
+      from app.vendors vendor
+      left join app.technicians technician on technician.id = ${input.external_technician_id ?? null}
+        and technician.vendor_id = vendor.id and technician.type = 'EXTERNAL' and technician.is_active
+      where vendor.id = ${input.vendor_id} and vendor.is_active
+        and (${input.external_technician_id ?? null}::uuid is null or technician.id is not null)
+    `;
+    if (!handler[0]) throw new ApiError(422, "INVALID_VENDOR", "Vendor atau personel eksternal tidak aktif.");
+    vendorId = handler[0].vendor_id;
+    externalId = handler[0].technician_id;
+    snapshot = { type: "EXTERNAL", vendor_name: handler[0].vendor_name, technician_name: handler[0].technician_name };
+  }
+
+  const assignments = await tx<Array<{ id: string }>>`
+    insert into app.ticket_assignments
+      (ticket_id, handler_type, internal_technician_id, vendor_id, external_technician_id,
+       assigned_by, previous_assignment_id, reason, handler_snapshot)
+    values
+      (${ticketId}, ${input.handler_type}, ${internalId}, ${vendorId}, ${externalId},
+       ${actor.id}, ${previous?.id ?? null}, ${input.reason ?? null}, ${tx.json(snapshot as never)})
+    returning id
+  `;
+  await tx`update app.tickets set status = 'ASSIGNED', version = version + 1 where id = ${ticketId}`;
+  await history(tx, actor, ticketId, ticket.status, "ASSIGNED", requestId, input.reason);
+  await audit(tx, actor, ticketId, previous ? "TICKET_REASSIGNED" : "TICKET_ASSIGNED", "assignment", assignments[0].id,
+    { handler_type: input.handler_type, previous_assignment_id: previous?.id ?? null }, requestId);
+  return { id: assignments[0].id, ticket_id: ticketId, status: "ACTIVE" as const, ticket_status: "ASSIGNED" as const, version: ticket.version + 1 };
+}
+
+export async function transitionTicket(
+  tx: TransactionSql,
+  actor: Actor,
+  ticketId: string,
+  input: TransitionInput,
+  requestId: string,
+) {
+  const ticket = await lockedTicket(tx, ticketId);
+  assertExpectedVersion(ticket.version, input.expected_version);
+  const assignment = await activeAssignment(tx, ticketId);
+  let next: TicketStatus;
+  let reason: string | undefined;
+
+  if (input.action === "START") {
+    if (ticket.status !== "ASSIGNED") throw new ApiError(409, "INVALID_TICKET_STATE", "Ticket tidak berstatus ASSIGNED.");
+    assertActiveHandler(actor, assignment);
+    next = "IN_PROGRESS";
+    await tx`update app.tickets set status = ${next}, first_started_at = coalesce(first_started_at, clock_timestamp()), version = version + 1 where id = ${ticketId}`;
+  } else if (input.action === "WAIT") {
+    if (ticket.status !== "IN_PROGRESS") throw new ApiError(409, "INVALID_TICKET_STATE", "Pekerjaan harus aktif sebelum ditunda.");
+    assertActiveHandler(actor, assignment);
+    next = "WAITING";
+    reason = input.description;
+    await tx`
+      insert into app.work_logs (assignment_id, recorded_by, event_type, visibility, description, wait_reason_code, occurred_at, performer_snapshot)
+      values (${assignment.id}, ${actor.id}, 'WAIT', 'PUBLIC', ${input.description}, ${input.reason_code}, clock_timestamp(), ${tx.json(assignment.handler_snapshot as never)})
+    `;
+    await tx`update app.tickets set status = ${next}, version = version + 1 where id = ${ticketId}`;
+  } else if (input.action === "RESUME") {
+    if (ticket.status !== "WAITING") throw new ApiError(409, "INVALID_TICKET_STATE", "Ticket tidak sedang WAITING.");
+    assertActiveHandler(actor, assignment);
+    next = "IN_PROGRESS";
+    reason = input.description;
+    await tx`
+      insert into app.work_logs (assignment_id, recorded_by, event_type, visibility, description, occurred_at, performer_snapshot)
+      values (${assignment.id}, ${actor.id}, 'RESUME', 'PUBLIC', ${input.description}, clock_timestamp(), ${tx.json(assignment.handler_snapshot as never)})
+    `;
+    await tx`update app.tickets set status = ${next}, version = version + 1 where id = ${ticketId}`;
+  } else {
+    if (actor.role === "REPORTER" && (ticket.reporter_id !== actor.id || !["SUBMITTED", "NEED_INFORMATION"].includes(ticket.status))) {
+      throw new ApiError(403, "CANCELLATION_NOT_ALLOWED", "Laporan tidak dapat Anda batalkan pada tahap ini.");
+    }
+    if (["CLOSED", "REJECTED", "CANCELLED", "RESOLVED"].includes(ticket.status)) {
+      throw new ApiError(409, "INVALID_TICKET_STATE", "Ticket pada tahap ini tidak dapat dibatalkan.");
+    }
+    if (actor.role === "TECHNICIAN") throw new ApiError(403, "FORBIDDEN", "Teknisi tidak dapat membatalkan ticket.");
+    next = "CANCELLED";
+    reason = input.reason;
+    if (assignment) {
+      await tx`
+        update app.ticket_assignments set status = 'CANCELLED', ended_at = clock_timestamp(), end_reason = ${input.reason}
+        where id = ${assignment.id}
+      `;
+    }
+    await tx`
+      update app.tickets set status = ${next}, terminal_reason = ${input.reason}, terminated_at = clock_timestamp(), version = version + 1
+      where id = ${ticketId}
+    `;
+  }
+  await history(tx, actor, ticketId, ticket.status, next, requestId, reason);
+  await audit(tx, actor, ticketId, `TICKET_${input.action}`, "ticket", ticketId, { from: ticket.status, to: next }, requestId);
+  return { id: ticketId, status: next, version: ticket.version + 1 };
+}
+
+export async function addWorkLog(
+  tx: TransactionSql,
+  actor: Actor,
+  ticketId: string,
+  input: WorkLogInput,
+  requestId: string,
+) {
+  const ticket = await lockedTicket(tx, ticketId);
+  if (ticket.status !== "IN_PROGRESS") throw new ApiError(409, "INVALID_TICKET_STATE", "Catatan pekerjaan memerlukan status IN_PROGRESS.");
+  const assignment = await activeAssignment(tx, ticketId);
+  assertActiveHandler(actor, assignment);
+  const rows = await tx<Array<{ id: string; recorded_at: Date }>>`
+    insert into app.work_logs (assignment_id, recorded_by, event_type, visibility, description, occurred_at, performer_snapshot)
+    values (${assignment.id}, ${actor.id}, ${input.event_type}, ${input.visibility}, ${input.description}, ${input.occurred_at}, ${tx.json(assignment.handler_snapshot as never)})
+    returning id, recorded_at
+  `;
+  await linkAttachments(tx, actor, input.attachment_ids, "WORK_LOG", ticketId, rows[0].id);
+  await audit(tx, actor, ticketId, "WORK_LOG_CREATED", "work_log", rows[0].id, { event_type: input.event_type, visibility: input.visibility }, requestId);
+  return { ...rows[0], ticket_id: ticketId };
+}
+
+export async function submitResolution(
+  tx: TransactionSql,
+  actor: Actor,
+  ticketId: string,
+  input: ResolutionInput,
+  requestId: string,
+) {
+  const ticket = await lockedTicket(tx, ticketId);
+  assertExpectedVersion(ticket.version, input.expected_version);
+  if (ticket.status !== "IN_PROGRESS") throw new ApiError(409, "INVALID_TICKET_STATE", "Hasil hanya dapat diajukan saat IN_PROGRESS.");
+  const assignment = await activeAssignment(tx, ticketId);
+  assertActiveHandler(actor, assignment);
+  const rows = await tx<Array<{ id: string; status: "PENDING"; recorded_at: Date }>>`
+    insert into app.resolutions
+      (ticket_id, assignment_id, recorded_by, finding, action_summary, test_result, no_photo_reason, occurred_at, performer_snapshot)
+    values
+      (${ticketId}, ${assignment.id}, ${actor.id}, ${input.finding ?? null}, ${input.action_summary}, ${input.test_result},
+       ${input.no_photo_reason ?? null}, ${input.occurred_at}, ${tx.json(assignment.handler_snapshot as never)})
+    returning id, status, recorded_at
+  `;
+  await linkAttachments(tx, actor, input.attachment_ids, "RESOLUTION", ticketId, rows[0].id);
+  await tx`update app.tickets set status = 'RESOLVED', version = version + 1 where id = ${ticketId}`;
+  await history(tx, actor, ticketId, "IN_PROGRESS", "RESOLVED", requestId, "Hasil pekerjaan diajukan untuk verifikasi");
+  await audit(tx, actor, ticketId, "RESOLUTION_SUBMITTED", "resolution", rows[0].id, { photo_count: input.attachment_ids.length }, requestId);
+  return { ...rows[0], ticket_id: ticketId, ticket_status: "RESOLVED" as const, version: ticket.version + 1 };
+}
+
+export async function verifyResolution(
+  tx: TransactionSql,
+  actor: Actor,
+  resolutionId: string,
+  input: VerificationInput,
+  requestId: string,
+) {
+  const resolutions = await tx<Array<{ id: string; ticket_id: string; assignment_id: string; status: string }>>`
+    select id, ticket_id, assignment_id, status from app.resolutions where id = ${resolutionId} for update
+  `;
+  const resolution = resolutions[0];
+  if (!resolution) throw new ApiError(404, "RESOLUTION_NOT_FOUND", "Pengajuan hasil tidak ditemukan.");
+  if (resolution.status !== "PENDING") throw new ApiError(409, "RESOLUTION_ALREADY_VERIFIED", "Pengajuan hasil sudah diperiksa.");
+  const ticket = await lockedTicket(tx, resolution.ticket_id);
+  assertExpectedVersion(ticket.version, input.expected_version);
+  if (ticket.status !== "RESOLVED") throw new ApiError(409, "INVALID_TICKET_STATE", "Ticket tidak menunggu verifikasi.");
+
+  const verification = await tx<Array<{ id: string; recorded_at: Date }>>`
+    insert into app.verifications (resolution_id, verified_by, decision, notes, verified_at)
+    values (${resolution.id}, ${actor.id}, ${input.decision}, ${input.notes}, ${input.verified_at})
+    returning id, recorded_at
+  `;
+  await tx`update app.resolutions set status = ${input.decision} where id = ${resolution.id}`;
+
+  const next: TicketStatus = input.decision === "ACCEPTED" ? "CLOSED" : "IN_PROGRESS";
+  if (input.decision === "ACCEPTED") {
+    await tx`
+      update app.ticket_assignments set status = 'COMPLETED', ended_at = clock_timestamp(), end_reason = 'Hasil diterima koordinator'
+      where id = ${resolution.assignment_id} and status = 'ACTIVE'
+    `;
+    await tx`
+      update app.tickets set status = 'CLOSED', closed_at = clock_timestamp(), terminated_at = clock_timestamp(), version = version + 1
+      where id = ${ticket.id}
+    `;
+  } else {
+    await tx`update app.tickets set status = 'IN_PROGRESS', version = version + 1 where id = ${ticket.id}`;
+  }
+  await history(tx, actor, ticket.id, "RESOLVED", next, requestId, input.notes);
+  await audit(tx, actor, ticket.id, "RESOLUTION_VERIFIED", "verification", verification[0].id, { decision: input.decision }, requestId);
+  return { ...verification[0], decision: input.decision, ticket_id: ticket.id, ticket_status: next, version: ticket.version + 1 };
+}
+
+export async function addComment(
+  tx: TransactionSql,
+  actor: Actor,
+  ticketId: string,
+  input: CommentInput,
+  requestId: string,
+) {
+  const ticket = await lockedTicket(tx, ticketId);
+  if (["CLOSED", "REJECTED", "CANCELLED"].includes(ticket.status)) {
+    throw new ApiError(409, "TERMINAL_TICKET", "Ticket yang sudah terminal tidak menerima komentar baru.");
+  }
+  if (actor.role === "REPORTER" && input.visibility !== "PUBLIC") {
+    throw new ApiError(403, "FORBIDDEN_VISIBILITY", "Pelapor hanya dapat membuat komentar publik pada ticket miliknya.");
+  }
+  if (actor.role === "TECHNICIAN") assertActiveHandler(actor, await activeAssignment(tx, ticketId));
+  const rows = await tx<Array<{ id: string; created_at: Date }>>`
+    insert into app.ticket_comments (ticket_id, author_id, comment_type, visibility, body)
+    values (${ticketId}, ${actor.id}, 'GENERAL', ${input.visibility}, ${input.body})
+    returning id, created_at
+  `;
+  await audit(tx, actor, ticketId, "COMMENT_CREATED", "ticket_comment", rows[0].id, { visibility: input.visibility }, requestId);
+  return { ...rows[0], ticket_id: ticketId, visibility: input.visibility };
+}

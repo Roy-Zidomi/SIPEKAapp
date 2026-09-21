@@ -1,0 +1,53 @@
+import Link from "next/link";
+
+import { StatusBadge } from "@/components/tickets/status-badge";
+import { requirePageActor } from "@/lib/auth/actor";
+import { withActorTransaction } from "@/lib/db/transaction";
+
+export default async function TicketsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
+  const actor = await requirePageActor(["REPORTER", "COORDINATOR", "TECHNICIAN"]);
+  const query = await searchParams;
+  const q = (query.q ?? "").trim().slice(0, 100);
+  const status = (query.status ?? "").trim().slice(0, 24);
+  const tickets = await withActorTransaction(actor, (tx) => tx`
+    select id, ticket_number, title, status, priority, urgent_flag, submitted_at, version, location_snapshot
+    from app.tickets
+    where (${status} = '' or status = ${status})
+      and (${q} = '' or ticket_number ilike ${`%${q}%`} or title ilike ${`%${q}%`})
+    order by submitted_at desc limit 50
+  `);
+  return (
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div><p className="eyebrow">Laporan fasilitas</p><h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">{actor.role === "REPORTER" ? "Laporan Anda" : actor.role === "TECHNICIAN" ? "Penugasan Anda" : "Antrean operasional"}</h1></div>
+        {actor.role === "REPORTER" ? <Link className="button button-primary" href="/app/tickets/new">Buat laporan</Link> : null}
+      </div>
+      <form className="panel mt-6 grid gap-3 p-4 sm:grid-cols-[1fr_13rem_auto]" method="get">
+        <input className="form-control" name="q" defaultValue={q} aria-label="Cari laporan" placeholder="Cari nomor atau judul" />
+        <select className="form-control" name="status" defaultValue={status} aria-label="Filter status">
+          <option value="">Semua status</option>
+          <option value="SUBMITTED">Dikirim</option><option value="NEED_INFORMATION">Perlu informasi</option>
+          <option value="TRIAGED">Ditriage</option><option value="ASSIGNED">Ditugaskan</option>
+          <option value="IN_PROGRESS">Dikerjakan</option><option value="WAITING">Menunggu</option>
+          <option value="RESOLVED">Menunggu verifikasi</option><option value="CLOSED">Ditutup</option>
+        </select>
+        <button className="button button-secondary" type="submit">Terapkan</button>
+      </form>
+      <div className="panel mt-4 overflow-hidden">
+        {tickets.length === 0 ? <div className="p-10 text-center"><h2 className="font-semibold">Belum ada laporan</h2><p className="mt-2 text-sm text-[var(--foreground-muted)]">Ubah filter atau buat laporan baru.</p></div> : (
+          <ul className="divide-y divide-[var(--border)]">
+            {tickets.map((ticket) => (
+              <li key={String(ticket.id)}>
+                <Link className="grid gap-3 p-4 hover:bg-[var(--surface-muted)] sm:grid-cols-[9rem_1fr_auto] sm:items-center" href={`/app/tickets/${ticket.id}`}>
+                  <div><p className="font-mono text-xs font-semibold text-[var(--accent-strong)]">{String(ticket.ticket_number)}</p><p className="mt-1 text-xs text-[var(--foreground-muted)]">{new Date(String(ticket.submitted_at)).toLocaleDateString("id-ID")}</p></div>
+                  <div><h2 className="font-semibold">{String(ticket.title)}</h2><p className="mt-1 text-sm text-[var(--foreground-muted)]">{String((ticket.location_snapshot as { room?: { name?: string } }).room?.name ?? "Lokasi")}</p></div>
+                  <StatusBadge status={String(ticket.status)} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
