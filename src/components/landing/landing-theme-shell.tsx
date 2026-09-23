@@ -123,9 +123,9 @@ export function LandingThemeShell({ children }: Readonly<{ children: React.React
                   <span className="nav-item-label">{item.label}</span>
                   {isActive && (
                     <motion.span
-                      layoutId="active-nav-glow"
-                      className="nav-active-pill"
-                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                      layoutId="active-nav-underline"
+                      className="nav-active-underline"
+                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
                       aria-hidden="true"
                     />
                   )}
