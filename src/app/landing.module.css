@@ -297,13 +297,12 @@
 
 .footer {
   display: flex;
+  flex-direction: column;
   max-width: 1280px;
   margin-inline: auto;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  gap: 1.5rem;
   border-top: 1px solid var(--lp-border);
-  padding: 2rem clamp(1.25rem, 4vw, 3rem);
+  padding: 3.5rem clamp(1.25rem, 4vw, 3rem) 2rem;
   color: var(--lp-muted);
   font-size: 0.875rem;
 }

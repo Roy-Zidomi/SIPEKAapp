@@ -1,9 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-test("landing page exposes the product purpose and login path", async ({ page }) => {
+test("landing page exposes the product purpose and login path", async ({ page, isMobile }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Lapor fasilitas");
-  await page.getByRole("link", { name: "Masuk", exact: true }).first().click();
+  if (isMobile) {
+    await page.getByRole("button", { name: "Buka menu navigasi" }).click();
+    await page.getByRole("link", { name: "Masuk ke Akun", exact: true }).click();
+  } else {
+    await page.getByRole("link", { name: "Masuk", exact: true }).first().click();
+  }
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole("heading", { name: "Selamat datang" })).toBeVisible();
 });
@@ -25,10 +30,13 @@ test("password recovery is the only public OTP flow", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Kirim OTP pemulihan" })).toBeVisible();
 });
 
-test("landing theme toggle persists across reloads", async ({ page }) => {
+test("landing theme toggle persists across reloads", async ({ page, isMobile }) => {
   await page.goto("/");
   const landing = page.locator(".landing-page");
-  await page.getByRole("button", { name: "Ganti tema terang atau gelap" }).click();
+  if (isMobile) {
+    await page.getByRole("button", { name: "Buka menu navigasi" }).click();
+  }
+  await page.getByRole("button", { name: "Ganti tema terang atau gelap" }).filter({ visible: true }).first().click();
   const selectedTheme = await landing.getAttribute("data-theme");
   expect(selectedTheme).toMatch(/^(light|dark)$/);
   await page.reload();
@@ -42,3 +50,47 @@ test("public pages do not overflow a mobile viewport", async ({ page }) => {
     expect(dimensions.scroll, `${path} overflowed horizontally`).toBeLessThanOrEqual(dimensions.width);
   }
 });
+
+test("mobile navigation opens drawer with full menu items on mobile viewports", async ({ page, isMobile }) => {
+  await page.goto("/");
+  if (isMobile) {
+    const hamburger = page.getByRole("button", { name: "Buka menu navigasi" });
+    await expect(hamburger).toBeVisible();
+    await hamburger.click();
+    const drawer = page.locator("#mobile-nav-drawer");
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole("link", { name: "Tentang" })).toBeVisible();
+    await expect(drawer.getByRole("link", { name: "Alur Kerja" })).toBeVisible();
+    await expect(drawer.getByRole("link", { name: "Fitur" })).toBeVisible();
+    await expect(drawer.getByRole("link", { name: "Peran" })).toBeVisible();
+    await expect(drawer.getByRole("link", { name: "FAQ" })).toBeVisible();
+    await drawer.getByRole("button", { name: "Tutup menu" }).click();
+    await expect(drawer).not.toBeVisible();
+  }
+});
+
+test("interactive workflow simulator and faq accordion work properly", async ({ page }) => {
+  await page.goto("/");
+  // Test workflow simulator tab click
+  const step2Btn = page.getByRole("tab", { name: /Koordinator Menilai/ });
+  await expect(step2Btn).toBeVisible();
+  await step2Btn.click();
+  await expect(page.locator(".ticket-mockup-card")).toContainText("CRITICAL");
+
+  // Test FAQ accordion
+  const faq2 = page.getByRole("button", { name: /fasilitas yang rusak sangat mendesak/ });
+  await expect(faq2).toBeVisible();
+  await faq2.click();
+  await expect(page.getByText("Urgensi Mendesak")).toBeVisible();
+});
+
+test("mobile header hides top theme toggle and masuk button, keeping only brand and hamburger", async ({ page, isMobile }) => {
+  await page.goto("/");
+  if (isMobile) {
+    await expect(page.locator(".header-theme-toggle")).not.toBeVisible();
+    await expect(page.locator(".header-nav-cta")).not.toBeVisible();
+    await expect(page.getByRole("button", { name: "Buka menu navigasi" })).toBeVisible();
+    await expect(page.locator("header .landing-brand")).toBeVisible();
+  }
+});
+
