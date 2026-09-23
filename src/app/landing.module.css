@@ -66,19 +66,37 @@
 }
 
 .sectionHeading {
-  max-width: 760px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: end;
+  width: 100%;
+}
+
+.sectionTitleBlock {
+  display: flex;
+  flex-direction: column;
 }
 
 .sectionHeading h2,
 .securityCopy h2,
 .cta h2 {
-  font-size: clamp(2.35rem, 5vw, 4.8rem);
-  font-weight: 680;
-  line-height: 0.98;
-  letter-spacing: -0.06em;
+  font-size: clamp(2.2rem, 3.8vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  color: var(--lp-text);
 }
 
-.sectionHeading p,
+.sectionLead {
+  color: var(--lp-muted);
+  font-size: clamp(1rem, 1.4vw, 1.15rem);
+  line-height: 1.7;
+  max-width: 52ch;
+  margin: 0;
+  padding-bottom: 0.35rem;
+}
+
 .securityCopy > p,
 .cta > p {
   max-width: 58ch;
@@ -86,6 +104,19 @@
   color: var(--lp-muted);
   font-size: clamp(1rem, 1.6vw, 1.18rem);
   line-height: 1.7;
+}
+
+@media (max-width: 900px) {
+  .sectionHeading {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+    align-items: start;
+  }
+
+  .sectionLead {
+    max-width: 60ch;
+    padding-bottom: 0;
+  }
 }
 
 .workflow {

@@ -103,9 +103,11 @@ export default function HomePage() {
             ========================================= */}
         <section className={styles.section} id="tentang">
           <MotionReveal className={styles.sectionHeading}>
-            <p className="landing-eyebrow">Tentang SIPEKA</p>
-            <h2>Mengakhiri Laporan Rusak yang Hilang Tanpa Kabar.</h2>
-            <p>
+            <div className={styles.sectionTitleBlock}>
+              <p className="landing-eyebrow">Tentang SIPEKA</p>
+              <h2>Mengakhiri Laporan Rusak yang Hilang Tanpa Kabar.</h2>
+            </div>
+            <p className={styles.sectionLead}>
               Kerusakan fasilitas di kampus sering kali lambat tertangani karena pelaporan lisan
               yang tidak terdokumentasi dan birokrasi penugasan yang tumpang tindih. SIPEKA hadir
               memberikan kepastian dan transparansi penuh untuk seluruh civitas akademika.
@@ -141,9 +143,11 @@ export default function HomePage() {
             ========================================= */}
         <section className={`${styles.section} border-t border-[var(--lp-border)]`} id="alur">
           <MotionReveal className={styles.sectionHeading}>
-            <p className="landing-eyebrow">Simulasi Alur Kerja</p>
-            <h2>Setiap Laporan Memiliki Arah Penanganan yang Pasti.</h2>
-            <p>
+            <div className={styles.sectionTitleBlock}>
+              <p className="landing-eyebrow">Simulasi Alur Kerja</p>
+              <h2>Setiap Laporan Memiliki Arah Penanganan yang Pasti.</h2>
+            </div>
+            <p className={styles.sectionLead}>
               Klik tahapan di bawah ini untuk melihat simulasi dinamis bagaimana status tiket
               bergerak dari pelaporan awal hingga diverifikasi tuntas oleh koordinator.
             </p>
@@ -160,9 +164,11 @@ export default function HomePage() {
         <section className={styles.featureSection} id="fitur">
           <div className={styles.section}>
             <MotionReveal className={styles.sectionHeading}>
-              <p className="landing-eyebrow">Fitur & Keandalan</p>
-              <h2>Dibangun untuk Operasional Kampus Nyata.</h2>
-              <p>
+              <div className={styles.sectionTitleBlock}>
+                <p className="landing-eyebrow">Fitur & Keandalan</p>
+                <h2>Dibangun untuk Operasional Kampus Nyata.</h2>
+              </div>
+              <p className={styles.sectionLead}>
                 Sistem tetap teratur dan stabil ketika pekerjaan berpindah tangan, tertunda suku
                 cadang, membutuhkan penanganan vendor spesialis, atau perlu uji ulang di lapangan.
               </p>
@@ -273,9 +279,11 @@ export default function HomePage() {
             ========================================= */}
         <section className={`${styles.section} border-t border-[var(--lp-border)]`} id="faq">
           <MotionReveal className={styles.sectionHeading}>
-            <p className="landing-eyebrow">Bantuan & FAQ</p>
-            <h2>Pertanyaan yang Sering Diajukan.</h2>
-            <p>
+            <div className={styles.sectionTitleBlock}>
+              <p className="landing-eyebrow">Bantuan & FAQ</p>
+              <h2>Pertanyaan yang Sering Diajukan.</h2>
+            </div>
+            <p className={styles.sectionLead}>
               Berikut adalah jawaban atas pertanyaan umum seputar cara kerja, pelaporan, dan tata
               kelola pemeliharaan fasilitas di SIPEKA.
             </p>
