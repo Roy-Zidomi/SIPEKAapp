@@ -18,7 +18,6 @@ import teamImage from "../../public/fixflow-team-workflow.webp";
 import styles from "@/app/landing.module.css";
 import {
   FaqAccordion,
-  RoleExplorer,
   WorkflowSimulator,
 } from "@/components/landing/interactive-sections";
 import { LandingThemeShell } from "@/components/landing/landing-theme-shell";
@@ -224,25 +223,7 @@ export default function HomePage() {
         </section>
 
         {/* =========================================
-            SECTION 5: EKSPLORASI PERAN (ROLES)
-            ========================================= */}
-        <section className={styles.section} id="peran">
-          <MotionReveal className={styles.sectionHeading}>
-            <p className="landing-eyebrow">Hak Akses & Tanggung Jawab</p>
-            <h2>Pemisahan Wewenang yang Adil & Terukur.</h2>
-            <p>
-              Setiap pihak hanya mengakses data dan aksi yang menjadi haknya. Pilih peran di bawah
-              ini untuk mengeksplorasi wewenang dan batasan keamanannya.
-            </p>
-          </MotionReveal>
-
-          <div className="mt-10">
-            <RoleExplorer />
-          </div>
-        </section>
-
-        {/* =========================================
-            SECTION 6: KEAMANAN & ARSITEKTUR (SECURITY)
+            SECTION 5: KEAMANAN & ARSITEKTUR (SECURITY)
             ========================================= */}
         <section className={`${styles.section} ${styles.security}`} id="keamanan">
           <MotionReveal className={styles.securityCopy}>
@@ -351,7 +332,6 @@ export default function HomePage() {
               <a href="#tentang">Tentang SIPEKA</a>
               <a href="#alur">Alur Kerja</a>
               <a href="#fitur">Fitur Unggulan</a>
-              <a href="#peran">Peran Pengguna</a>
               <a href="#faq">FAQ</a>
             </div>
 

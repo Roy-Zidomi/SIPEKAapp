@@ -26,17 +26,17 @@ function browserTheme(): Theme {
 }
 
 const navItems = [
-  { href: "#beranda", label: "Beranda" },
-  { href: "#tentang", label: "Tentang" },
-  { href: "#alur", label: "Alur Kerja" },
-  { href: "#fitur", label: "Fitur" },
-  { href: "#peran", label: "Peran" },
-  { href: "#faq", label: "FAQ" },
+  { href: "#beranda", label: "Beranda", id: "beranda" },
+  { href: "#tentang", label: "Tentang", id: "tentang" },
+  { href: "#alur", label: "Alur Kerja", id: "alur" },
+  { href: "#fitur", label: "Fitur", id: "fitur" },
+  { href: "#faq", label: "FAQ", id: "faq" },
 ] as const;
 
 export function LandingThemeShell({ children }: Readonly<{ children: React.ReactNode }>) {
   const theme = useSyncExternalStore(subscribeTheme, browserTheme, () => "system");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>("beranda");
 
   function toggleTheme() {
     const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -45,6 +45,29 @@ export function LandingThemeShell({ children }: Readonly<{ children: React.React
     window.localStorage.setItem(THEME_STORAGE_KEY, next);
     window.dispatchEvent(new Event(THEME_EVENT));
   }
+
+  // Scrollspy to automatically highlight the current section in navbar
+  useEffect(() => {
+    const sectionIds = ["beranda", "tentang", "alur", "fitur", "faq"];
+    function handleScroll() {
+      const scrollPosition = window.scrollY + 160;
+      for (let i = sectionIds.length - 1; i >= 0; i--) {
+        const el = document.getElementById(sectionIds[i]);
+        if (el) {
+          const top = el.offsetTop;
+          if (scrollPosition >= top) {
+            setActiveSection(sectionIds[i]);
+            return;
+          }
+        }
+      }
+      setActiveSection("beranda");
+    }
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   // Close mobile menu on Escape key
   useEffect(() => {
@@ -85,13 +108,30 @@ export function LandingThemeShell({ children }: Readonly<{ children: React.React
             </span>
           </Link>
 
-          {/* Desktop Navigation Links */}
-          <div className="landing-nav-links">
-            {navItems.map((item) => (
-              <a href={item.href} key={item.href}>
-                {item.label}
-              </a>
-            ))}
+          {/* Desktop Navigation Links with Active State & Sliding Indicator */}
+          <div className="landing-nav-links" role="menubar">
+            {navItems.map((item) => {
+              const isActive = activeSection === item.id;
+              return (
+                <a
+                  href={item.href}
+                  key={item.href}
+                  onClick={() => setActiveSection(item.id)}
+                  className={`landing-nav-item ${isActive ? "landing-nav-item-active" : ""}`}
+                  aria-current={isActive ? "page" : undefined}
+                >
+                  <span className="nav-item-label">{item.label}</span>
+                  {isActive && (
+                    <motion.span
+                      layoutId="active-nav-glow"
+                      className="nav-active-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                      aria-hidden="true"
+                    />
+                  )}
+                </a>
+              );
+            })}
           </div>
 
           {/* Desktop & Header Action Area */}
@@ -177,19 +217,30 @@ export function LandingThemeShell({ children }: Readonly<{ children: React.React
               <div className="mobile-drawer-body">
                 <p className="mobile-drawer-section-title">Menu Navigasi</p>
                 <ul className="mobile-nav-list">
-                  {navItems.map((item, index) => (
-                    <motion.li
-                      key={item.href}
-                      initial={{ opacity: 0, x: 15 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.05 * (index + 1), duration: 0.25 }}
-                    >
-                      <a href={item.href} onClick={handleNavClick} className="mobile-nav-item">
-                        <span>{item.label}</span>
-                        <ArrowRight size={16} weight="bold" className="mobile-nav-arrow" aria-hidden="true" />
-                      </a>
-                    </motion.li>
-                  ))}
+                  {navItems.map((item, index) => {
+                    const isActive = activeSection === item.id;
+                    return (
+                      <motion.li
+                        key={item.href}
+                        initial={{ opacity: 0, x: 15 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: 0.05 * (index + 1), duration: 0.25 }}
+                      >
+                        <a
+                          href={item.href}
+                          onClick={() => {
+                            setActiveSection(item.id);
+                            handleNavClick();
+                          }}
+                          className={`mobile-nav-item ${isActive ? "mobile-nav-item-active" : ""}`}
+                          aria-current={isActive ? "page" : undefined}
+                        >
+                          <span>{item.label}</span>
+                          <ArrowRight size={16} weight="bold" className="mobile-nav-arrow" aria-hidden="true" />
+                        </a>
+                      </motion.li>
+                    );
+                  })}
                 </ul>
 
                 <div className="mobile-drawer-footer">

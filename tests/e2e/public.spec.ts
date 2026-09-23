@@ -62,10 +62,15 @@ test("mobile navigation opens drawer with full menu items on mobile viewports", 
     await expect(drawer.getByRole("link", { name: "Tentang" })).toBeVisible();
     await expect(drawer.getByRole("link", { name: "Alur Kerja" })).toBeVisible();
     await expect(drawer.getByRole("link", { name: "Fitur" })).toBeVisible();
-    await expect(drawer.getByRole("link", { name: "Peran" })).toBeVisible();
     await expect(drawer.getByRole("link", { name: "FAQ" })).toBeVisible();
+    await expect(drawer.getByRole("link", { name: "Peran" })).not.toBeVisible();
     await drawer.getByRole("button", { name: "Tutup menu" }).click();
     await expect(drawer).not.toBeVisible();
+  } else {
+    // Desktop: verify active state indicator
+    const berandaLink = page.locator(".landing-nav-links a[href='#beranda']");
+    await expect(berandaLink).toHaveAttribute("aria-current", "page");
+    await expect(page.locator(".landing-nav-links a[href='#peran']")).not.toBeVisible();
   }
 });
 

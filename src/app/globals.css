@@ -261,20 +261,84 @@ textarea {
 .landing-nav-links {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  gap: clamp(0.25rem, 0.6vw, 0.5rem);
+  padding: 0.35rem 0.55rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--lp-surface-muted) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lp-border) 75%, transparent);
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--lp-text) 3%, transparent);
+}
+
+.landing-nav-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.52rem 1.15rem;
+  border-radius: 999px;
   color: var(--lp-muted);
   font-size: 0.9rem;
   font-weight: 620;
+  text-decoration: none;
+  transition: color 180ms ease, transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 1;
 }
 
-.landing-nav-links a,
+.landing-nav-item::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--lp-text) 6%, transparent);
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 180ms ease, transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: -1;
+}
+
+.landing-nav-item:hover {
+  color: var(--lp-text);
+  transform: translateY(-1px);
+}
+
+.landing-nav-item:hover::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.landing-nav-item-active {
+  color: var(--lp-accent);
+  font-weight: 750;
+}
+
+.landing-nav-item-active:hover {
+  color: var(--lp-accent);
+}
+
+.landing-nav-item-active::before {
+  display: none;
+}
+
+.nav-item-label {
+  position: relative;
+  z-index: 2;
+  white-space: nowrap;
+}
+
+.nav-active-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--lp-accent) 14%, var(--lp-surface));
+  border: 1px solid color-mix(in srgb, var(--lp-accent) 26%, transparent);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--lp-accent) 14%, transparent);
+  z-index: 1;
+  pointer-events: none;
+}
+
 .landing-brand,
 .landing-nav-cta {
   transition: color 180ms ease, transform 180ms ease, background-color 180ms ease;
-}
-
-.landing-nav-links a:hover {
-  color: var(--lp-text);
 }
 
 .landing-nav-actions {
@@ -587,6 +651,18 @@ textarea {
 .mobile-nav-item:focus-visible {
   background: color-mix(in srgb, var(--lp-accent) 12%, var(--lp-surface-muted));
   color: var(--lp-accent);
+}
+
+.mobile-nav-item-active {
+  background: color-mix(in srgb, var(--lp-accent) 15%, var(--lp-surface-muted)) !important;
+  color: var(--lp-accent) !important;
+  border-left: 3px solid var(--lp-accent);
+  font-weight: 750;
+}
+
+.mobile-nav-item-active .mobile-nav-arrow {
+  color: var(--lp-accent) !important;
+  transform: translateX(4px);
 }
 
 .mobile-nav-arrow {
