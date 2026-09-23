@@ -21,7 +21,7 @@ export function ChangePasswordForm() {
   return <form className="grid gap-5" onSubmit={submit}>
     <div><label className="form-label" htmlFor="new-password">Kata sandi baru</label><input className="form-control" id="new-password" name="password" type="password" minLength={12} autoComplete="new-password" required /></div>
     <div><label className="form-label" htmlFor="confirmation">Ulangi kata sandi</label><input className="form-control" id="confirmation" name="confirmation" type="password" minLength={12} autoComplete="new-password" required /></div>
-    <p className="text-sm leading-6 text-[var(--foreground-muted)]">Gunakan minimal 12 karakter dan jangan gunakan ulang password akun lain.</p>
+    <p className="text-sm leading-6 text-[var(--foreground-muted)]">Gunakan minimal 12 karakter dengan huruf besar, huruf kecil, angka, dan simbol. Jangan gunakan ulang kata sandi akun lain.</p>
     {error ? <p className="alert alert-error" role="alert">{error}</p> : null}
     <button className="button button-primary" disabled={pending} type="submit">{pending ? "Menyimpan…" : "Simpan kata sandi"}</button>
   </form>;

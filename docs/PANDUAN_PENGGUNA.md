@@ -1,0 +1,217 @@
+# Panduan Pengguna FixFlow Campus
+
+Versi dokumen: 23 September 2026
+
+## 1. Tentang FixFlow Campus
+
+FixFlow Campus digunakan untuk mencatat dan menindaklanjuti kerusakan atau masalah fasilitas kampus. Setiap laporan mempunyai nomor, status, riwayat perubahan, penanggung jawab, catatan pekerjaan, dan hasil verifikasi.
+
+Alur utamanya adalah:
+
+`Pelapor membuat laporan` → `Koordinator memeriksa` → `Teknisi atau vendor mengerjakan` → `Koordinator memverifikasi hasil` → `Laporan ditutup`
+
+Laporan yang baru dikirim masuk ke **antrean Koordinator**, bukan ke halaman Administrator.
+
+## 2. Jumlah role pengguna
+
+FixFlow Campus memiliki **4 role akun pengguna**.
+
+| Role | Fungsi utama | Cara memperoleh akun |
+| --- | --- | --- |
+| Pelapor (`REPORTER`) | Membuat laporan dan memantau laporan miliknya | Dapat mendaftar sendiri melalui halaman registrasi |
+| Koordinator (`COORDINATOR`) | Memeriksa laporan, menentukan prioritas, menugaskan pelaksana, dan memverifikasi hasil | Dibuat oleh Administrator |
+| Teknisi (`TECHNICIAN`) | Mengerjakan laporan yang ditugaskan dan mencatat hasil pekerjaan | Dibuat oleh Administrator |
+| Administrator (`ADMIN`) | Mengelola akun dan data induk sistem | Dibuat melalui proses administrasi/bootstrap |
+
+Setiap akun memiliki satu role. Administrator dan Koordinator mempunyai tanggung jawab berbeda; akses Administrator tidak otomatis mencakup pekerjaan Koordinator.
+
+### Vendor bukan role pengguna
+
+Vendor adalah data pihak eksternal dan tidak mempunyai akun login pada versi aplikasi saat ini. Jika pekerjaan diberikan kepada vendor, Koordinator memilih vendor dan mencatat progres serta hasil pekerjaan vendor ke dalam laporan.
+
+## 3. Ringkasan hak akses
+
+| Kemampuan | Pelapor | Koordinator | Teknisi | Administrator |
+| --- | :---: | :---: | :---: | :---: |
+| Mendaftar sendiri | Ya | Tidak | Tidak | Tidak |
+| Membuat laporan | Ya | Tidak | Tidak | Tidak |
+| Melihat laporan | Milik sendiri | Antrean operasional | Penugasan sendiri | Tidak |
+| Melengkapi informasi yang diminta | Ya | Tidak | Tidak | Tidak |
+| Menentukan kategori dan prioritas | Tidak | Ya | Tidak | Tidak |
+| Menolak laporan dengan alasan | Tidak | Ya | Tidak | Tidak |
+| Menugaskan teknisi atau vendor | Tidak | Ya | Tidak | Tidak |
+| Memulai dan mencatat pekerjaan | Tidak | Untuk pekerjaan vendor | Ya, pada tugas aktif | Tidak |
+| Mengajukan hasil pekerjaan | Tidak | Untuk pekerjaan vendor | Ya, pada tugas aktif | Tidak |
+| Menerima atau mengembalikan hasil | Tidak | Ya | Tidak | Tidak |
+| Mengelola akun pengguna | Tidak | Tidak | Tidak | Ya |
+| Melihat data induk sistem | Terbatas sebagai pilihan form | Terbatas sesuai pekerjaan | Terbatas sesuai pekerjaan | Ya |
+
+## 4. Panduan Pelapor
+
+### 4.1 Membuat akun
+
+1. Buka halaman **Daftar sebagai Pelapor**.
+2. Isi nama lengkap, email, kata sandi, dan konfirmasi kata sandi.
+3. Pilih **Daftar sebagai pelapor**.
+4. Akun langsung aktif dan pengguna masuk sebagai Pelapor. Registrasi tidak menggunakan OTP.
+
+OTP email hanya digunakan saat memilih **Lupa kata sandi**.
+
+### 4.2 Membuat laporan
+
+1. Masuk ke aplikasi.
+2. Pilih menu **Buat Laporan**.
+3. Pilih lokasi atau ruangan.
+4. Pilih fasilitas jika fasilitas tertentu diketahui. Kolom ini boleh dikosongkan.
+5. Isi ringkasan masalah dan jelaskan gejala atau kondisi yang ditemukan.
+6. Tambahkan maksimal 3 foto JPG, PNG, atau WebP jika diperlukan. Ukuran maksimal setiap foto adalah 2 MB.
+7. Tandai indikasi mendesak hanya jika memang diperlukan. Prioritas akhir tetap ditentukan Koordinator.
+8. Pilih **Kirim laporan**.
+
+Setelah berhasil, laporan mendapat nomor seperti `FF-2026-000046` dan status **Dikirim**.
+
+### 4.3 Setelah laporan dikirim
+
+Pelapor dapat:
+
+- melihat daftar dan detail laporan miliknya;
+- memantau status serta riwayat perubahan;
+- membaca catatan yang diperbolehkan untuk Pelapor;
+- menambahkan komentar publik;
+- mengirim informasi tambahan ketika status **Perlu informasi**;
+- membatalkan laporan ketika masih berstatus **Dikirim** atau **Perlu informasi**.
+
+Pelapor tidak dapat menentukan prioritas, memilih teknisi/vendor, mencatat pekerjaan teknis, atau menutup laporan sendiri.
+
+## 5. Panduan Koordinator
+
+Laporan baru berstatus **Dikirim** tampil pada menu **Laporan** milik Koordinator dengan judul **Antrean operasional**.
+
+### 5.1 Memeriksa laporan masuk
+
+Koordinator membuka detail laporan, lalu memilih salah satu tindakan:
+
+- **Triage laporan:** memilih kategori dan prioritas;
+- **Minta informasi:** mengembalikan laporan kepada Pelapor untuk dilengkapi;
+- **Tolak laporan:** menolak dengan alasan yang tercatat;
+- **Batalkan laporan:** membatalkan laporan dengan alasan jika proses tidak dilanjutkan.
+
+### 5.2 Menetapkan pelaksana
+
+Setelah triage, Koordinator dapat:
+
+- memilih teknisi internal;
+- memilih vendor eksternal;
+- mengganti pelaksana dengan alasan yang tercatat.
+
+Untuk pekerjaan vendor, Koordinator bertindak sebagai pencatat progres dan hasil karena vendor belum memiliki akun login.
+
+### 5.3 Memverifikasi hasil
+
+Ketika pelaksana mengajukan hasil, status berubah menjadi **Menunggu verifikasi**. Koordinator kemudian dapat:
+
+- **Terima:** hasil diterima dan laporan menjadi **Ditutup**;
+- **Kembalikan:** hasil belum diterima dan laporan kembali menjadi **Dikerjakan**.
+
+Laporan tidak dianggap selesai hanya karena teknisi telah mengajukan hasil. Status selesai adalah **Ditutup** setelah verifikasi Koordinator.
+
+## 6. Panduan Teknisi
+
+Teknisi melihat pekerjaan yang menjadi penugasannya pada menu **Laporan** dengan judul **Penugasan Anda**.
+
+Teknisi dapat:
+
+1. membuka laporan yang ditugaskan;
+2. memilih **Mulai pekerjaan**;
+3. mencatat pemeriksaan, progres, atau tindakan yang dilakukan;
+4. menandai pekerjaan **Menunggu** jika terdapat kendala seperti suku cadang, akses lokasi, atau kebutuhan lain;
+5. melanjutkan pekerjaan setelah kendala selesai;
+6. mengisi temuan, tindakan, dan hasil uji;
+7. memilih **Ajukan hasil** agar Koordinator melakukan verifikasi.
+
+Teknisi hanya dapat bertindak pada penugasan aktif miliknya. Teknisi tidak dapat melakukan triage, mengganti pelaksana, memverifikasi hasil sendiri, atau mengelola akun.
+
+## 7. Panduan Administrator
+
+Administrator menangani administrasi sistem, bukan alur operasional laporan.
+
+Melalui halaman **Administrasi**, Administrator dapat:
+
+- membuat akun Pelapor, Koordinator, Teknisi, atau Administrator;
+- melihat daftar akun;
+- mengaktifkan atau menonaktifkan akun;
+- melihat data induk gedung, ruangan, kategori fasilitas, fasilitas, kategori laporan, vendor, dan teknisi;
+- menjaga data referensi yang dipakai pada form dan proses penugasan tetap valid.
+
+Administrator tidak melihat antrean laporan, tidak melakukan triage, tidak menugaskan teknisi, dan tidak memverifikasi hasil. Untuk menjalankan pekerjaan tersebut harus digunakan akun dengan role Koordinator.
+
+## 8. Arti status laporan
+
+| Status pada layar | Arti | Pihak yang perlu bertindak berikutnya |
+| --- | --- | --- |
+| Dikirim | Laporan baru berhasil dibuat | Koordinator |
+| Perlu informasi | Koordinator meminta data tambahan | Pelapor |
+| Ditriage | Kategori dan prioritas sudah ditentukan | Koordinator menetapkan pelaksana |
+| Ditugaskan | Teknisi atau vendor sudah dipilih | Teknisi, atau Koordinator untuk vendor |
+| Dikerjakan | Pekerjaan sedang berjalan | Pelaksana aktif |
+| Menunggu | Pekerjaan tertunda karena kendala | Pelaksana aktif setelah kendala selesai |
+| Menunggu verifikasi | Hasil pekerjaan sudah diajukan | Koordinator |
+| Ditutup | Hasil diterima dan proses selesai | Tidak ada tindakan lanjutan |
+| Ditolak | Laporan tidak diterima dengan alasan | Tidak ada tindakan lanjutan |
+| Dibatalkan | Proses dihentikan dengan alasan | Tidak ada tindakan lanjutan |
+
+Status **Ditutup**, **Ditolak**, dan **Dibatalkan** adalah status akhir.
+
+## 9. Contoh alur pekerjaan internal
+
+1. Pelapor mengirim laporan lampu mati.
+2. Laporan berstatus **Dikirim** dan muncul pada antrean Koordinator.
+3. Koordinator menentukan kategori serta prioritas sehingga status menjadi **Ditriage**.
+4. Koordinator memilih Teknisi A sehingga status menjadi **Ditugaskan**.
+5. Teknisi A memulai pekerjaan sehingga status menjadi **Dikerjakan**.
+6. Teknisi mencatat tindakan dan mengajukan hasil sehingga status menjadi **Menunggu verifikasi**.
+7. Koordinator memeriksa hasil.
+8. Jika diterima, status menjadi **Ditutup**. Jika dikembalikan, status kembali menjadi **Dikerjakan**.
+
+## 10. Komentar dan informasi yang terlihat
+
+- Pelapor hanya dapat membuat komentar yang terlihat pada laporan miliknya.
+- Koordinator dan Teknisi dapat memilih komentar publik atau internal tim.
+- Catatan internal tidak ditampilkan kepada Pelapor.
+- Jangan memasukkan kata sandi, data pribadi sensitif, atau informasi yang tidak relevan ke dalam komentar dan foto.
+
+## 11. Pertanyaan umum
+
+### Mengapa laporan tidak terlihat pada akun Administrator?
+
+Karena laporan dikirim ke antrean Koordinator. Administrator hanya mengelola akun dan data induk.
+
+### Apa yang terjadi jika belum ada akun Koordinator?
+
+Laporan tetap tersimpan dengan status **Dikirim**, tetapi belum ada role yang dapat melakukan triage. Administrator perlu membuat dan mengaktifkan akun Koordinator.
+
+### Mengapa Teknisi belum melihat laporan?
+
+Teknisi baru melihat laporan setelah Koordinator melakukan triage dan menugaskannya kepada teknisi tersebut.
+
+### Siapa yang menentukan laporan sudah selesai?
+
+Koordinator. Teknisi hanya mengajukan hasil; laporan baru selesai setelah Koordinator menerima hasil dan status berubah menjadi **Ditutup**.
+
+### Bagaimana jika lupa kata sandi?
+
+Pilih **Lupa kata sandi** pada halaman masuk, masukkan email akun, verifikasi OTP enam digit dari email, lalu buat kata sandi baru.
+
+### Apakah Pelapor harus mahasiswa?
+
+Tidak. Pelapor dapat berupa mahasiswa, dosen, tenaga kependidikan, atau warga kampus lain yang diizinkan menggunakan sistem.
+
+## 12. Bantuan operasional
+
+Jika laporan tidak muncul atau suatu tindakan tidak tersedia:
+
+1. pastikan pengguna masuk dengan role yang benar;
+2. periksa filter status dan kata pencarian pada halaman Laporan;
+3. periksa apakah akun masih aktif;
+4. muat ulang halaman untuk mengambil data terbaru;
+5. catat nomor laporan dan sampaikan kepada pengelola sistem jika masalah berlanjut.

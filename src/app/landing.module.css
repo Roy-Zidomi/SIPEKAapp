@@ -1,0 +1,382 @@
+.main {
+  overflow: clip;
+}
+
+.hero {
+  display: grid;
+  min-height: calc(100dvh - 72px);
+  max-width: 1400px;
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1.02fr) minmax(420px, 0.98fr);
+  gap: clamp(2rem, 5vw, 5.5rem);
+  padding: clamp(2.25rem, 4vw, 4rem) clamp(1.25rem, 4vw, 3.5rem);
+}
+
+@media (min-width: 901px) {
+  .hero {
+    align-items: start;
+  }
+
+  .hero :global(.hero-copy) {
+    padding-top: clamp(2.25rem, 4vw, 4.5rem);
+  }
+
+  .hero :global(.hero-visual) {
+    aspect-ratio: 5 / 4;
+    object-position: center 18%;
+  }
+}
+
+.metrics {
+  display: grid;
+  max-width: 1280px;
+  margin-inline: auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0 clamp(1.25rem, 4vw, 3rem) 5rem;
+}
+
+.metric {
+  border-left: 1px solid var(--lp-border);
+  padding: 1.1rem clamp(1rem, 3vw, 2rem);
+}
+
+.metric:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+
+.metric strong {
+  display: block;
+  color: var(--lp-text);
+  font-size: clamp(1.3rem, 2vw, 1.85rem);
+  letter-spacing: -0.035em;
+}
+
+.metric span {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--lp-muted);
+  font-size: 0.92rem;
+}
+
+.section {
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: clamp(5rem, 9vw, 8rem) clamp(1.25rem, 4vw, 3rem);
+}
+
+.sectionHeading {
+  max-width: 760px;
+}
+
+.sectionHeading h2,
+.securityCopy h2,
+.cta h2 {
+  font-size: clamp(2.35rem, 5vw, 4.8rem);
+  font-weight: 680;
+  line-height: 0.98;
+  letter-spacing: -0.06em;
+}
+
+.sectionHeading p,
+.securityCopy > p,
+.cta > p {
+  max-width: 58ch;
+  margin-top: 1.3rem;
+  color: var(--lp-muted);
+  font-size: clamp(1rem, 1.6vw, 1.18rem);
+  line-height: 1.7;
+}
+
+.workflow {
+  display: grid;
+  margin-top: clamp(2.75rem, 5vw, 4.5rem);
+  gap: clamp(2rem, 4vw, 3rem);
+}
+
+.workflowAside {
+  max-width: 64ch;
+  border-left: 3px solid var(--lp-accent);
+  padding: 0.15rem 0 0.15rem 1rem;
+  color: var(--lp-muted);
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.workflowList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: clamp(2rem, 5vw, 4.5rem);
+  border-top: 1px solid var(--lp-border);
+}
+
+.workflowItem {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1rem;
+  border-bottom: 1px solid var(--lp-border);
+  padding: 1.75rem 0;
+}
+
+.workflowIcon {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border: 1px solid var(--lp-border-strong);
+  border-radius: 1rem;
+  color: var(--lp-accent);
+  background: var(--lp-surface);
+}
+
+.workflowItem h3 {
+  font-size: 1.35rem;
+  font-weight: 680;
+  letter-spacing: -0.025em;
+}
+
+.workflowItem p {
+  margin-top: 0.55rem;
+  color: var(--lp-muted);
+  line-height: 1.65;
+}
+
+.featureSection {
+  background: var(--lp-surface-muted);
+  border-block: 1px solid var(--lp-border);
+}
+
+.bento {
+  display: grid;
+  margin-top: clamp(3rem, 6vw, 5rem);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.bentoCell {
+  position: relative;
+  min-height: 250px;
+  overflow: hidden;
+  border: 1px solid var(--lp-border);
+  border-radius: 1rem;
+  background: var(--lp-surface);
+  padding: clamp(1.4rem, 3vw, 2rem);
+}
+
+.bentoCell h3 {
+  margin-top: 2.8rem;
+  font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+  font-weight: 680;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+.bentoCell p {
+  max-width: 38ch;
+  margin-top: 0.8rem;
+  color: var(--lp-muted);
+  line-height: 1.65;
+}
+
+.bentoCell svg {
+  color: var(--lp-accent);
+}
+
+.bentoPhoto {
+  grid-column: span 7;
+  grid-row: span 2;
+  min-height: 520px;
+  padding: 0;
+}
+
+.bentoPhoto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bentoWide {
+  grid-column: span 5;
+}
+
+.bentoSmall {
+  grid-column: span 6;
+}
+
+.bentoPattern {
+  background-color: var(--lp-surface);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--lp-accent) 20%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.bentoAccent {
+  border-color: transparent;
+  background: var(--lp-accent-solid);
+  color: #f3fff9;
+}
+
+.bentoAccent svg,
+.bentoAccent p {
+  color: #dcfcef;
+}
+
+.security {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(330px, 0.78fr);
+  gap: clamp(3rem, 8vw, 8rem);
+}
+
+.securityList {
+  display: grid;
+  gap: 1rem;
+}
+
+.securityItem {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1rem;
+  border: 1px solid var(--lp-border);
+  border-radius: 1rem;
+  background: var(--lp-surface);
+  padding: 1.3rem;
+}
+
+.securityItem svg {
+  color: var(--lp-accent);
+}
+
+.securityItem h3 {
+  font-weight: 680;
+}
+
+.securityItem p {
+  margin-top: 0.35rem;
+  color: var(--lp-muted);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.ctaWrap {
+  padding: 1rem clamp(1.25rem, 4vw, 3rem) clamp(5rem, 9vw, 8rem);
+}
+
+.cta {
+  display: grid;
+  max-width: 1280px;
+  margin-inline: auto;
+  justify-items: start;
+  border-radius: 1rem;
+  background: var(--lp-accent-solid);
+  color: #f3fff9;
+  padding: clamp(2rem, 7vw, 5rem);
+}
+
+.cta > p {
+  color: #dcfcef;
+}
+
+.cta a {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 2rem;
+  border-radius: 999px;
+  background: #f3fff9;
+  color: #093f36;
+  padding: 0.75rem 1.25rem;
+  font-weight: 720;
+  transition: transform 180ms ease, background-color 180ms ease;
+}
+
+.cta a:hover {
+  background: #ffffff;
+  transform: translateY(-2px);
+}
+
+.footer {
+  display: flex;
+  max-width: 1280px;
+  margin-inline: auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid var(--lp-border);
+  padding: 2rem clamp(1.25rem, 4vw, 3rem);
+  color: var(--lp-muted);
+  font-size: 0.875rem;
+}
+
+.footer strong {
+  color: var(--lp-text);
+}
+
+@media (max-width: 900px) {
+  .hero {
+    min-height: auto;
+    grid-template-columns: 1fr;
+    padding-top: 3.5rem;
+  }
+
+  .workflow,
+  .security {
+    grid-template-columns: 1fr;
+  }
+
+  .workflowAside {
+    max-width: 56ch;
+  }
+
+  .bentoPhoto,
+  .bentoWide,
+  .bentoSmall {
+    grid-column: span 6;
+  }
+
+  .bentoPhoto {
+    min-height: 420px;
+  }
+}
+
+@media (max-width: 767px) {
+  .hero {
+    gap: 2.5rem;
+    padding-block: 2.75rem 4rem;
+  }
+
+  .metrics {
+    grid-template-columns: 1fr;
+    padding-bottom: 3rem;
+  }
+
+  .metric,
+  .metric:first-child {
+    border-left: 0;
+    border-top: 1px solid var(--lp-border);
+    padding: 1rem 0;
+  }
+
+  .workflowList {
+    grid-template-columns: 1fr;
+  }
+
+  .bento {
+    grid-template-columns: 1fr;
+  }
+
+  .bentoPhoto,
+  .bentoWide,
+  .bentoSmall {
+    grid-column: auto;
+  }
+
+  .bentoPhoto {
+    min-height: 360px;
+  }
+
+  .footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

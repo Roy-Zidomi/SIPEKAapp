@@ -6,9 +6,10 @@ import { ApiError } from "@/lib/http/api-error";
 import { handleApi } from "@/lib/http/handler";
 import { apiSuccess } from "@/lib/http/response";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { strongPasswordSchema } from "@/modules/auth/registration";
 
 const schema = z.object({
-  password: z.string().min(12, "Kata sandi minimal 12 karakter.").max(200),
+  password: strongPasswordSchema,
   confirmation: z.string(),
 }).refine((value) => value.password === value.confirmation, { path: ["confirmation"], message: "Konfirmasi kata sandi tidak cocok." });
 

@@ -10,9 +10,10 @@ MVP sistem pemeliharaan fasilitas kampus: pelapor membuat laporan, koordinator m
 - Lampiran JPG/PNG/WebP privat: signed upload, pemeriksaan magic bytes, batas 2 MB/file, 3 file/aksi, 12 MB/ticket, dan signed read URL 60 detik.
 - PostgreSQL private schema, least-privilege runtime role, RLS berbasis actor context, dan constraint untuk satu assignment aktif/satu resolusi pending.
 - UI responsif untuk pelapor, koordinator, teknisi, dan admin.
+- Registrasi mandiri langsung khusus pelapor; OTP email hanya digunakan untuk pemulihan kata sandi dan role operasional lain tetap dikelola admin.
 - Next.js App Router, Supabase Auth/Storage/PostgreSQL, Vitest, Playwright, dan CI.
 
-Dokumen acuan dan keputusan ada di [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md), [docs/decisions.md](docs/decisions.md), dan [docs/traceability.md](docs/traceability.md).
+Panduan untuk pengguna akhir tersedia di [docs/PANDUAN_PENGGUNA.md](docs/PANDUAN_PENGGUNA.md). Dokumen acuan dan keputusan teknis ada di [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md), [docs/decisions.md](docs/decisions.md), dan [docs/traceability.md](docs/traceability.md).
 
 ## Menjalankan secara lokal
 
@@ -28,6 +29,10 @@ npm run dev
 ```
 
 Setelah `npx supabase start`, salin URL serta publishable/secret key lokal ke `.env.local`. Isi secret aplikasi dengan nilai acak minimal 32 karakter. Jangan commit `.env.local`.
+
+Registrasi pelapor tersedia di `http://localhost:3000/register` dan langsung membuat sesi tanpa OTP. Pemulihan kata sandi tersedia di `http://localhost:3000/forgot-password`; pada lingkungan lokal, email OTP recovery tidak dikirim ke internet dan dapat dibuka gratis melalui inbox Supabase di `http://127.0.0.1:54324`. Setelah mengubah `supabase/config.toml` atau template email, restart layanan Supabase agar konfigurasi diterapkan.
+
+Saat development, `http://localhost:3000` dan `http://127.0.0.1:3000` diperlakukan sebagai alias origin lokal selama protokol dan port sama. Production tetap hanya menerima `APP_ORIGIN` yang dikonfigurasi.
 
 Bootstrap hanya membuat/memulihkan satu profil admin dan singleton `service_settings`. Password dibaca dari `BOOTSTRAP_ADMIN_PASSWORD` dan tidak dicetak oleh skrip. Data lokasi seed seluruhnya fiktif.
 

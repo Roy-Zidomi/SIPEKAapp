@@ -9,3 +9,6 @@
 | 2026-09-21 | Use fictional seed data until pilot governance is approved. | PRD section 11 and Open Questions | Accepted |
 | 2026-09-22 | Use Vercel + Supabase as the documented Rp0 demo target; no public deployment is executed. | User request and current provider documentation | Accepted |
 | 2026-09-22 | Keep operational domain in a private PostgreSQL schema with an actor-scoped runtime role and RLS. | PRD security requirements | Accepted |
+| 2026-09-22 | Allow public self-registration only for `REPORTER`; provision the role server-side and verify email with Supabase OTP. | Explicit user request | Superseded on 2026-09-23 |
+| 2026-09-22 | Use the local Supabase inbox for free development OTP and a free-tier custom SMTP provider for hosted pilots. | Explicit user request and Supabase Auth constraints | Accepted |
+| 2026-09-23 | Register `REPORTER` accounts directly without OTP; reserve email OTP for forgot-password recovery. | Explicit user request | Accepted |

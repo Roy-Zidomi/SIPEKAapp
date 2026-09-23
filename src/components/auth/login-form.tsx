@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
 
 type ApiErrorBody = { error?: { message?: string; field_errors?: Record<string, string[]> } };
 
@@ -42,15 +43,18 @@ export function LoginForm() {
         <input className="form-control" id="email" name="email" type="email" autoComplete="username" required />
       </div>
       <div>
-        <label className="form-label" htmlFor="password">Kata sandi</label>
+        <div className="flex items-center justify-between gap-3">
+          <label className="form-label" htmlFor="password">Kata sandi</label>
+          <Link className="mb-1 text-xs font-semibold text-[var(--accent)] underline underline-offset-4" href="/forgot-password">Lupa kata sandi?</Link>
+        </div>
         <input className="form-control" id="password" name="password" type="password" autoComplete="current-password" required />
       </div>
       {error ? <p className="alert alert-error" role="alert">{error}</p> : null}
       <button className="button button-primary" type="submit" disabled={pending}>
-        {pending ? "Memeriksa…" : "Masuk"}
+        {pending ? "Memeriksa..." : "Masuk"}
       </button>
       <p className="text-sm leading-6 text-[var(--foreground-muted)]">
-        Akun dibuat oleh administrator unit. Hubungi pengelola bila akses belum aktif.
+        Belum memiliki akun? <Link className="font-semibold text-[var(--accent)] underline underline-offset-4" href="/register">Daftar sebagai pelapor</Link>
       </p>
     </form>
   );

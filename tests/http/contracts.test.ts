@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { ApiError, normalizeError } from "@/lib/http/api-error";
 import { parsePagination } from "@/lib/http/pagination";
@@ -19,5 +19,49 @@ describe("HTTP contracts", () => {
   it("menolak request mutasi tanpa Origin yang sah", () => {
     const request = new Request("https://fixflow.example/api/v1/tickets", { method: "POST" });
     expect(() => assertTrustedOrigin(request)).toThrow(ApiError);
+  });
+
+  it("menerima alias localhost dan 127.0.0.1 dengan port yang sama saat lokal", () => {
+    const previousOrigin = process.env.APP_ORIGIN;
+    process.env.APP_ORIGIN = "http://127.0.0.1:3000";
+    try {
+      const request = new Request("http://localhost:3000/api/v1/auth/register", {
+        method: "POST",
+        headers: { origin: "http://localhost:3000" },
+      });
+      expect(() => assertTrustedOrigin(request)).not.toThrow();
+    } finally {
+      if (previousOrigin === undefined) delete process.env.APP_ORIGIN;
+      else process.env.APP_ORIGIN = previousOrigin;
+    }
+  });
+
+  it("tetap menolak origin lokal dengan port berbeda", () => {
+    const previousOrigin = process.env.APP_ORIGIN;
+    process.env.APP_ORIGIN = "http://127.0.0.1:3000";
+    try {
+      const request = new Request("http://localhost:3001/api/v1/auth/register", {
+        method: "POST",
+        headers: { origin: "http://localhost:3001" },
+      });
+      expect(() => assertTrustedOrigin(request)).toThrow(ApiError);
+    } finally {
+      if (previousOrigin === undefined) delete process.env.APP_ORIGIN;
+      else process.env.APP_ORIGIN = previousOrigin;
+    }
+  });
+
+  it("tidak menerima alias hostname lokal pada production", () => {
+    vi.stubEnv("APP_ORIGIN", "http://127.0.0.1:3000");
+    vi.stubEnv("NODE_ENV", "production");
+    try {
+      const request = new Request("http://localhost:3000/api/v1/auth/register", {
+        method: "POST",
+        headers: { origin: "http://localhost:3000" },
+      });
+      expect(() => assertTrustedOrigin(request)).toThrow(ApiError);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const migration = readFileSync(resolve("supabase/migrations/202609210001_initial_schema.sql"), "utf8");
+const registrationMigration = readFileSync(resolve("supabase/migrations/202609220002_reporter_self_registration.sql"), "utf8");
 
 describe("database migration contract", () => {
   it("menyimpan domain pada schema privat dan menutup akses browser langsung", () => {
@@ -24,5 +25,11 @@ describe("database migration contract", () => {
 
   it("tidak memasukkan tabel fitur Versi 1", () => {
     expect(migration).not.toMatch(/create table app\.(notifications|sla_rules)/);
+  });
+
+  it("mengunci registrasi mandiri ke role REPORTER", () => {
+    expect(registrationMigration).toContain("registration_source', '') <> 'SELF_SERVICE_REPORTER'");
+    expect(registrationMigration).toContain("where code = 'REPORTER'");
+    expect(registrationMigration).not.toMatch(/raw_user_meta_data\s*->>\s*'role'/);
   });
 });

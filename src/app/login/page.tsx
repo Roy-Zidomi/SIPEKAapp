@@ -23,7 +23,7 @@ export default function LoginPage() {
       </section>
       <section className="panel mx-auto w-full max-w-md p-6 sm:p-8" aria-labelledby="login-title">
         <h2 id="login-title" className="text-2xl font-semibold tracking-[-0.02em]">Selamat datang</h2>
-        <p className="mb-6 mt-2 text-sm text-[var(--foreground-muted)]">Gunakan akun yang diberikan administrator.</p>
+        <p className="mb-6 mt-2 text-sm text-[var(--foreground-muted)]">Masuk dengan akun Anda atau daftar mandiri sebagai pelapor.</p>
         {!configured ? (
           <div className="alert alert-warning" role="status">
             Environment Supabase belum dikonfigurasi. Lihat <code>.env.example</code> sebelum mencoba login.

@@ -1,6 +1,6 @@
 # Runbook deployment demo: Vercel + Supabase Free
 
-Terakhir diverifikasi: 22 September 2026. Periksa kembali pricing dan limit sebelum deployment karena kebijakan penyedia dapat berubah.
+Terakhir diverifikasi: 23 September 2026. Periksa kembali pricing dan limit sebelum deployment karena kebijakan penyedia dapat berubah.
 
 ## 1. Kelayakan free tier
 
@@ -8,7 +8,7 @@ Arsitektur tidak memerlukan layanan berbayar untuk demo kecil:
 
 - Vercel dapat membangun Next.js langsung dari repository. Hobby ditujukan untuk penggunaan personal/nonkomersial; deployment resmi institusi perlu mengecek kelayakan plan dan kebijakan penggunaan terbaru di [Vercel Hobby plan](https://vercel.com/docs/plans/hobby).
 - Supabase Free menyediakan Auth, PostgreSQL, dan private Storage, tetapi project tidak aktif dapat dijeda dan backup harian terkelola tidak termasuk Free. Rujuk [Supabase billing](https://supabase.com/docs/guides/platform/billing-on-supabase), [pricing](https://supabase.com/pricing), dan [database backups](https://supabase.com/docs/guides/platform/backups).
-- Email bawaan Supabase bukan jalur produksi umum. Pilot dengan undangan/pemulihan email membutuhkan SMTP institusi atau provider yang disetujui; lihat [production checklist Auth](https://supabase.com/docs/guides/deployment/going-into-prod#auth-rate-limits).
+- Email bawaan Supabase bukan jalur produksi umum. OTP pemulihan kata sandi membutuhkan custom SMTP. Brevo Free menyediakan 300 email per hari dan Resend Free menyediakan 100 email per hari; periksa kembali limit sebelum peluncuran. Rujuk [SMTP Supabase](https://supabase.com/docs/guides/auth/auth-smtp), [Brevo Free](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan), dan [Resend pricing](https://resend.com/pricing).
 
 Rp0 berarti tidak ada biaya wajib pada skala demo, bukan jaminan layanan selalu aktif, backup otomatis, atau penggunaan tanpa batas.
 
@@ -39,10 +39,14 @@ npm run bootstrap:admin
 
 ## 3. Konfigurasi Auth
 
-- Nonaktifkan public sign-up; akun dibuat admin.
+- Aktifkan public sign-up dan nonaktifkan email confirmation. Alur aplikasi langsung memprovisikan signup publik sebagai `REPORTER`; role lain tetap dibuat admin.
 - Set Site URL ke domain produksi, misalnya `https://fixflow-demo.vercel.app`.
 - Tambahkan domain preview hanya bila benar-benar diperlukan. Preview yang memakai database produksi dapat mengubah data nyata; gunakan project terpisah untuk pengujian yang aman.
-- Pertahankan email confirmation dan jangan mengendurkan verifikasi hanya untuk menghindari konfigurasi SMTP.
+- Buka Authentication > Email Templates > Reset password. Gunakan subjek `Kode pemulihan FixFlow Campus` dan salin isi `supabase/templates/recovery.html` agar email menampilkan `{{ .Token }}`.
+- Set masa berlaku OTP menjadi 600 detik. OTP hanya digunakan pada lupa kata sandi, bukan pada registrasi.
+- Konfigurasikan Custom SMTP dari provider free tier. Jangan menaruh password SMTP di repository atau Vercel karena pengiriman dilakukan Supabase Auth.
+- Naikkan rate limit email Supabase hanya sampai batas provider SMTP. Aplikasi juga menerapkan rate limit per jaringan dan per email.
+- Untuk pilot kecil tanpa domain, Gmail SMTP dengan App Password dapat dipakai sementara. Untuk produksi publik, gunakan provider transactional email dan aktifkan SPF, DKIM, serta DMARC pada domain pengirim.
 
 ## 4. Import ke Vercel
 
@@ -71,7 +75,10 @@ npm run bootstrap:admin
 
 - `npm ci && npm run verify` lulus pada commit yang dideploy.
 - Migration cloud sama dengan repository; tidak ada perubahan manual yang tidak tercatat.
-- Public sign-up mati; admin awal sudah mengganti password.
+- Registrasi publik hanya menghasilkan role `REPORTER`; metadata klien tidak dapat memilih role lain.
+- Registrasi Pelapor langsung menghasilkan sesi tanpa mengirim OTP.
+- OTP pemulihan kata sandi diterima, kedaluwarsa dalam 10 menit, hanya dapat digunakan sekali, dan kata sandi baru dapat dipakai untuk login.
+- Admin awal sudah mengganti password.
 - Bucket `ticket-attachments` tetap private.
 - Reporter A tidak dapat membaca ticket/foto Reporter B.
 - Admin tidak dapat triage atau memverifikasi.
