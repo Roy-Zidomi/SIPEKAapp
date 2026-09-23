@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { LogoutButton } from "@/components/auth/logout-button";
 import { requirePageActor } from "@/lib/auth/actor";
+import { getActorAvatarUrl } from "@/modules/profile/service";
 
 export const dynamic = "force-dynamic";
 
@@ -12,14 +13,25 @@ const roleLabels = {
   ADMIN: "Administrator",
 } as const;
 
+function initials(name: string) {
+  return (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join("") || "U"
+  );
+}
+
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const actor = await requirePageActor();
+  const avatarUrl = await getActorAvatarUrl(actor.id);
   const navigation = [
     { href: "/app", label: "Ringkasan" },
     ...(actor.role !== "ADMIN" ? [{ href: "/app/tickets", label: "Laporan" }] : []),
     ...(actor.role === "REPORTER" ? [{ href: "/app/tickets/new", label: "Buat laporan" }] : []),
     ...(actor.role === "ADMIN" ? [{ href: "/app/admin", label: "Administrasi" }] : []),
-    { href: "/app/profile", label: "Profil" },
   ];
 
   return (
@@ -32,16 +44,56 @@ export default async function AppLayout({ children }: Readonly<{ children: React
             {navigation.map((item) => <Link className="nav-link" href={item.href} key={item.href}>{item.label}</Link>)}
           </nav>
         </div>
-        <div className="border-t border-[var(--border)] pt-4">
-          <Link className="truncate text-sm font-semibold hover:text-[var(--accent-strong)]" href="/app/profile">{actor.displayName}</Link>
-          <p className="mb-3 mt-1 text-xs text-[var(--foreground-muted)]">{roleLabels[actor.role]}</p>
+        <div className="sidebar-bottom">
+          <Link
+            className="sidebar-user-card"
+            href="/app/profile"
+            title="Lihat detail profil"
+          >
+            <div className="sidebar-avatar">
+              {avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={avatarUrl}
+                  alt={`Foto profil ${actor.displayName}`}
+                />
+              ) : (
+                <span>{initials(actor.displayName)}</span>
+              )}
+            </div>
+            <div className="sidebar-user-info">
+              <p className="sidebar-user-name">{actor.displayName}</p>
+              <p className="sidebar-user-role">{roleLabels[actor.role]}</p>
+            </div>
+          </Link>
           <LogoutButton />
         </div>
       </aside>
       <div className="min-w-0">
         <header className="mobile-header">
           <Link className="brand" href="/app">SIPEKA</Link>
-          <div className="flex items-center gap-3"><Link className="text-sm font-semibold text-[var(--accent-strong)]" href="/app/profile">Profil</Link><span className="status-chip">{roleLabels[actor.role]}</span></div>
+          <div className="flex items-center gap-3">
+            <Link
+              className="flex items-center gap-2 text-sm font-semibold hover:text-[var(--accent-strong)]"
+              href="/app/profile"
+              title="Lihat detail profil"
+            >
+              <div className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--border)] bg-[var(--accent-soft)] text-[10px] font-bold text-[var(--accent-strong)]">
+                {avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    className="size-full object-cover"
+                    src={avatarUrl}
+                    alt={`Foto profil ${actor.displayName}`}
+                  />
+                ) : (
+                  <span>{initials(actor.displayName)}</span>
+                )}
+              </div>
+              <span className="hidden sm:inline">{actor.displayName}</span>
+            </Link>
+            <span className="status-chip">{roleLabels[actor.role]}</span>
+          </div>
         </header>
         <main className="app-content">{children}</main>
       </div>

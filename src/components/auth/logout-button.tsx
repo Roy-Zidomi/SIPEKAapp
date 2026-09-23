@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { SignOut } from "@phosphor-icons/react";
 
 function readCookie(name: string) {
   return document.cookie
@@ -27,8 +28,14 @@ export function LogoutButton() {
   }
 
   return (
-    <button className="button button-secondary w-full" onClick={logout} disabled={pending} type="button">
-      {pending ? "Keluar…" : "Keluar"}
+    <button
+      className="button button-secondary flex w-full items-center justify-center gap-2 text-sm"
+      onClick={logout}
+      disabled={pending}
+      type="button"
+    >
+      <SignOut size={16} weight="bold" aria-hidden="true" />
+      <span>{pending ? "Keluar…" : "Keluar"}</span>
     </button>
   );
 }

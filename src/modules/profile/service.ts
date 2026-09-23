@@ -3,6 +3,7 @@ import "server-only";
 import sharp from "sharp";
 
 import type { Actor } from "@/lib/auth/actor";
+import { database } from "@/lib/db/client";
 import type { TransactionSql } from "@/lib/db/transaction";
 import { ApiError } from "@/lib/http/api-error";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -75,6 +76,24 @@ async function signedAvatarUrl(path: string | null) {
   const { data, error } = await supabase.storage.from(avatarBucket).createSignedUrl(path, avatarUrlLifetime);
   if (error || !data) return { avatar_url: null, avatar_expires_in: null };
   return { avatar_url: data.signedUrl, avatar_expires_in: avatarUrlLifetime };
+}
+
+export async function getActorAvatarUrl(userId: string): Promise<string | null> {
+  try {
+    const sql = database();
+    const rows = await sql<Array<{ avatar_path: string | null }>>`
+      select avatar_path
+      from app.users
+      where id = ${userId}
+      limit 1
+    `;
+    const avatarPath = rows[0]?.avatar_path;
+    if (!avatarPath) return null;
+    const { avatar_url } = await signedAvatarUrl(avatarPath);
+    return avatar_url;
+  } catch {
+    return null;
+  }
 }
 
 export async function profileRecord(tx: TransactionSql, actor: Actor): Promise<ProfileRecord> {
