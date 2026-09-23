@@ -8,7 +8,6 @@ import {
   UsersThree,
   Buildings,
   Lightning,
-  Sparkle,
   ArrowRight,
 } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
@@ -64,12 +63,6 @@ export default function HomePage() {
             ========================================= */}
         <section className={styles.hero} id="beranda">
           <HeroCopy>
-            <HeroCopyItem>
-              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--lp-border-strong)] bg-[var(--lp-surface-muted)] px-3.5 py-1 text-xs font-semibold text-[var(--lp-accent)] mb-4">
-                <Sparkle size={14} weight="fill" className="text-[var(--lp-accent)]" />
-                <span>Sistem Informasi Pemeliharaan Fasilitas Kampus</span>
-              </div>
-            </HeroCopyItem>
             <HeroCopyItem>
               <h1 className="landing-hero-title">
                 <span>Lapor fasilitas.</span>
@@ -371,10 +364,10 @@ export default function HomePage() {
 
             <div className="footer-links-col">
               <p className="footer-col-title">Keandalan Sistem</p>
-              <span className="footer-badge">
+              <div className="footer-status-indicator">
                 <span className="status-dot-active" aria-hidden="true" />
-                Operasional Normal
-              </span>
+                <span>Operasional Normal</span>
+              </div>
               <p className="footer-subtext">PostgreSQL Least-Privilege & Signed Storage</p>
             </div>
           </div>

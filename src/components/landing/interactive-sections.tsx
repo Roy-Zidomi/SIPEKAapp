@@ -2,13 +2,11 @@
 
 import {
   CaretDown,
+  CheckCircle,
   ClipboardText,
-  ClockCounterClockwise,
   ShieldCheck,
-  Sparkle,
   UserFocus,
   Wrench,
-  Buildings,
   Check,
   LockKey,
 } from "@phosphor-icons/react";
@@ -16,7 +14,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
 // ==========================================
-// 1. WORKFLOW SIMULATOR (SIMULASI ALUR TIKET)
+// 1. WORKFLOW PROCESS GRID (ALUR KERJA TERPADU)
 // ==========================================
 
 const workflowSteps = [
@@ -24,184 +22,85 @@ const workflowSteps = [
     id: "step-1",
     stepNumber: "01",
     status: "SUBMITTED",
-    badgeLabel: "Menunggu Triage",
-    badgeClass: "badge-info",
-    title: "Pelapor Mengajukan Masalah",
-    shortDesc: "Pelapor mencatat lokasi spesifik, urgensi, dan bukti foto kondisi awal.",
-    actor: "Rani Maulida (Mahasiswa)",
-    actorRole: "Pelapor",
-    location: "Gedung Rektorat Lt. 3 — Ruang Seminar A",
-    category: "HVAC & Pendingin",
-    priority: "Menunggu Penilaian",
-    activity: "Laporan baru dibuat dengan 2 lampiran foto kompresi aman.",
-    actionPrompt: "Tiket otomatis masuk antrean triage koordinator tanpa perantara.",
-    statLabel: "Waktu respons awal",
-    statValue: "< 15 menit",
+    title: "Pelaporan Kerusakan",
+    desc: "Pelapor mencatat lokasi spesifik (Gedung & Ruangan), tingkat urgensi, serta melampirkan foto bukti fisik awal.",
+    actor: "Pelapor (Mahasiswa & Staf)",
+    keyRule: "Laporan masuk otomatis ke antrean triage tanpa surat pengantar manual",
+    icon: ClipboardText,
   },
   {
     id: "step-2",
     stepNumber: "02",
     status: "ASSIGNED",
-    badgeLabel: "Ditugaskan",
-    badgeClass: "badge-warning",
-    title: "Koordinator Menilai & Menugaskan",
-    shortDesc: "Tingkat keparahan dinilai, prioritas ditetapkan, dan pelaksana ditunjuk.",
-    actor: "Bambang Sudiro, S.T.",
-    actorRole: "Koordinator Fasilitas",
-    location: "Gedung Rektorat Lt. 3 — Ruang Seminar A",
-    category: "HVAC & Pendingin",
-    priority: "CRITICAL (Prioritas Kritis)",
-    activity: "Ditugaskan ke Teknisi Internal (Budi Santoso) dengan SLA penanganan segera.",
-    actionPrompt: "Satu tiket hanya memiliki 1 penugasan aktif untuk mencegah tumpang tindih.",
-    statLabel: "Status Pelaksana",
-    statValue: "1 Penugasan Aktif",
+    title: "Penilaian & Penugasan",
+    desc: "Koordinator menilai keparahan, menetapkan prioritas (Low s/d Critical), dan menugaskan teknisi internal atau vendor.",
+    actor: "Koordinator Fasilitas",
+    keyRule: "Tepat satu penugasan aktif untuk mencegah duplikasi penanganan di lapangan",
+    icon: UserFocus,
   },
   {
     id: "step-3",
     stepNumber: "03",
     status: "IN_PROGRESS",
-    badgeLabel: "Sedang Dikerjakan",
-    badgeClass: "badge-warning",
-    title: "Teknisi Eksekusi & Catat Progres",
-    shortDesc: "Teknisi tiba di lokasi, mulai perbaikan, dan mencatat log progres berkala.",
-    actor: "Budi Santoso",
-    actorRole: "Teknisi Fasilitas",
-    location: "Gedung Rektorat Lt. 3 — Ruang Seminar A",
-    category: "HVAC & Pendingin",
-    priority: "CRITICAL",
-    activity: "Pembersihan filter utama selesai. Penggantian kapasitor fan outdoor sedang berlangsung.",
-    actionPrompt: "Setiap log kerja tersimpan sebagai append-only data yang tidak dapat dimanipulasi.",
-    statLabel: "Work Log Tercatat",
-    statValue: "3 Catatan Progres",
+    title: "Eksekusi & Catatan Kerja",
+    desc: "Teknisi tiba di lokasi, mulai perbaikan, mencatat log kerja berkala, dan melaporkan kendala suku cadang jika tertahan.",
+    actor: "Teknisi Internal / Vendor",
+    keyRule: "Seluruh catatan progres bersifat append-only dan tidak dapat dimanipulasi",
+    icon: Wrench,
   },
   {
     id: "step-4",
     stepNumber: "04",
     status: "CLOSED",
-    badgeLabel: "Terverifikasi & Selesai",
-    badgeClass: "badge-success",
-    title: "Verifikasi Lapangan & Penutupan",
-    shortDesc: "Hasil uji dingin dipastikan berfungsi normal sebelum tiket resmi ditutup.",
-    actor: "Bambang Sudiro, S.T.",
-    actorRole: "Koordinator Fasilitas",
-    location: "Gedung Rektorat Lt. 3 — Ruang Seminar A",
-    category: "HVAC & Pendingin",
-    priority: "CRITICAL",
-    activity: "Hasil uji diterima (Suhu stabil di 20°C). Bukti pengetesan valid. Tiket ditutup permanen.",
-    actionPrompt: "Tiket tidak bisa ditutup sepihak oleh teknisi; wajib verifikasi koordinator.",
-    statLabel: "Hasil Verifikasi",
-    statValue: "ACCEPTED (Sah)",
+    title: "Verifikasi & Penutupan",
+    desc: "Hasil uji fungsi dipastikan normal di lokasi sebelum koordinator menyetujui tiket untuk ditutup secara permanen.",
+    actor: "Koordinator Fasilitas",
+    keyRule: "Wajib verifikasi lapangan (ACCEPTED); tiket tidak bisa ditutup sepihak",
+    icon: CheckCircle,
   },
 ] as const;
 
 export function WorkflowSimulator() {
-  const [activeStepIndex, setActiveStepIndex] = useState(0);
-  const current = workflowSteps[activeStepIndex];
+  const [activeStep, setActiveStep] = useState<string>("step-1");
 
   return (
-    <div className="workflow-simulator">
-      {/* Step Selector Buttons */}
-      <div className="workflow-steps-nav" role="tablist" aria-label="Tahapan Alur Tiket SIPEKA">
-        {workflowSteps.map((step, index) => {
-          const isActive = index === activeStepIndex;
+    <div className="workflow-process-wrap">
+      <div className="workflow-process-grid">
+        {workflowSteps.map((step) => {
+          const Icon = step.icon;
+          const isSelected = activeStep === step.id;
           return (
-            <button
+            <motion.div
               key={step.id}
-              role="tab"
-              aria-selected={isActive}
-              aria-controls={`step-panel-${step.id}`}
-              id={`step-tab-${step.id}`}
-              className={`workflow-step-btn ${isActive ? "workflow-step-btn-active" : ""}`}
-              onClick={() => setActiveStepIndex(index)}
-              type="button"
+              className={`workflow-process-card ${isSelected ? "workflow-process-card-active" : ""}`}
+              onClick={() => setActiveStep(step.id)}
+              whileHover={{ y: -4 }}
+              transition={{ duration: 0.2 }}
             >
-              <div className="workflow-step-number">{step.stepNumber}</div>
-              <div className="workflow-step-info">
-                <span className="workflow-step-badge">{step.badgeLabel}</span>
-                <span className="workflow-step-title">{step.title}</span>
+              <div className="process-card-header">
+                <span className="process-card-number">{step.stepNumber}</span>
               </div>
-            </button>
+
+              <div className="process-card-icon" aria-hidden="true">
+                <Icon size={26} weight="duotone" />
+              </div>
+
+              <h3 className="process-card-title">{step.title}</h3>
+              <p className="process-card-desc">{step.desc}</p>
+
+              <div className="process-card-footer">
+                <div className="process-meta-item">
+                  <span className="process-meta-label">Pelaksana</span>
+                  <span className="process-meta-val">{step.actor}</span>
+                </div>
+                <div className="process-meta-rule">
+                  <Check size={14} weight="bold" className="text-[var(--lp-accent)] shrink-0 mt-0.5" />
+                  <span>{step.keyRule}</span>
+                </div>
+              </div>
+            </motion.div>
           );
         })}
-      </div>
-
-      {/* Dynamic Interactive Card Preview */}
-      <div className="workflow-preview-area">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={current.id}
-            id={`step-panel-${current.id}`}
-            role="tabpanel"
-            aria-labelledby={`step-tab-${current.id}`}
-            className="ticket-mockup-card"
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          >
-            {/* Ticket Card Header */}
-            <div className="ticket-card-header">
-              <div className="ticket-card-meta">
-                <span className="ticket-number">#FF-2026-00042</span>
-                <span className={`status-badge-chip ${current.badgeClass}`}>
-                  <span className="status-dot" aria-hidden="true" />
-                  {current.badgeLabel}
-                </span>
-              </div>
-              <span className="ticket-time-indicator">Tahap {current.stepNumber} dari 04</span>
-            </div>
-
-            {/* Ticket Card Title & Details */}
-            <div className="ticket-card-body">
-              <h4 className="ticket-card-title">
-                AC Ruang Seminar A Bocor & Mengeluarkan Asap Tipis
-              </h4>
-              <p className="ticket-card-location">
-                <Buildings size={16} weight="duotone" aria-hidden="true" />
-                {current.location}
-              </p>
-
-              {/* Data Grid */}
-              <div className="ticket-data-grid">
-                <div className="ticket-data-cell">
-                  <span className="ticket-data-label">Kategori</span>
-                  <span className="ticket-data-value">{current.category}</span>
-                </div>
-                <div className="ticket-data-cell">
-                  <span className="ticket-data-label">Prioritas</span>
-                  <span className="ticket-data-value font-semibold text-[var(--lp-accent)]">
-                    {current.priority}
-                  </span>
-                </div>
-                <div className="ticket-data-cell">
-                  <span className="ticket-data-label">Penanggung Jawab</span>
-                  <span className="ticket-data-value">
-                    {current.actor} <small>({current.actorRole})</small>
-                  </span>
-                </div>
-                <div className="ticket-data-cell">
-                  <span className="ticket-data-label">{current.statLabel}</span>
-                  <span className="ticket-data-value font-bold text-[var(--lp-accent)]">
-                    {current.statValue}
-                  </span>
-                </div>
-              </div>
-
-              {/* Live Activity Box */}
-              <div className="ticket-activity-box">
-                <div className="activity-box-header">
-                  <ClockCounterClockwise size={16} weight="bold" />
-                  <span>Aktivitas di Tahap Ini:</span>
-                </div>
-                <p className="activity-box-desc">{current.activity}</p>
-                <div className="activity-box-footer">
-                  <Sparkle size={15} weight="fill" className="text-[var(--lp-accent)]" />
-                  <span>{current.actionPrompt}</span>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        </AnimatePresence>
       </div>
     </div>
   );
@@ -217,7 +116,6 @@ const rolesData = [
     name: "Pelapor (Reporter)",
     roleSubtitle: "Mahasiswa, Dosen, & Tenaga Kependidikan",
     icon: ClipboardText,
-    badgeText: "Registrasi Mandiri Langsung",
     summary:
       "Siapa saja civitas kampus dapat melaporkan kendala fasilitas dengan cepat, melampirkan foto bukti kondisi awal, dan memantau progres tanpa birokrasi berbelit.",
     features: [
@@ -235,7 +133,6 @@ const rolesData = [
     name: "Koordinator Fasilitas",
     roleSubtitle: "Pengawas Operasional & Penjamin Mutu",
     icon: UserFocus,
-    badgeText: "Kewenangan Triage & Verifikasi",
     summary:
       "Pusat kendali penanganan kerusakan. Menilai urgensi, mengelompokkan kategori, menugaskan teknisi atau vendor eksternal, dan memverifikasi kualitas pekerjaan sebelum tiket ditutup.",
     features: [
@@ -253,7 +150,6 @@ const rolesData = [
     name: "Teknisi Lapangan",
     roleSubtitle: "Tim Pemeliharaan Internal & Vendor",
     icon: Wrench,
-    badgeText: "Eksekusi & Bukti Pekerjaan",
     summary:
       "Fokus pada pekerjaan fisik di lokasi. Menerima tiket yang ditugaskan, memperbarui status pengerjaan, mencatat hambatan suku cadang, dan mengajukan resolusi hasil perbaikan.",
     features: [
@@ -271,7 +167,6 @@ const rolesData = [
     name: "Administrator Sistem",
     roleSubtitle: "Tata Kelola Akun & Master Data",
     icon: ShieldCheck,
-    badgeText: "Master Data & Keamanan",
     summary:
       "Menjaga integritas data referensi seluruh kampus, mulai dari struktur gedung, ruangan, inventaris fasilitas, vendor, hingga manajemen hak akses pengguna.",
     features: [
@@ -332,13 +227,10 @@ export function RoleExplorer() {
           transition={{ duration: 0.28, ease: "easeOut" }}
         >
           <div className="role-card-header">
-            <div className="role-badge-row">
-              <span className="role-chip">
-                <IconComponent size={18} weight="duotone" />
-                {currentRole.name}
-              </span>
-              <span className="role-status-badge">{currentRole.badgeText}</span>
-            </div>
+            <h3 className="role-chip">
+              <IconComponent size={22} weight="duotone" />
+              {currentRole.name}
+            </h3>
             <p className="role-subtitle">{currentRole.roleSubtitle}</p>
             <p className="role-summary">{currentRole.summary}</p>
           </div>

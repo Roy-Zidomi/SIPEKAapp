@@ -69,13 +69,13 @@ test("mobile navigation opens drawer with full menu items on mobile viewports", 
   }
 });
 
-test("interactive workflow simulator and faq accordion work properly", async ({ page }) => {
+test("workflow process grid and faq accordion work properly", async ({ page }) => {
   await page.goto("/");
-  // Test workflow simulator tab click
-  const step2Btn = page.getByRole("tab", { name: /Koordinator Menilai/ });
-  await expect(step2Btn).toBeVisible();
-  await step2Btn.click();
-  await expect(page.locator(".ticket-mockup-card")).toContainText("CRITICAL");
+  // Test workflow process cards are visible
+  const stepCards = page.locator(".workflow-process-card");
+  await expect(stepCards).toHaveCount(4);
+  await expect(page.getByText("Pelaporan Kerusakan")).toBeVisible();
+  await expect(page.getByText("Verifikasi & Penutupan")).toBeVisible();
 
   // Test FAQ accordion
   const faq2 = page.getByRole("button", { name: /fasilitas yang rusak sangat mendesak/ });

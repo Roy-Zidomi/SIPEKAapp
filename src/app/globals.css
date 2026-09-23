@@ -621,224 +621,137 @@ textarea {
   gap: 0.65rem;
 }
 
-/* Workflow Simulator */
-.workflow-simulator {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-  gap: clamp(1.5rem, 3.5vw, 2.5rem);
-  align-items: start;
-}
-
-.workflow-steps-nav {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.workflow-step-btn {
-  display: flex;
-  align-items: center;
-  gap: 1.15rem;
-  padding: 1.15rem 1.35rem;
-  border-radius: 1rem;
-  border: 1px solid var(--lp-border);
-  background: var(--lp-surface);
-  text-align: left;
-  cursor: pointer;
+/* Workflow Process Grid */
+.workflow-process-wrap {
   width: 100%;
-  transition: all 180ms ease;
 }
 
-.workflow-step-btn:hover {
-  border-color: var(--lp-border-strong);
-  transform: translateX(4px);
-}
-
-.workflow-step-btn-active {
-  border-color: var(--lp-accent-solid);
-  background: color-mix(in srgb, var(--lp-accent) 8%, var(--lp-surface));
-  box-shadow: 0 4px 20px color-mix(in srgb, var(--lp-accent) 12%, transparent);
-}
-
-.workflow-step-number {
-  font-family: var(--font-geist-mono);
-  font-size: 1.25rem;
-  font-weight: 800;
-  color: var(--lp-accent);
-  min-width: 2.2rem;
-}
-
-.workflow-step-info {
+.workflow-process-grid {
   display: grid;
-  gap: 0.2rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(1rem, 2vw, 1.5rem);
+  align-items: stretch;
 }
 
-.workflow-step-badge {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-weight: 750;
-  color: var(--lp-muted);
-}
-
-.workflow-step-title {
-  font-size: 0.98rem;
-  font-weight: 700;
-  color: var(--lp-text);
-}
-
-.workflow-preview-area {
-  position: relative;
-}
-
-.ticket-mockup-card {
-  position: relative;
-  overflow: hidden;
+.workflow-process-card {
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--lp-border);
   border-radius: 1.25rem;
   background: var(--lp-surface);
-  padding: clamp(1.5rem, 3vw, 2rem);
-  box-shadow: 0 20px 48px color-mix(in srgb, var(--lp-text) 6%, transparent);
+  padding: 1.75rem 1.4rem;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--lp-text) 3%, transparent);
 }
 
-.ticket-mockup-card::before {
+.workflow-process-card::before {
   content: "";
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, var(--lp-accent), color-mix(in srgb, var(--lp-accent) 30%, transparent));
+  background: transparent;
+  transition: background-color 200ms ease;
 }
 
-.ticket-card-header {
+.workflow-process-card:hover {
+  border-color: var(--lp-border-strong);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--lp-text) 6%, transparent);
+}
+
+.workflow-process-card-active {
+  border-color: var(--lp-accent-solid);
+  background: color-mix(in srgb, var(--lp-accent) 4%, var(--lp-surface));
+  box-shadow: 0 8px 30px color-mix(in srgb, var(--lp-accent) 12%, transparent);
+}
+
+.workflow-process-card-active::before {
+  background: var(--lp-accent-solid);
+}
+
+.process-card-header {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-  border-bottom: 1px solid var(--lp-border);
-  padding-bottom: 1rem;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
 }
 
-.ticket-card-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.ticket-number {
+.process-card-number {
   font-family: var(--font-geist-mono);
-  font-size: 0.85rem;
-  font-weight: 750;
+  font-size: 1.15rem;
+  font-weight: 800;
   color: var(--lp-accent);
 }
 
-.status-badge-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 0.2rem 0.65rem;
-  border-radius: 999px;
-  white-space: nowrap;
+.process-card-icon {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 0.85rem;
+  background: var(--lp-surface-muted);
+  border: 1px solid var(--lp-border);
+  color: var(--lp-accent);
+  margin-bottom: 1.15rem;
 }
 
-.status-dot {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 999px;
-  background: currentColor;
-}
-
-.ticket-time-indicator {
-  font-size: 0.8rem;
-  color: var(--lp-muted);
-}
-
-.ticket-card-body {
-  margin-top: 1.25rem;
-}
-
-.ticket-card-title {
-  font-size: 1.25rem;
+.process-card-title {
+  font-size: 1.15rem;
   font-weight: 750;
   color: var(--lp-text);
   line-height: 1.35;
   letter-spacing: -0.02em;
+  margin: 0;
 }
 
-.ticket-card-location {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  margin-top: 0.5rem;
-  font-size: 0.875rem;
+.process-card-desc {
+  margin-top: 0.65rem;
+  font-size: 0.88rem;
   color: var(--lp-muted);
+  line-height: 1.6;
+  flex: 1;
 }
 
-.ticket-data-grid {
+.process-card-footer {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--lp-border);
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.85rem;
-  margin-top: 1.25rem;
-  padding: 1.1rem;
-  border-radius: 0.85rem;
-  background: var(--lp-surface-muted);
-  border: 1px solid var(--lp-border);
+  gap: 0.65rem;
 }
 
-.ticket-data-cell {
-  display: grid;
-  gap: 0.2rem;
+.process-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
 }
 
-.ticket-data-label {
-  font-size: 0.72rem;
+.process-meta-label {
+  font-size: 0.7rem;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   color: var(--lp-muted);
   font-weight: 700;
 }
 
-.ticket-data-value {
-  font-size: 0.875rem;
+.process-meta-val {
+  font-size: 0.82rem;
+  font-weight: 650;
   color: var(--lp-text);
-  line-height: 1.4;
-  word-break: break-word;
 }
 
-.ticket-activity-box {
-  margin-top: 1.25rem;
-  padding: 1.15rem;
-  border-radius: 0.85rem;
-  border: 1px dashed var(--lp-border-strong);
-  background: var(--lp-surface);
-}
-
-.activity-box-header {
+.process-meta-rule {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.45rem;
-  font-size: 0.8rem;
-  font-weight: 750;
-  color: var(--lp-accent);
-}
-
-.activity-box-desc {
-  margin-top: 0.45rem;
-  font-size: 0.875rem;
-  color: var(--lp-text);
-  line-height: 1.55;
-}
-
-.activity-box-footer {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  margin-top: 0.75rem;
-  padding-top: 0.65rem;
-  border-top: 1px solid var(--lp-border);
   font-size: 0.78rem;
   color: var(--lp-muted);
+  line-height: 1.45;
 }
 
 /* Role Explorer */
@@ -899,33 +812,15 @@ textarea {
   padding-bottom: 1.5rem;
 }
 
-.role-badge-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 0.65rem;
-}
-
 .role-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 1.25rem;
+  gap: 0.6rem;
+  font-size: 1.35rem;
   font-weight: 800;
   color: var(--lp-text);
   letter-spacing: -0.02em;
-}
-
-.role-status-badge {
-  display: inline-flex;
-  font-size: 0.75rem;
-  font-weight: 750;
-  padding: 0.25rem 0.75rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--lp-accent) 12%, transparent);
-  color: var(--lp-accent);
-  border: 1px solid color-mix(in srgb, var(--lp-accent) 25%, transparent);
+  margin: 0 0 0.35rem 0;
 }
 
 .role-subtitle {
@@ -1117,18 +1012,13 @@ textarea {
   color: var(--lp-accent);
 }
 
-.footer-badge {
+.footer-status-indicator {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: #166534;
-  background: #dcfce7;
-  border: 1px solid #86d4a2;
-  border-radius: 999px;
-  padding: 0.25rem 0.65rem;
-  width: fit-content;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--lp-text);
 }
 
 .status-dot-active {
@@ -1136,7 +1026,7 @@ textarea {
   height: 0.5rem;
   border-radius: 999px;
   background: #16a34a;
-  box-shadow: 0 0 8px #16a34a;
+  box-shadow: 0 0 6px color-mix(in srgb, #16a34a 60%, transparent);
 }
 
 .footer-subtext {
@@ -1160,11 +1050,20 @@ textarea {
   color: var(--lp-muted);
 }
 
+@media (max-width: 1024px) {
+  .workflow-process-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 900px) {
-  .workflow-simulator {
+  .footer-content {
     grid-template-columns: 1fr;
   }
-  .footer-content {
+}
+
+@media (max-width: 640px) {
+  .workflow-process-grid {
     grid-template-columns: 1fr;
   }
 }
