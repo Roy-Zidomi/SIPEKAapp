@@ -26,7 +26,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     <div className="app-shell">
       <aside className="app-sidebar">
         <div>
-          <Link className="brand" href="/app">FixFlow <span>Campus</span></Link>
+          <Link className="brand" href="/app">SIPEKA <span>Campus</span></Link>
           <p className="mt-7 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--foreground-muted)]">Navigasi</p>
           <nav className="mt-3 grid gap-1" aria-label="Navigasi utama">
             {navigation.map((item) => <Link className="nav-link" href={item.href} key={item.href}>{item.label}</Link>)}
@@ -40,7 +40,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
       </aside>
       <div className="min-w-0">
         <header className="mobile-header">
-          <Link className="brand" href="/app">FixFlow</Link>
+          <Link className="brand" href="/app">SIPEKA</Link>
           <div className="flex items-center gap-3"><Link className="text-sm font-semibold text-[var(--accent-strong)]" href="/app/profile">Profil</Link><span className="status-chip">{roleLabels[actor.role]}</span></div>
         </header>
         <main className="app-content">{children}</main>

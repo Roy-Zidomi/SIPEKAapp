@@ -5,10 +5,10 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "FixFlow Campus",
-    template: "%s | FixFlow Campus",
+    default: "SIPEKA - Sistem Informasi Pemeliharaan Fasilitas Kampus",
+    template: "%s | SIPEKA",
   },
-  description: "Sistem manajemen pemeliharaan fasilitas kampus.",
+  description: "Sistem Informasi Pemeliharaan Fasilitas Kampus terpadu, transparan, dan terverifikasi.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
