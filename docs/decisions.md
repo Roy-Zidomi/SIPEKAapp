@@ -12,3 +12,4 @@
 | 2026-09-22 | Allow public self-registration only for `REPORTER`; provision the role server-side and verify email with Supabase OTP. | Explicit user request | Superseded on 2026-09-23 |
 | 2026-09-22 | Use the local Supabase inbox for free development OTP and a free-tier custom SMTP provider for hosted pilots. | Explicit user request and Supabase Auth constraints | Accepted |
 | 2026-09-23 | Register `REPORTER` accounts directly without OTP; reserve email OTP for forgot-password recovery. | Explicit user request | Accepted |
+| 2026-09-23 | Provide a self-service profile page for every account role with private avatars, display-name updates, password changes, and read-only account metadata. | Explicit user request | Accepted |

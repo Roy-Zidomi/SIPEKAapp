@@ -79,7 +79,8 @@ npm run bootstrap:admin
 - Registrasi Pelapor langsung menghasilkan sesi tanpa mengirim OTP.
 - OTP pemulihan kata sandi diterima, kedaluwarsa dalam 10 menit, hanya dapat digunakan sekali, dan kata sandi baru dapat dipakai untuk login.
 - Admin awal sudah mengganti password.
-- Bucket `ticket-attachments` tetap private.
+- Bucket `ticket-attachments` dan `profile-avatars` tetap private.
+- Penggantian nama, kata sandi, pemasangan foto profil maksimal 1 MB, dan penghapusan foto berhasil untuk satu akun uji.
 - Reporter A tidak dapat membaca ticket/foto Reporter B.
 - Admin tidak dapat triage atau memverifikasi.
 - Backup logical database serta manifest object Storage berhasil dibuat dan diuji restore di lingkungan terpisah.
@@ -87,7 +88,7 @@ npm run bootstrap:admin
 
 ## 6. Backup free tier
 
-Jalankan logical dump berkala dari mesin tepercaya menggunakan connection string direct. Backup database tidak mencakup byte Storage; ekspor object dan manifest metadata secara terpisah. Enkripsi hasil backup, batasi akses, dan uji restore. Jangan menaruh dump atau object privat di repository Git.
+Jalankan logical dump berkala dari mesin tepercaya menggunakan connection string direct. Backup database tidak mencakup byte Storage; ekspor object dan manifest metadata bucket `ticket-attachments` serta `profile-avatars` secara terpisah. Enkripsi hasil backup, batasi akses, dan uji restore. Jangan menaruh dump atau object privat di repository Git.
 
 ## 7. Alternatif hosting
 

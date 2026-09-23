@@ -45,6 +45,18 @@ Vendor adalah data pihak eksternal dan tidak mempunyai akun login pada versi apl
 | Menerima atau mengembalikan hasil | Tidak | Ya | Tidak | Tidak |
 | Mengelola akun pengguna | Tidak | Tidak | Tidak | Ya |
 | Melihat data induk sistem | Terbatas sebagai pilihan form | Terbatas sesuai pekerjaan | Terbatas sesuai pekerjaan | Ya |
+| Mengelola foto profil, nama, dan kata sandi sendiri | Ya | Ya | Ya | Ya |
+
+### 3.1 Mengelola profil pengguna
+
+Semua role dapat membuka menu **Profil** untuk:
+
+- memasang, mengganti, atau menghapus foto profil JPG, PNG, atau WebP maksimal 1 MB;
+- mengubah nama lengkap yang ditampilkan di aplikasi;
+- mengganti kata sandi dengan minimal 12 karakter yang berisi huruf besar, huruf kecil, angka, dan simbol;
+- melihat email, role, status akun, tanggal pendaftaran, tanggal pembaruan, dan ID pengguna.
+
+Foto profil disimpan secara privat dan hanya diberikan melalui tautan sementara. Email, role, serta status akun tidak dapat diubah sendiri. Hubungi Administrator jika informasi tersebut perlu dikoreksi.
 
 ## 4. Panduan Pelapor
 

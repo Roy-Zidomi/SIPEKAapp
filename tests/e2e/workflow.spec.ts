@@ -1,12 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
 
 const adminEmail = process.env.E2E_ADMIN_EMAIL;
 const adminPassword = process.env.E2E_ADMIN_PASSWORD;
+const testNetwork = `198.51.100.${Math.floor(Math.random() * 200) + 1}`;
 
 async function login(page: Page, email: string, password: string) {
   const response = await page.request.post("/api/v1/auth/login", {
     data: { email, password },
-    headers: { origin: "http://127.0.0.1:3000" },
+    headers: { origin: "http://127.0.0.1:3000", "x-forwarded-for": testNetwork },
   });
   expect(response.ok(), await response.text()).toBe(true);
 }
@@ -31,6 +33,20 @@ async function mutate<T>(page: Page, path: string, body: unknown, method = "POST
 async function logout(page: Page) {
   await mutate(page, "/api/v1/auth/logout", {});
 }
+
+test("halaman profil tersedia dan responsif untuk akun terautentikasi", async ({ page }) => {
+  test.skip(!adminEmail || !adminPassword, "Kredensial admin E2E tidak tersedia.");
+  await login(page, adminEmail!, adminPassword!);
+  await page.goto("/app/profile");
+  await expect(page.getByRole("heading", { level: 1, name: "Profil dan keamanan" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Foto profil" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Ganti kata sandi" })).toBeVisible();
+  const dimensions = await page.evaluate(() => ({
+    width: document.documentElement.clientWidth,
+    scroll: document.documentElement.scrollWidth,
+  }));
+  expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.width);
+});
 
 test("alur terautentikasi laporan sampai CLOSED", async ({ page }, testInfo) => {
   test.skip(!adminEmail || !adminPassword, "Kredensial admin E2E tidak tersedia.");
@@ -61,6 +77,29 @@ test("alur terautentikasi laporan sampai CLOSED", async ({ page }, testInfo) => 
   }
 
   await login(page, initialUsers.REPORTER.email, changedPasswords.REPORTER);
+  await page.goto("/app/profile");
+  await expect(page.getByRole("heading", { level: 1, name: "Profil dan keamanan" })).toBeVisible();
+
+  await page.getByLabel("Nama lengkap").fill("Pelapor Profil E2E");
+  await page.getByRole("button", { name: "Simpan nama" }).click();
+  await expect(page.getByText("Nama berhasil diperbarui.")).toBeVisible();
+
+  const avatar = await sharp({
+    create: { width: 32, height: 32, channels: 3, background: "#0f766e" },
+  }).png().toBuffer();
+  await page.locator('input[type="file"]').setInputFiles({ name: "avatar-e2e.png", mimeType: "image/png", buffer: avatar });
+  await page.getByRole("button", { name: "Simpan foto" }).click();
+  await expect(page.getByText("Foto profil berhasil diperbarui.")).toBeVisible();
+  await expect(page.getByAltText("Foto profil Pelapor Profil E2E")).toBeVisible();
+  await page.getByRole("button", { name: "Hapus foto" }).click();
+  await expect(page.getByText("Foto profil berhasil dihapus.")).toBeVisible();
+
+  const profilePassword = `Profile-${run}-aA1!`;
+  await page.getByLabel("Kata sandi baru", { exact: true }).fill(profilePassword);
+  await page.getByLabel("Konfirmasi kata sandi baru").fill(profilePassword);
+  await page.getByRole("button", { name: "Perbarui kata sandi" }).click();
+  await expect(page.getByText("Kata sandi berhasil diperbarui.")).toBeVisible();
+
   const roomResponse = await page.request.get("/api/v1/reference-data?entity=rooms");
   const rooms = await roomResponse.json();
   const ticket = await mutate<{ id: string; version: number }>(page, "/api/v1/tickets", {

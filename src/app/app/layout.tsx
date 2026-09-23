@@ -19,6 +19,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     ...(actor.role !== "ADMIN" ? [{ href: "/app/tickets", label: "Laporan" }] : []),
     ...(actor.role === "REPORTER" ? [{ href: "/app/tickets/new", label: "Buat laporan" }] : []),
     ...(actor.role === "ADMIN" ? [{ href: "/app/admin", label: "Administrasi" }] : []),
+    { href: "/app/profile", label: "Profil" },
   ];
 
   return (
@@ -32,7 +33,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
           </nav>
         </div>
         <div className="border-t border-[var(--border)] pt-4">
-          <p className="truncate text-sm font-semibold">{actor.displayName}</p>
+          <Link className="truncate text-sm font-semibold hover:text-[var(--accent-strong)]" href="/app/profile">{actor.displayName}</Link>
           <p className="mb-3 mt-1 text-xs text-[var(--foreground-muted)]">{roleLabels[actor.role]}</p>
           <LogoutButton />
         </div>
@@ -40,7 +41,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
       <div className="min-w-0">
         <header className="mobile-header">
           <Link className="brand" href="/app">FixFlow</Link>
-          <span className="status-chip">{roleLabels[actor.role]}</span>
+          <div className="flex items-center gap-3"><Link className="text-sm font-semibold text-[var(--accent-strong)]" href="/app/profile">Profil</Link><span className="status-chip">{roleLabels[actor.role]}</span></div>
         </header>
         <main className="app-content">{children}</main>
       </div>

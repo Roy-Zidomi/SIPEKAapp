@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 const migration = readFileSync(resolve("supabase/migrations/202609210001_initial_schema.sql"), "utf8");
 const registrationMigration = readFileSync(resolve("supabase/migrations/202609220002_reporter_self_registration.sql"), "utf8");
+const profileMigration = readFileSync(resolve("supabase/migrations/202609230003_user_profiles.sql"), "utf8");
 
 describe("database migration contract", () => {
   it("menyimpan domain pada schema privat dan menutup akses browser langsung", () => {
@@ -31,5 +32,13 @@ describe("database migration contract", () => {
     expect(registrationMigration).toContain("registration_source', '') <> 'SELF_SERVICE_REPORTER'");
     expect(registrationMigration).toContain("where code = 'REPORTER'");
     expect(registrationMigration).not.toMatch(/raw_user_meta_data\s*->>\s*'role'/);
+  });
+
+  it("menyimpan foto profil secara privat dan membatasi perubahan ke pemilik akun", () => {
+    expect(profileMigration).toContain("add column if not exists avatar_path");
+    expect(profileMigration).toContain("create or replace function app.update_own_profile");
+    expect(profileMigration).toContain("p_avatar_path not like actor_id::text || '/%'");
+    expect(profileMigration).toContain("grant execute on function app.update_own_profile(text, text) to fixflow_runtime");
+    expect(profileMigration).toMatch(/'profile-avatars'[\s\S]+false,[\s\S]+1000000/);
   });
 });

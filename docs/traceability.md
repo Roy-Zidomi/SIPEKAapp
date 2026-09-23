@@ -10,6 +10,7 @@ Status saat ini: seluruh modul MVP utama sudah ditulis. Production build, unit/c
 | FR-004-006, FR-015-018 | Create/list/detail, information, triage, comments, timeline, audit | Unit/contract + RLS integration + create/triage/detail E2E | Implemented; selected flows passed |
 | FR-007-014 | Assignment, transitions, work logs, resolution, verification, cancel | State-machine tests + 5 DB integration tests + workflow E2E sampai `CLOSED` | Implemented; primary internal flow passed |
 | FR-017 | Private signed upload/access, decode, quota, cleanup | Input/contract tests + build; Storage provider integration belum dijalankan | Implemented; provider test pending |
+| Profil mandiri | Menu profil semua role, nama, password, avatar privat 1 MB, metadata akun, audit | Schema/contract test, DB integration function, build, dan local Storage smoke test | Implemented; cloud smoke pending |
 | NFR deployment | Exact lockfile, CI, CSP/security headers, Vercel/Supabase runbook | `npm run verify`, local Supabase reset/lint, local E2E | Locally deploy-ready; cloud smoke pending |
 | NFR recovery/performance/accessibility | Runbook, pagination/indexes, responsive states | Public responsive E2E dan static checks; restore/load/screen-reader test belum dijalankan | Implemented foundation; operational tests pending |
 

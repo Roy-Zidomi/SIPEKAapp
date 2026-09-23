@@ -10,6 +10,7 @@ MVP sistem pemeliharaan fasilitas kampus: pelapor membuat laporan, koordinator m
 - Lampiran JPG/PNG/WebP privat: signed upload, pemeriksaan magic bytes, batas 2 MB/file, 3 file/aksi, 12 MB/ticket, dan signed read URL 60 detik.
 - PostgreSQL private schema, least-privilege runtime role, RLS berbasis actor context, dan constraint untuk satu assignment aktif/satu resolusi pending.
 - UI responsif untuk pelapor, koordinator, teknisi, dan admin.
+- Profil mandiri untuk semua role: foto privat, nama tampilan, kata sandi, dan informasi akun.
 - Registrasi mandiri langsung khusus pelapor; OTP email hanya digunakan untuk pemulihan kata sandi dan role operasional lain tetap dikelola admin.
 - Next.js App Router, Supabase Auth/Storage/PostgreSQL, Vitest, Playwright, dan CI.
 
