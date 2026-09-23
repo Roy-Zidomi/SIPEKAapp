@@ -66,19 +66,30 @@
 }
 
 .sectionHeading {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: clamp(2rem, 5vw, 4.5rem);
-  align-items: end;
-  width: 100%;
+  text-align: center;
+  max-width: 680px;
+  margin-inline: auto;
+  margin-bottom: clamp(2rem, 4vw, 3.25rem);
 }
 
-.sectionTitleBlock {
-  display: flex;
-  flex-direction: column;
+.sectionHeading h2 {
+  font-size: clamp(2rem, 3.4vw, 2.75rem);
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: var(--lp-text);
+  margin: 0;
 }
 
-.sectionHeading h2,
+.sectionHeading p {
+  margin-top: 0.85rem;
+  font-size: clamp(1.02rem, 1.5vw, 1.18rem);
+  color: var(--lp-muted);
+  line-height: 1.6;
+  max-width: 58ch;
+  margin-inline: auto;
+}
+
 .securityCopy h2,
 .cta h2 {
   font-size: clamp(2.2rem, 3.8vw, 3.6rem);
@@ -88,15 +99,6 @@
   color: var(--lp-text);
 }
 
-.sectionLead {
-  color: var(--lp-muted);
-  font-size: clamp(1rem, 1.4vw, 1.15rem);
-  line-height: 1.7;
-  max-width: 52ch;
-  margin: 0;
-  padding-bottom: 0.35rem;
-}
-
 .securityCopy > p,
 .cta > p {
   max-width: 58ch;
@@ -104,19 +106,6 @@
   color: var(--lp-muted);
   font-size: clamp(1rem, 1.6vw, 1.18rem);
   line-height: 1.7;
-}
-
-@media (max-width: 900px) {
-  .sectionHeading {
-    grid-template-columns: 1fr;
-    gap: 1.25rem;
-    align-items: start;
-  }
-
-  .sectionLead {
-    max-width: 60ch;
-    padding-bottom: 0;
-  }
 }
 
 .workflow {
