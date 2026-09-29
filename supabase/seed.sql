@@ -1,15 +1,26 @@
 -- Hanya data referensi fiktif. Akun dibuat oleh skrip bootstrap Auth agar ID profil
 -- selalu sama dengan auth.users dan kredensial tidak pernah masuk Git.
 insert into app.buildings (id, code, name) values
-  ('10000000-0000-4000-8000-000000000001', 'GEDUNG-A', 'Gedung Akademik A'),
-  ('10000000-0000-4000-8000-000000000002', 'GEDUNG-B', 'Gedung Layanan B')
-on conflict (id) do nothing;
+  ('10000000-0000-4000-8000-000000000001', 'A', 'Gedung A'),
+  ('10000000-0000-4000-8000-000000000002', 'B', 'Gedung B'),
+  ('10000000-0000-4000-8000-000000000003', 'TULT', 'TULT'),
+  ('10000000-0000-4000-8000-000000000004', 'GKU', 'GKU'),
+  ('10000000-0000-4000-8000-000000000005', 'C', 'Gedung C'),
+  ('10000000-0000-4000-8000-000000000006', 'D', 'Gedung D'),
+  ('10000000-0000-4000-8000-000000000007', 'E', 'Gedung E')
+on conflict (id) do update set code = excluded.code, name = excluded.name, is_active = true;
 
 insert into app.rooms (id, building_id, code, name) values
   ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 'A-101', 'Ruang Kuliah A-101'),
   ('20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', 'A-LORONG-1', 'Lorong Lantai 1'),
-  ('20000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000002', 'B-LAYANAN', 'Ruang Layanan')
-on conflict (id) do nothing;
+  ('20000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000002', 'B-LAYANAN', 'Ruang Layanan'),
+  ('20000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000003', 'TULT-UMUM', 'Area Umum TULT'),
+  ('20000000-0000-4000-8000-000000000005', '10000000-0000-4000-8000-000000000004', 'GKU-UMUM', 'Area Umum GKU'),
+  ('20000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000005', 'C-UMUM', 'Area Umum Gedung C'),
+  ('20000000-0000-4000-8000-000000000007', '10000000-0000-4000-8000-000000000006', 'D-UMUM', 'Area Umum Gedung D'),
+  ('20000000-0000-4000-8000-000000000008', '10000000-0000-4000-8000-000000000007', 'E-UMUM', 'Area Umum Gedung E')
+on conflict (id) do update
+set building_id = excluded.building_id, code = excluded.code, name = excluded.name, is_active = true;
 
 insert into app.facility_categories (id, code, name) values
   ('30000000-0000-4000-8000-000000000001', 'PENDINGIN', 'Pendingin Ruangan'),

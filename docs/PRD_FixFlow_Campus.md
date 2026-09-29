@@ -1992,6 +1992,8 @@ Probability merupakan penilaian perencanaan kualitatif, bukan hasil statistik. P
 
 Fitur masa depan tidak dimasukkan ke dependensi MVP. AI/ML tetap di luar arah proyek yang telah disepakati. Integrasi baru memerlukan penilaian kebutuhan, risiko, dan anggaran; tidak ditambahkan hanya untuk meningkatkan kesan kompleks.
 
+Addendum draft untuk kesiapan ruang, booking/peminjaman, dan helpdesk pembelajaran tersedia pada [PRD Campus Learning Services](./PRD_CAMPUS_LEARNING_SERVICES.md). Addendum tersebut belum menjadi baseline implementasi sampai keputusan produk di dalamnya disetujui.
+
 ## PRD Consistency Check
 
 | Check | Status | Catatan |

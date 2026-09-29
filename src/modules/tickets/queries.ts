@@ -6,8 +6,9 @@ export async function ticketDetail(tx: TransactionSql, ticketId: string) {
     select t.id, t.ticket_number, t.reporter_id, t.title, t.description, t.urgent_flag,
       t.priority, t.status, t.location_snapshot, t.submitted_at, t.first_triaged_at,
       t.first_started_at, t.closed_at, t.terminated_at, t.terminal_reason, t.version,
-      room.id as room_id, room.name as room_name, building.name as building_name,
-      facility.name as facility_name, category.name as category_name
+      room.id as room_id, room.name as room_name, building.id as building_id,
+      building.name as building_name, facility.name as facility_name,
+      category.id as category_id, category.name as category_name
     from app.tickets t
     join app.rooms room on room.id = t.room_id
     join app.buildings building on building.id = room.building_id

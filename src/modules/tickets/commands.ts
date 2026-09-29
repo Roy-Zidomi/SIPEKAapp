@@ -38,6 +38,8 @@ export type TicketSummary = {
 
 type LockedTicket = {
   id: string;
+  ticket_number: string;
+  title: string;
   reporter_id: string;
   status: TicketStatus;
   version: number;
@@ -56,7 +58,8 @@ type ActiveAssignment = {
 
 async function lockedTicket(tx: TransactionSql, ticketId: string): Promise<LockedTicket> {
   const rows = await tx<Array<LockedTicket>>`
-    select id, reporter_id, status, version from app.tickets where id = ${ticketId} for update
+    select id, ticket_number, title, reporter_id, status, version
+    from app.tickets where id = ${ticketId} for update
   `;
   if (!rows[0]) throw new ApiError(404, "TICKET_NOT_FOUND", "Laporan tidak ditemukan.");
   return rows[0];
@@ -298,14 +301,28 @@ export async function assignTicket(
 
   let snapshot: Record<string, unknown>;
   let internalId: string | null = null;
+  let internalUserId: string | null = null;
   let vendorId: string | null = null;
   let externalId: string | null = null;
   if (input.handler_type === "INTERNAL") {
-    const person = await tx<Array<{ id: string; name: string }>>`
-      select id, name from app.technicians where id = ${input.internal_technician_id} and type = 'INTERNAL' and is_active
+    const person = await tx<Array<{ id: string; name: string; user_id: string }>>`
+      select technician.id, technician.name, technician.user_id
+      from app.technicians technician
+      join app.technician_buildings technician_building
+        on technician_building.technician_id = technician.id
+      join app.technician_ticket_categories technician_category
+        on technician_category.technician_id = technician.id
+      join app.tickets target on target.id = ${ticketId}
+      join app.rooms room on room.id = target.room_id
+      where technician.id = ${input.internal_technician_id}
+        and technician.type = 'INTERNAL'
+        and technician.is_active
+        and technician_building.building_id = room.building_id
+        and technician_category.ticket_category_id = target.category_id
     `;
-    if (!person[0]) throw new ApiError(422, "INVALID_TECHNICIAN", "Teknisi internal tidak aktif.");
+    if (!person[0]) throw new ApiError(422, "INVALID_TECHNICIAN_SCOPE", "Teknisi tidak aktif atau tidak sesuai dengan gedung dan kategori laporan.");
     internalId = person[0].id;
+    internalUserId = person[0].user_id;
     snapshot = { type: "INTERNAL", technician_name: person[0].name };
   } else {
     const handler = await tx<Array<{ vendor_id: string; vendor_name: string; technician_id: string | null; technician_name: string | null }>>`
@@ -332,6 +349,16 @@ export async function assignTicket(
        ${actor.id}, ${previous?.id ?? null}, ${input.reason ?? null}, ${tx.json(snapshot as never)})
     returning id
   `;
+  if (internalUserId) {
+    await tx`
+      insert into app.notifications (recipient_id, ticket_id, assignment_id, title, body)
+      values (
+        ${internalUserId}, ${ticketId}, ${assignments[0].id},
+        ${`Penugasan baru ${ticket.ticket_number}`},
+        ${`Anda ditugaskan menangani: ${ticket.title}`}
+      )
+    `;
+  }
   await tx`update app.tickets set status = 'ASSIGNED', version = version + 1 where id = ${ticketId}`;
   await history(tx, actor, ticketId, ticket.status, "ASSIGNED", requestId, input.reason);
   await audit(tx, actor, ticketId, previous ? "TICKET_REASSIGNED" : "TICKET_ASSIGNED", "assignment", assignments[0].id,

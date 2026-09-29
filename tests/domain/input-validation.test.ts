@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { uploadIntentSchema } from "@/modules/attachments/schemas";
+import { createUserSchema } from "@/modules/admin/schemas";
 import { assignmentSchema, createTicketSchema, resolutionSchema, workLogSchema } from "@/modules/tickets/schemas";
 
 describe("input contracts", () => {
@@ -44,5 +45,15 @@ describe("input contracts", () => {
 
   it("menolak waktu kerja jauh di masa depan", () => {
     expect(workLogSchema.safeParse({ event_type: "PROGRESS", visibility: "PUBLIC", description: "Pemeriksaan berjalan", occurred_at: new Date(Date.now() + 60 * 60_000).toISOString() }).success).toBe(false);
+  });
+
+  it("mewajibkan gedung dan bidang saat membuat akun teknisi", () => {
+    const base = { display_name: "Teknisi TULT", email: "teknisi@example.test", role: "TECHNICIAN" };
+    expect(createUserSchema.safeParse(base).success).toBe(false);
+    expect(createUserSchema.safeParse({
+      ...base,
+      building_ids: ["10000000-0000-4000-8000-000000000003"],
+      ticket_category_ids: ["40000000-0000-4000-8000-000000000002"],
+    }).success).toBe(true);
   });
 });

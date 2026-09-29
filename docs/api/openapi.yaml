@@ -11,6 +11,7 @@ tags:
   - name: Auth
   - name: Profile
   - name: Tickets
+  - name: Notifications
   - name: Attachments
   - name: Admin
 paths:
@@ -259,6 +260,14 @@ paths:
         - { in: path, name: resolutionId, required: true, schema: { type: string, format: uuid } }
         - { $ref: "#/components/parameters/IdempotencyKey" }
       responses: { "201": { description: ACCEPTED closes ticket; RETURNED resumes work }, "409": { $ref: "#/components/responses/Error" } }
+  /notifications/{notificationId}/read:
+    post:
+      tags: [Notifications]
+      parameters:
+        - { in: path, name: notificationId, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Recipient marks an assignment notification as read }
+        "404": { $ref: "#/components/responses/Error" }
   /attachments/upload-intents:
     post:
       tags: [Attachments]

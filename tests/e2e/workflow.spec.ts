@@ -55,16 +55,30 @@ test("alur terautentikasi laporan sampai CLOSED", async ({ page }, testInfo) => 
   await login(page, adminEmail!, adminPassword!);
   const run = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
   const initialUsers: Record<string, { email: string; password: string; id: string }> = {};
+  const buildingsResponse = await page.request.get("/api/v1/reference-data?entity=buildings");
+  const buildingsBody = await buildingsResponse.json();
+  const tult = buildingsBody.data.items.find((item: { code: string }) => item.code === "TULT") as { id: string };
+  const categoriesResponse = await page.request.get("/api/v1/reference-data?entity=ticket-categories");
+  const categories = await categoriesResponse.json();
+  const electrical = categories.data.items.find((item: { code: string }) => item.code === "ELEKTRIKAL") as { id: string };
+  expect(tult).toBeTruthy();
+  expect(electrical).toBeTruthy();
   for (const role of ["REPORTER", "COORDINATOR", "TECHNICIAN"] as const) {
     const email = `${role.toLowerCase()}.${run}@example.test`;
     const created = await mutate<{ user: { id: string }; temporary_password: string }>(page, "/api/v1/admin/users", {
       display_name: `${role} E2E`, email, role,
+      building_ids: role === "TECHNICIAN" ? [tult.id] : [],
+      ticket_category_ids: role === "TECHNICIAN" ? [electrical.id] : [],
     });
     initialUsers[role] = { email, password: created.temporary_password, id: created.user.id };
   }
-  const technicianMaster = await mutate<{ id: string }>(page, "/api/v1/admin/master-data/technicians", {
-    type: "INTERNAL", name: "Teknisi E2E", user_id: initialUsers.TECHNICIAN.id, specialty: "E2E",
-  });
+  const techniciansResponse = await page.request.get("/api/v1/admin/master-data/technicians");
+  const techniciansBody = await techniciansResponse.json();
+  expect(techniciansResponse.ok(), JSON.stringify(techniciansBody)).toBe(true);
+  const technicianMaster = techniciansBody.data.items.find(
+    (item: { user_id?: string }) => item.user_id === initialUsers.TECHNICIAN.id,
+  ) as { id: string } | undefined;
+  expect(technicianMaster).toBeTruthy();
   await logout(page);
 
   const changedPasswords: Record<string, string> = {};
@@ -90,7 +104,7 @@ test("alur terautentikasi laporan sampai CLOSED", async ({ page }, testInfo) => 
   await page.locator('input[type="file"]').setInputFiles({ name: "avatar-e2e.png", mimeType: "image/png", buffer: avatar });
   await page.getByRole("button", { name: "Simpan foto" }).click();
   await expect(page.getByText("Foto profil berhasil diperbarui.")).toBeVisible();
-  await expect(page.getByAltText("Foto profil Pelapor Profil E2E")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Foto profil" }).getByRole("img", { name: "Foto profil Pelapor Profil E2E" })).toBeVisible();
   await page.getByRole("button", { name: "Hapus foto" }).click();
   await expect(page.getByText("Foto profil berhasil dihapus.")).toBeVisible();
 
@@ -100,7 +114,7 @@ test("alur terautentikasi laporan sampai CLOSED", async ({ page }, testInfo) => 
   await page.getByRole("button", { name: "Perbarui kata sandi" }).click();
   await expect(page.getByText("Kata sandi berhasil diperbarui.")).toBeVisible();
 
-  const roomResponse = await page.request.get("/api/v1/reference-data?entity=rooms");
+  const roomResponse = await page.request.get(`/api/v1/reference-data?entity=rooms&parent_id=${tult.id}`);
   const rooms = await roomResponse.json();
   const ticket = await mutate<{ id: string; version: number }>(page, "/api/v1/tickets", {
     room_id: rooms.data.items[0].id,
@@ -113,17 +127,19 @@ test("alur terautentikasi laporan sampai CLOSED", async ({ page }, testInfo) => 
   await logout(page);
 
   await login(page, initialUsers.COORDINATOR.email, changedPasswords.COORDINATOR);
-  const categoriesResponse = await page.request.get("/api/v1/reference-data?entity=ticket-categories");
-  const categories = await categoriesResponse.json();
   const triaged = await mutate<{ version: number }>(page, `/api/v1/tickets/${ticket.id}/triage`, {
-    action: "TRIAGE", category_id: categories.data.items[0].id, priority: "MEDIUM", expected_version: ticket.version,
+    action: "TRIAGE", category_id: electrical.id, priority: "MEDIUM", expected_version: ticket.version,
   });
   const assigned = await mutate<{ version: number }>(page, `/api/v1/tickets/${ticket.id}/assignments`, {
-    handler_type: "INTERNAL", internal_technician_id: technicianMaster.id, expected_version: triaged.version,
+    handler_type: "INTERNAL", internal_technician_id: technicianMaster!.id, expected_version: triaged.version,
   });
   await logout(page);
 
   await login(page, initialUsers.TECHNICIAN.email, changedPasswords.TECHNICIAN);
+  await page.goto("/app/notifications");
+  await expect(page.getByRole("heading", { level: 1, name: "Notifikasi Anda" })).toBeVisible();
+  await expect(page.getByText(/Penugasan baru FF-/)).toBeVisible();
+  await expect(page.getByText("Anda ditugaskan menangani: Lampu ruang uji tidak menyala")).toBeVisible();
   const started = await mutate<{ version: number }>(page, `/api/v1/tickets/${ticket.id}/transitions`, {
     action: "START", expected_version: assigned.version,
   });

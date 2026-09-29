@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { LogoutButton } from "@/components/auth/logout-button";
 import { requirePageActor } from "@/lib/auth/actor";
+import { withActorTransaction } from "@/lib/db/transaction";
 import { getActorAvatarUrl } from "@/modules/profile/service";
 
 export const dynamic = "force-dynamic";
@@ -26,11 +27,20 @@ function initials(name: string) {
 
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const actor = await requirePageActor();
-  const avatarUrl = await getActorAvatarUrl(actor.id);
+  const [avatarUrl, unreadNotificationCount] = await Promise.all([
+    getActorAvatarUrl(actor.id),
+    actor.role === "TECHNICIAN"
+      ? withActorTransaction(actor, async (tx) => {
+        const rows = await tx<Array<{ count: number }>>`select count(*)::int as count from app.notifications where not is_read`;
+        return Number(rows[0]?.count ?? 0);
+      })
+      : Promise.resolve(0),
+  ]);
   const navigation = [
     { href: "/app", label: "Ringkasan" },
     ...(actor.role !== "ADMIN" ? [{ href: "/app/tickets", label: "Laporan" }] : []),
     ...(actor.role === "REPORTER" ? [{ href: "/app/tickets/new", label: "Buat laporan" }] : []),
+    ...(actor.role === "TECHNICIAN" ? [{ href: "/app/notifications", label: unreadNotificationCount ? `Notifikasi (${unreadNotificationCount})` : "Notifikasi" }] : []),
     ...(actor.role === "ADMIN" ? [{ href: "/app/admin", label: "Administrasi" }] : []),
   ];
 

@@ -43,7 +43,37 @@ export async function createManagedUser(
       from app.roles role where role.code = ${input.role}
       returning id, display_name, email, ${input.role}::text as role, is_active
     `;
-    await audit(tx, actor, "USER_CREATED", data.user.id, { role: input.role, is_active: true }, requestId);
+    if (input.role === "TECHNICIAN") {
+      const technicians = await tx<Array<{ id: string }>>`
+        select id from app.technicians where user_id = ${data.user.id} and type = 'INTERNAL'
+      `;
+      const technician = technicians[0];
+      if (!technician) throw new ApiError(422, "TECHNICIAN_PROFILE_FAILED", "Profil teknisi tidak dapat dibuat.");
+
+      const buildings = await tx<Array<{ building_id: string }>>`
+        insert into app.technician_buildings (technician_id, building_id)
+        select ${technician.id}, building.id
+        from app.buildings building
+        where building.id in ${tx(input.building_ids)} and building.is_active
+        returning building_id
+      `;
+      const categories = await tx<Array<{ ticket_category_id: string }>>`
+        insert into app.technician_ticket_categories (technician_id, ticket_category_id)
+        select ${technician.id}, category.id
+        from app.ticket_categories category
+        where category.id in ${tx(input.ticket_category_ids)} and category.is_active
+        returning ticket_category_id
+      `;
+      if (buildings.length !== new Set(input.building_ids).size || categories.length !== new Set(input.ticket_category_ids).size) {
+        throw new ApiError(422, "INVALID_TECHNICIAN_SCOPE", "Gedung atau bidang teknisi tidak valid.");
+      }
+    }
+    await audit(tx, actor, "USER_CREATED", data.user.id, {
+      role: input.role,
+      is_active: true,
+      building_ids: input.role === "TECHNICIAN" ? input.building_ids : [],
+      ticket_category_ids: input.role === "TECHNICIAN" ? input.ticket_category_ids : [],
+    }, requestId);
     return { user: rows[0], temporary_password: password };
   } catch (caught) {
     await supabase.auth.admin.deleteUser(data.user.id, false);

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { getApi, mutateApi } from "@/lib/http/client";
 import type { Role } from "@/modules/tickets/domain";
 
-type Option = { id: string; code?: string; name: string; type?: string; vendor_id?: string | null };
+type Option = { id: string; code?: string; name: string; type?: string; vendor_id?: string | null; building_names?: string; category_names?: string };
 
 function ActionForm({ title, children, onSubmit, pending }: {
   title: string; children: ReactNode; onSubmit: (event: FormEvent<HTMLFormElement>) => void; pending: boolean;
@@ -18,8 +18,8 @@ function ActionForm({ title, children, onSubmit, pending }: {
 }
 
 export function TicketActions({
-  role, ticketId, status, version, pendingResolutionId,
-}: { role: Role; ticketId: string; status: string; version: number; pendingResolutionId?: string }) {
+  role, ticketId, status, version, buildingId, categoryId, pendingResolutionId,
+}: { role: Role; ticketId: string; status: string; version: number; buildingId: string; categoryId?: string; pendingResolutionId?: string }) {
   const router = useRouter();
   const [categories, setCategories] = useState<Option[]>([]);
   const [technicians, setTechnicians] = useState<Option[]>([]);
@@ -31,14 +31,17 @@ export function TicketActions({
 
   useEffect(() => {
     if (role !== "COORDINATOR") return;
+    const technicianRequest = buildingId && categoryId
+      ? getApi<{ items: Option[] }>(`/api/v1/reference-data?entity=technicians&building_id=${encodeURIComponent(buildingId)}&ticket_category_id=${encodeURIComponent(categoryId)}`)
+      : Promise.resolve({ items: [] as Option[] });
     Promise.all([
       getApi<{ items: Option[] }>("/api/v1/reference-data?entity=ticket-categories"),
-      getApi<{ items: Option[] }>("/api/v1/reference-data?entity=technicians"),
+      technicianRequest,
       getApi<{ items: Option[] }>("/api/v1/reference-data?entity=vendors"),
     ]).then(([categoryData, technicianData, vendorData]) => {
       setCategories(categoryData.items); setTechnicians(technicianData.items); setVendors(vendorData.items);
     }).catch((caught) => setError(caught instanceof Error ? caught.message : "Data referensi gagal dimuat."));
-  }, [role]);
+  }, [role, buildingId, categoryId]);
 
   async function run(action: () => Promise<unknown>, success: string) {
     setPending(true); setError(undefined); setMessage(undefined);
@@ -85,7 +88,7 @@ export function TicketActions({
         void run(() => mutateApi(`/api/v1/tickets/${ticketId}/assignments`, body), "Pelaksana berhasil ditetapkan.");
       }}>
         <select className="form-control" value={handlerType} onChange={(event) => setHandlerType(event.target.value as "INTERNAL" | "EXTERNAL")}><option value="INTERNAL">Teknisi internal</option><option value="EXTERNAL">Vendor</option></select>
-        {handlerType === "INTERNAL" ? <select className="form-control" name="internal_id" required><option value="">Pilih teknisi</option>{technicians.filter((item) => item.type === "INTERNAL").map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select>
+        {handlerType === "INTERNAL" ? <><select className="form-control" name="internal_id" required><option value="">Pilih teknisi sesuai gedung &amp; bidang</option>{technicians.filter((item) => item.type === "INTERNAL").map((item) => <option value={item.id} key={item.id}>{item.name} â€” {item.building_names} / {item.category_names}</option>)}</select>{technicians.filter((item) => item.type === "INTERNAL").length === 0 ? <p className="text-sm text-[var(--foreground-muted)]">Belum ada teknisi aktif yang mencakup gedung dan kategori laporan ini. Admin perlu mengatur scope teknisi terlebih dahulu.</p> : null}</>
           : <select className="form-control" name="vendor_id" required><option value="">Pilih vendor</option>{vendors.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select>}
         <input className="form-control" name="reason" placeholder={status === "TRIAGED" ? "Catatan penugasan (opsional)" : "Alasan pergantian (wajib)"} required={status !== "TRIAGED"} />
       </ActionForm> : null}

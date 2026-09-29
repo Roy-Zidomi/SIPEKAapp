@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 const migration = readFileSync(resolve("supabase/migrations/202609210001_initial_schema.sql"), "utf8");
 const registrationMigration = readFileSync(resolve("supabase/migrations/202609220002_reporter_self_registration.sql"), "utf8");
 const profileMigration = readFileSync(resolve("supabase/migrations/202609230003_user_profiles.sql"), "utf8");
+const technicianAccountMigration = readFileSync(resolve("supabase/migrations/202609260004_internal_technician_accounts.sql"), "utf8");
+const technicianScopeMigration = readFileSync(resolve("supabase/migrations/202609280005_technician_scopes_notifications.sql"), "utf8");
 
 describe("database migration contract", () => {
   it("menyimpan domain pada schema privat dan menutup akses browser langsung", () => {
@@ -24,8 +26,8 @@ describe("database migration contract", () => {
     expect(migration).toContain("Closed ticket requires an accepted verification");
   });
 
-  it("tidak memasukkan tabel fitur Versi 1", () => {
-    expect(migration).not.toMatch(/create table app\.(notifications|sla_rules)/);
+  it("tidak memasukkan SLA otomatis yang belum termasuk cakupan", () => {
+    expect(migration).not.toMatch(/create table app\.sla_rules/);
   });
 
   it("mengunci registrasi mandiri ke role REPORTER", () => {
@@ -40,5 +42,23 @@ describe("database migration contract", () => {
     expect(profileMigration).toContain("p_avatar_path not like actor_id::text || '/%'");
     expect(profileMigration).toContain("grant execute on function app.update_own_profile(text, text) to fixflow_runtime");
     expect(profileMigration).toMatch(/'profile-avatars'[\s\S]+false,[\s\S]+1000000/);
+  });
+
+  it("menjaga setiap akun TECHNICIAN terhubung dengan master teknisi internal", () => {
+    expect(technicianAccountMigration).toContain("create or replace function app.sync_internal_technician_profile()");
+    expect(technicianAccountMigration).toContain("create trigger users_sync_internal_technician");
+    expect(technicianAccountMigration).toContain("on conflict (user_id) do update");
+    expect(technicianAccountMigration).toContain("where role.code = 'TECHNICIAN'");
+  });
+
+  it("membatasi teknisi berdasarkan gedung dan kategori serta mengirim notifikasi privat", () => {
+    expect(technicianScopeMigration).toContain("create table app.technician_buildings");
+    expect(technicianScopeMigration).toContain("create table app.technician_ticket_categories");
+    expect(technicianScopeMigration).toContain("Internal technician does not match ticket building and category");
+    expect(technicianScopeMigration).toContain("create table app.notifications");
+    expect(technicianScopeMigration).toContain("recipient_id = app.current_actor_id()");
+    for (const code of ["'TULT'", "'GKU'", "'A'", "'B'", "'C'", "'D'", "'E'"]) {
+      expect(technicianScopeMigration).toContain(code);
+    }
   });
 });

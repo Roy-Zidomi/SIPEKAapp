@@ -13,6 +13,8 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const entity = entitySchema.parse(url.searchParams.get("entity"));
     const parentId = z.uuid().nullable().parse(url.searchParams.get("parent_id"));
+    const buildingId = z.uuid().optional().parse(url.searchParams.get("building_id") ?? undefined);
+    const ticketCategoryId = z.uuid().optional().parse(url.searchParams.get("ticket_category_id") ?? undefined);
 
     const data = await withActorTransaction(actor, async (tx) => {
       switch (entity) {
@@ -22,7 +24,32 @@ export async function GET(request: Request) {
         case "facility-categories": return tx`select id, code, name from app.facility_categories where is_active order by name`;
         case "ticket-categories": return tx`select id, code, name from app.ticket_categories where is_active order by name`;
         case "vendors": return tx`select id, code, name, service_description from app.vendors where is_active order by name`;
-        case "technicians": return tx`select id, name, type, vendor_id, specialty from app.technicians where is_active order by name`;
+        case "technicians": return tx`
+          select technician.id, technician.name, technician.type, technician.vendor_id, technician.specialty,
+            coalesce((
+              select string_agg(building.name, ', ' order by building.name)
+              from app.technician_buildings scope
+              join app.buildings building on building.id = scope.building_id
+              where scope.technician_id = technician.id
+            ), '') as building_names,
+            coalesce((
+              select string_agg(category.name, ', ' order by category.name)
+              from app.technician_ticket_categories scope
+              join app.ticket_categories category on category.id = scope.ticket_category_id
+              where scope.technician_id = technician.id
+            ), '') as category_names
+          from app.technicians technician
+          where technician.is_active
+            and (${buildingId ?? null}::uuid is null or exists (
+              select 1 from app.technician_buildings scope
+              where scope.technician_id = technician.id and scope.building_id = ${buildingId ?? null}
+            ))
+            and (${ticketCategoryId ?? null}::uuid is null or exists (
+              select 1 from app.technician_ticket_categories scope
+              where scope.technician_id = technician.id and scope.ticket_category_id = ${ticketCategoryId ?? null}
+            ))
+          order by technician.name
+        `;
       }
     });
     return apiSuccess({ items: data }, 200, requestId);

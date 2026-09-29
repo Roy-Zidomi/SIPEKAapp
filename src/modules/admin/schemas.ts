@@ -4,6 +4,22 @@ export const createUserSchema = z.object({
   display_name: z.string().trim().min(2).max(120),
   email: z.email().max(254).transform((value) => value.trim().toLowerCase()),
   role: z.enum(["REPORTER", "COORDINATOR", "TECHNICIAN", "ADMIN"]),
+  building_ids: z.array(z.uuid()).max(20).default([]),
+  ticket_category_ids: z.array(z.uuid()).max(20).default([]),
+}).superRefine((value, context) => {
+  if (value.role !== "TECHNICIAN") return;
+  if (!value.building_ids.length) {
+    context.addIssue({ code: "custom", path: ["building_ids"], message: "Pilih minimal satu gedung teknisi." });
+  }
+  if (!value.ticket_category_ids.length) {
+    context.addIssue({ code: "custom", path: ["ticket_category_ids"], message: "Pilih minimal satu bidang teknisi." });
+  }
+  if (new Set(value.building_ids).size !== value.building_ids.length) {
+    context.addIssue({ code: "custom", path: ["building_ids"], message: "Gedung tidak boleh duplikat." });
+  }
+  if (new Set(value.ticket_category_ids).size !== value.ticket_category_ids.length) {
+    context.addIssue({ code: "custom", path: ["ticket_category_ids"], message: "Bidang tidak boleh duplikat." });
+  }
 });
 
 export const updateUserSchema = z.object({

@@ -6,13 +6,15 @@ import { useRouter } from "next/navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { ClientApiError, getApi, mutateApi } from "@/lib/http/client";
 
-type Option = { id: string; code: string; name: string; room_id?: string };
+type Option = { id: string; code: string; name: string; room_id?: string; building_id?: string };
 type ReferenceResponse = { items: Option[] };
 
 export function NewTicketForm() {
   const router = useRouter();
+  const [buildings, setBuildings] = useState<Option[]>([]);
   const [rooms, setRooms] = useState<Option[]>([]);
   const [facilities, setFacilities] = useState<Option[]>([]);
+  const [buildingId, setBuildingId] = useState("");
   const [roomId, setRoomId] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [pending, setPending] = useState(false);
@@ -20,8 +22,14 @@ export function NewTicketForm() {
   const [error, setError] = useState<string>();
 
   useEffect(() => {
-    getApi<ReferenceResponse>("/api/v1/reference-data?entity=rooms").then((data) => setRooms(data.items)).catch((caught) => setError(caught.message));
+    getApi<ReferenceResponse>("/api/v1/reference-data?entity=buildings").then((data) => setBuildings(data.items)).catch((caught) => setError(caught.message));
   }, []);
+
+  useEffect(() => {
+    if (!buildingId) return;
+    getApi<ReferenceResponse>(`/api/v1/reference-data?entity=rooms&parent_id=${encodeURIComponent(buildingId)}`)
+      .then((data) => setRooms(data.items)).catch((caught) => setError(caught.message));
+  }, [buildingId]);
 
   useEffect(() => {
     if (!roomId) return;
@@ -84,13 +92,25 @@ export function NewTicketForm() {
 
   return (
     <form className="panel grid gap-6 p-5 sm:p-7" onSubmit={submit}>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-3">
         <div>
-          <label className="form-label" htmlFor="room_id">Lokasi *</label>
+          <label className="form-label" htmlFor="building_id">Gedung *</label>
+          <select className="form-control" id="building_id" value={buildingId} onChange={(event) => {
+            setBuildingId(event.target.value);
+            setRoomId("");
+            setRooms([]);
+            setFacilities([]);
+          }} required>
+            <option value="">Pilih gedung</option>
+            {buildings.map((building) => <option value={building.id} key={building.id}>{building.code} â€” {building.name}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="form-label" htmlFor="room_id">Ruangan / area *</label>
           <select className="form-control" id="room_id" value={roomId} onChange={(event) => {
             setRoomId(event.target.value);
             setFacilities([]);
-          }} required>
+          }} disabled={!buildingId} required>
             <option value="">Pilih ruangan atau area</option>
             {rooms.map((room) => <option value={room.id} key={room.id}>{room.code} — {room.name}</option>)}
           </select>

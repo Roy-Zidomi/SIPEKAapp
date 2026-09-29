@@ -10,11 +10,15 @@ MVP sistem pemeliharaan fasilitas kampus: pelapor membuat laporan, koordinator m
 - Lampiran JPG/PNG/WebP privat: signed upload, pemeriksaan magic bytes, batas 2 MB/file, 3 file/aksi, 12 MB/ticket, dan signed read URL 60 detik.
 - PostgreSQL private schema, least-privilege runtime role, RLS berbasis actor context, dan constraint untuk satu assignment aktif/satu resolusi pending.
 - UI responsif untuk pelapor, koordinator, teknisi, dan admin.
+- Teknisi internal memiliki cakupan gedung dan bidang; pilihan Koordinator otomatis difilter dan divalidasi ulang oleh database.
+- Notifikasi penugasan in-app bersifat privat dan hanya dibuat untuk akun teknisi yang dipilih.
 - Profil mandiri untuk semua role: foto privat, nama tampilan, kata sandi, dan informasi akun.
 - Registrasi mandiri langsung khusus pelapor; OTP email hanya digunakan untuk pemulihan kata sandi dan role operasional lain tetap dikelola admin.
 - Next.js App Router, Supabase Auth/Storage/PostgreSQL, Vitest, Playwright, dan CI.
 
 Panduan untuk pengguna akhir tersedia di [docs/PANDUAN_PENGGUNA.md](docs/PANDUAN_PENGGUNA.md). Dokumen acuan dan keputusan teknis ada di [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md), [docs/decisions.md](docs/decisions.md), dan [docs/traceability.md](docs/traceability.md).
+
+Roadmap ekspansi layanan pembelajaran—kesiapan ruang, booking/peminjaman, dan helpdesk—masih berstatus draft dan belum diimplementasikan. Lihat [PRD Campus Learning Services](docs/PRD_CAMPUS_LEARNING_SERVICES.md) serta [Implementation Plan Campus Learning Services](docs/IMPLEMENTATION_PLAN_CAMPUS_LEARNING_SERVICES.md).
 
 ## Menjalankan secara lokal
 
@@ -54,4 +58,4 @@ Repository ini hanya disiapkan agar dapat dideploy. Tidak ada project cloud, aku
 
 ## Batas MVP
 
-Notifikasi, SLA otomatis, dashboard analitik, deteksi duplikat, dan integrasi institusional berada di backlog Versi 1. Vendor/personel eksternal adalah master data, bukan akun login. Administrator tidak otomatis memiliki kewenangan operasional ticket.
+SLA otomatis, dashboard analitik, deteksi duplikat, notifikasi kanal eksternal, dan integrasi institusional berada di backlog Versi 1. Vendor/personel eksternal adalah master data, bukan akun login. Administrator tidak otomatis memiliki kewenangan operasional ticket.

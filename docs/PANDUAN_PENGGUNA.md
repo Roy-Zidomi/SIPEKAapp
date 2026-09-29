@@ -1,6 +1,6 @@
 # Panduan Pengguna FixFlow Campus
 
-Versi dokumen: 23 September 2026
+Versi dokumen: 28 September 2026
 
 ## 1. Tentang FixFlow Campus
 
@@ -73,7 +73,7 @@ OTP email hanya digunakan saat memilih **Lupa kata sandi**.
 
 1. Masuk ke aplikasi.
 2. Pilih menu **Buat Laporan**.
-3. Pilih lokasi atau ruangan.
+3. Pilih gedung, lalu pilih ruangan atau area di gedung tersebut.
 4. Pilih fasilitas jika fasilitas tertentu diketahui. Kolom ini boleh dikosongkan.
 5. Isi ringkasan masalah dan jelaskan gejala atau kondisi yang ditemukan.
 6. Tambahkan maksimal 3 foto JPG, PNG, atau WebP jika diperlukan. Ukuran maksimal setiap foto adalah 2 MB.
@@ -112,7 +112,7 @@ Koordinator membuka detail laporan, lalu memilih salah satu tindakan:
 
 Setelah triage, Koordinator dapat:
 
-- memilih teknisi internal;
+- memilih teknisi internal yang cakupan gedung dan bidangnya sesuai dengan lokasi serta kategori laporan;
 - memilih vendor eksternal;
 - mengganti pelaksana dengan alasan yang tercatat.
 
@@ -129,7 +129,7 @@ Laporan tidak dianggap selesai hanya karena teknisi telah mengajukan hasil. Stat
 
 ## 6. Panduan Teknisi
 
-Teknisi melihat pekerjaan yang menjadi penugasannya pada menu **Laporan** dengan judul **Penugasan Anda**.
+Teknisi melihat pekerjaan yang menjadi penugasannya pada menu **Laporan** dengan judul **Penugasan Anda**. Saat dipilih oleh Koordinator, teknisi tersebut juga menerima notifikasi privat pada menu **Notifikasi**. Teknisi lain tidak menerima notifikasi penugasan itu.
 
 Teknisi dapat:
 
@@ -150,6 +150,8 @@ Administrator menangani administrasi sistem, bukan alur operasional laporan.
 Melalui halaman **Administrasi**, Administrator dapat:
 
 - membuat akun Pelapor, Koordinator, Teknisi, atau Administrator;
+- menentukan satu atau beberapa gedung kerja dan bidang penanganan saat membuat akun Teknisi;
+- memperbarui cakupan gedung dan bidang teknisi internal melalui data induk Teknisi;
 - melihat daftar akun;
 - mengaktifkan atau menonaktifkan akun;
 - melihat data induk gedung, ruangan, kategori fasilitas, fasilitas, kategori laporan, vendor, dan teknisi;
@@ -204,7 +206,7 @@ Laporan tetap tersimpan dengan status **Dikirim**, tetapi belum ada role yang da
 
 ### Mengapa Teknisi belum melihat laporan?
 
-Teknisi baru melihat laporan setelah Koordinator melakukan triage dan menugaskannya kepada teknisi tersebut.
+Teknisi baru melihat laporan setelah Koordinator melakukan triage dan menugaskannya kepada teknisi tersebut. Pastikan juga Administrator sudah memberikan cakupan gedung dan bidang yang sesuai; teknisi di luar cakupan tidak muncul sebagai pilihan Koordinator.
 
 ### Siapa yang menentukan laporan sudah selesai?
 

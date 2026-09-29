@@ -465,6 +465,8 @@ Setiap task di bawah baru dieksekusi setelah kalimat persetujuan yang diminta pe
 | FF-V1-03 | F-014, FR-021, BR-010, BR-023 service targets dan overdue | Kebijakan target disetujui | AC-014, TC-19 |
 | FF-V1-04 | F-015, FR-022, BR-024 duplicate reference | MVP triage stabil | AC-015, TC-20 |
 
+> Pembaruan 29 September 2026: notification assignment privat telah direalisasikan oleh keputusan lanjutan. Rancangan ekspansi kesiapan ruang, booking/peminjaman, dan helpdesk berada pada [PRD Campus Learning Services](./PRD_CAMPUS_LEARNING_SERVICES.md) serta [Implementation Plan Campus Learning Services](./IMPLEMENTATION_PLAN_CAMPUS_LEARNING_SERVICES.md); keduanya masih draft dan belum mengotorisasi implementasi.
+
 ## I. Matriks requirement ke implementasi dan test
 
 Status diperbarui setelah implementasi dan verifikasi lokal. `Lulus lokal` berarti bukti aktual tersedia pada host pengembangan; hal itu tidak menggantikan acceptance pengguna atau smoke test cloud.
