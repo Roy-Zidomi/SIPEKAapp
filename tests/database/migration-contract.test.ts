@@ -9,6 +9,7 @@ const profileMigration = readFileSync(resolve("supabase/migrations/202609230003_
 const technicianAccountMigration = readFileSync(resolve("supabase/migrations/202609260004_internal_technician_accounts.sql"), "utf8");
 const technicianScopeMigration = readFileSync(resolve("supabase/migrations/202609280005_technician_scopes_notifications.sql"), "utf8");
 const serviceDomainMigration = readFileSync(resolve("supabase/migrations/202609290006_service_domains_notifications.sql"), "utf8");
+const readinessMigration = readFileSync(resolve("supabase/migrations/202609290007_room_readiness.sql"), "utf8");
 
 describe("database migration contract", () => {
   it("menyimpan domain pada schema privat dan menutup akses browser langsung", () => {
@@ -73,5 +74,15 @@ describe("database migration contract", () => {
     for (const code of ["'FACILITY'", "'IT_SUPPORT'", "'LEARNING_SUPPORT'"]) {
       expect(serviceDomainMigration).toContain(code);
     }
+  });
+
+  it("menjaga checklist kesiapan final, privat, dan terhubung ke ticket kritis", () => {
+    expect(readinessMigration).toContain("create table app.room_readiness_checks");
+    expect(readinessMigration).toContain("create table app.room_readiness_results");
+    expect(readinessMigration).toContain("create table app.readiness_issue_tickets");
+    expect(readinessMigration).toContain("Readiness check requires every template item");
+    expect(readinessMigration).toContain("Critical readiness failure requires a linked ticket");
+    expect(readinessMigration).toContain("create function app.readiness_room_summaries");
+    expect(readinessMigration).toContain("origin_type = 'READINESS'");
   });
 });

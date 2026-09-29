@@ -22,6 +22,12 @@ insert into app.rooms (id, building_id, code, name) values
 on conflict (id) do update
 set building_id = excluded.building_id, code = excluded.code, name = excluded.name, is_active = true;
 
+insert into app.room_readiness_templates (room_id, template_id)
+select room.id, '81000000-0000-4000-8000-000000000001'
+from app.rooms room
+where room.is_active
+on conflict do nothing;
+
 insert into app.facility_categories (id, code, name) values
   ('30000000-0000-4000-8000-000000000001', 'PENDINGIN', 'Pendingin Ruangan'),
   ('30000000-0000-4000-8000-000000000002', 'PENERANGAN', 'Penerangan'),
