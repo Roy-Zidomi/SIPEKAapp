@@ -11,6 +11,7 @@ const technicianScopeMigration = readFileSync(resolve("supabase/migrations/20260
 const serviceDomainMigration = readFileSync(resolve("supabase/migrations/202609290006_service_domains_notifications.sql"), "utf8");
 const readinessMigration = readFileSync(resolve("supabase/migrations/202609290007_room_readiness.sql"), "utf8");
 const bookingMigration = readFileSync(resolve("supabase/migrations/202609290008_bookings.sql"), "utf8");
+const loanMigration = readFileSync(resolve("supabase/migrations/202609290009_equipment_loans.sql"), "utf8");
 
 describe("database migration contract", () => {
   it("menyimpan domain pada schema privat dan menutup akses browser langsung", () => {
@@ -94,5 +95,15 @@ describe("database migration contract", () => {
     expect(bookingMigration).toContain("tstzrange(starts_at, ends_at, '[)') with &&");
     expect(bookingMigration).toContain("requester_id = app.current_actor_id() or app.current_actor_role() = 'ADMIN'");
     expect(bookingMigration).toContain("create function app.booking_slot_available");
+  });
+
+  it("melacak aset pinjaman serial dan membuat ticket saat alat kembali rusak", () => {
+    expect(loanMigration).toContain("create table app.equipment_assets");
+    expect(loanMigration).toContain("create table app.loan_allocations");
+    expect(loanMigration).toContain("loan_allocations_no_active_overlap");
+    expect(loanMigration).toContain("create table app.loan_issue_tickets");
+    expect(loanMigration).toContain("origin_type = 'LOAN'");
+    expect(loanMigration).toContain("requester_id = app.current_actor_id() or app.current_actor_role() = 'ADMIN'");
+    expect(loanMigration).toContain("create function app.equipment_type_available_count");
   });
 });
