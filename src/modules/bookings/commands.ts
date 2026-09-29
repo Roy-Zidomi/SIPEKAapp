@@ -79,6 +79,22 @@ async function audit(tx: TransactionSql, actor: Actor, bookingId: string, action
   `;
 }
 
+async function notifyBookingAdmins(tx: TransactionSql, bookingId: string, eventKey: string, title: string, body: string) {
+  const admins = await tx<Array<{ id: string }>>`select user_id as id from app.active_user_ids_for_role('ADMIN')`;
+  for (const admin of admins) {
+    await createNotification(tx, {
+      recipientId: admin.id,
+      type: "BOOKING_UPDATE",
+      resourceType: "BOOKING",
+      resourceId: bookingId,
+      eventKey,
+      title,
+      body,
+      actionUrl: `/app/bookings/${bookingId}`,
+    });
+  }
+}
+
 export async function createBooking(tx: TransactionSql, actor: Actor, input: CreateBookingInput, requestId: string) {
   const resources = await tx<Array<{ id: string; name: string; lead_time_minutes: number }>>`
     select id, name, lead_time_minutes
@@ -107,9 +123,7 @@ export async function createBooking(tx: TransactionSql, actor: Actor, input: Cre
   await history(tx, actor, booking.id, null, "PENDING_APPROVAL", requestId, "Booking diajukan");
   await audit(tx, actor, booking.id, "BOOKING_SUBMITTED", { resource_id: input.resource_id }, requestId);
   const admins = await tx<Array<{ id: string }>>`
-    select user_row.id from app.users user_row
-    join app.roles role on role.id = user_row.role_id
-    where role.code = 'ADMIN' and user_row.is_active
+    select user_id as id from app.active_user_ids_for_role('ADMIN')
   `;
   for (const admin of admins) {
     await createNotification(tx, {
@@ -185,6 +199,8 @@ export async function cancelBooking(tx: TransactionSql, actor: Actor, bookingId:
       body: input.reason,
       actionUrl: `/app/bookings/${booking.id}`,
     });
+  } else {
+    await notifyBookingAdmins(tx, booking.id, `BOOKING:CANCELLED:${booking.id}`, "Booking dibatalkan pemohon", input.reason);
   }
   return { id: booking.id, status: "CANCELLED", version: booking.version + 1 };
 }
@@ -201,6 +217,7 @@ export async function checkInBooking(tx: TransactionSql, actor: Actor, bookingId
   await tx`update app.bookings set status = 'CHECKED_IN', checked_in_at = clock_timestamp(), version = version + 1 where id = ${booking.id}`;
   await history(tx, actor, booking.id, booking.status, "CHECKED_IN", requestId, "Requester check-in");
   await audit(tx, actor, booking.id, "BOOKING_CHECKED_IN", {}, requestId);
+  await notifyBookingAdmins(tx, booking.id, `BOOKING:CHECKED_IN:${booking.id}`, "Pemohon telah check-in", booking.purpose);
   return { id: booking.id, status: "CHECKED_IN", version: booking.version + 1 };
 }
 

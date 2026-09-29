@@ -13,7 +13,16 @@ export async function handleApi(
       const { assertCsrf } = await import("@/lib/security/csrf");
       assertCsrf(request);
     }
-    return await operation(id);
+    const response = await operation(id);
+    if (response.ok && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
+      try {
+        const { dispatchPendingPushes } = await import("@/modules/notifications/push-service");
+        await dispatchPendingPushes();
+      } catch (pushError) {
+        console.warn("Push dispatch deferred", { requestId: id, error: pushError });
+      }
+    }
+    return response;
   } catch (error) {
     console.error("API request failed", { requestId: id, error });
     return apiFailure(error, id);

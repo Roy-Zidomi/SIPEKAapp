@@ -1,4 +1,5 @@
 import { NotificationList } from "@/components/notifications/notification-list";
+import { PushNotificationControl } from "@/components/notifications/push-notification-control";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
 
@@ -25,6 +26,7 @@ export default async function NotificationsPage() {
     <p className="eyebrow">Pusat pemberitahuan</p>
     <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">Notifikasi Anda</h1>
     <p className="mb-7 mt-3 max-w-3xl leading-7 text-[var(--foreground-muted)]">Hanya pembaruan yang ditujukan kepada akun Anda yang ditampilkan.</p>
+    <PushNotificationControl />
     <NotificationList initialItems={items} />
   </div>;
 }

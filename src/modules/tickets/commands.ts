@@ -1,7 +1,7 @@
 import type { Actor } from "@/lib/auth/actor";
 import type { TransactionSql } from "@/lib/db/transaction";
 import { ApiError } from "@/lib/http/api-error";
-import { createNotification } from "@/modules/notifications/service";
+import { createNotification, notifyTicketStakeholders } from "@/modules/notifications/service";
 import type {
   assignmentSchema,
   commentSchema,
@@ -208,6 +208,14 @@ export async function createTicket(
     values (${actor.id}, ${ticket.id}, 'TICKET_CREATED', 'ticket', ${ticket.id},
       ${tx.json({ urgent_flag: input.urgent_flag, attachment_count: input.attachment_ids.length })}, ${requestId})
   `;
+  await notifyTicketStakeholders(tx, {
+    actorId: actor.id,
+    ticketId: ticket.id,
+    eventKey: `TICKET:SUBMITTED:${ticket.id}`,
+    title: `Laporan baru ${ticket.ticket_number}`,
+    body: ticket.title,
+    includeCoordinators: true,
+  });
   return ticket;
 }
 
@@ -251,6 +259,14 @@ export async function triageTicket(
   }
   await history(tx, actor, ticketId, ticket.status, next, requestId, reason);
   await audit(tx, actor, ticketId, `TICKET_${input.action}`, "ticket", ticketId, { from: ticket.status, to: next }, requestId);
+  await notifyTicketStakeholders(tx, {
+    actorId: actor.id,
+    ticketId,
+    eventKey: `TICKET:${input.action}:${requestId}`,
+    title: input.action === "REQUEST_INFORMATION" ? `Informasi diperlukan untuk ${ticket.ticket_number}` : `Status ${ticket.ticket_number} diperbarui`,
+    body: reason ?? `Laporan telah masuk tahap ${next.replaceAll("_", " ")}.`,
+    includeReporter: true,
+  });
   return { id: ticketId, status: next, version: ticket.version + 1 };
 }
 
@@ -273,6 +289,14 @@ export async function supplyInformation(
   await linkAttachments(tx, actor, input.attachment_ids, "REPORT", ticketId);
   await tx`update app.tickets set status = 'SUBMITTED', version = version + 1 where id = ${ticketId}`;
   await history(tx, actor, ticketId, "NEED_INFORMATION", "SUBMITTED", requestId, "Informasi dilengkapi pelapor");
+  await notifyTicketStakeholders(tx, {
+    actorId: actor.id,
+    ticketId,
+    eventKey: `TICKET:INFORMATION_SUPPLIED:${requestId}`,
+    title: `Informasi ${ticket.ticket_number} telah dilengkapi`,
+    body: "Pelapor telah mengirim informasi tambahan.",
+    includeCoordinators: true,
+  });
   return { id: ticketId, status: "SUBMITTED" as const, version: ticket.version + 1 };
 }
 
@@ -376,6 +400,14 @@ export async function assignTicket(
   await history(tx, actor, ticketId, ticket.status, "ASSIGNED", requestId, input.reason);
   await audit(tx, actor, ticketId, previous ? "TICKET_REASSIGNED" : "TICKET_ASSIGNED", "assignment", assignments[0].id,
     { handler_type: input.handler_type, previous_assignment_id: previous?.id ?? null }, requestId);
+  await notifyTicketStakeholders(tx, {
+    actorId: actor.id,
+    ticketId,
+    eventKey: `TICKET:ASSIGNED:${assignments[0].id}`,
+    title: `${ticket.ticket_number} telah ditugaskan`,
+    body: "Koordinator telah menetapkan pelaksana laporan Anda.",
+    includeReporter: true,
+  });
   return { id: assignments[0].id, ticket_id: ticketId, status: "ACTIVE" as const, ticket_status: "ASSIGNED" as const, version: ticket.version + 1 };
 }
 
@@ -440,6 +472,16 @@ export async function transitionTicket(
   }
   await history(tx, actor, ticketId, ticket.status, next, requestId, reason);
   await audit(tx, actor, ticketId, `TICKET_${input.action}`, "ticket", ticketId, { from: ticket.status, to: next }, requestId);
+  await notifyTicketStakeholders(tx, {
+    actorId: actor.id,
+    ticketId,
+    eventKey: `TICKET:${input.action}:${requestId}`,
+    title: `Status ${ticket.ticket_number}: ${next.replaceAll("_", " ")}`,
+    body: reason ?? "Status pekerjaan telah diperbarui.",
+    includeReporter: true,
+    includeCoordinators: true,
+    includeTechnician: true,
+  });
   return { id: ticketId, status: next, version: ticket.version + 1 };
 }
 
@@ -461,6 +503,16 @@ export async function addWorkLog(
   `;
   await linkAttachments(tx, actor, input.attachment_ids, "WORK_LOG", ticketId, rows[0].id);
   await audit(tx, actor, ticketId, "WORK_LOG_CREATED", "work_log", rows[0].id, { event_type: input.event_type, visibility: input.visibility }, requestId);
+  await notifyTicketStakeholders(tx, {
+    actorId: actor.id,
+    ticketId,
+    eventKey: `TICKET:WORK_LOG:${rows[0].id}`,
+    title: `Aktivitas baru pada ${ticket.ticket_number}`,
+    body: input.description,
+    includeReporter: input.visibility === "PUBLIC",
+    includeCoordinators: true,
+    includeTechnician: true,
+  });
   return { ...rows[0], ticket_id: ticketId };
 }
 
@@ -488,6 +540,15 @@ export async function submitResolution(
   await tx`update app.tickets set status = 'RESOLVED', version = version + 1 where id = ${ticketId}`;
   await history(tx, actor, ticketId, "IN_PROGRESS", "RESOLVED", requestId, "Hasil pekerjaan diajukan untuk verifikasi");
   await audit(tx, actor, ticketId, "RESOLUTION_SUBMITTED", "resolution", rows[0].id, { photo_count: input.attachment_ids.length }, requestId);
+  await notifyTicketStakeholders(tx, {
+    actorId: actor.id,
+    ticketId,
+    eventKey: `TICKET:RESOLUTION:${rows[0].id}`,
+    title: `Pekerjaan ${ticket.ticket_number} menunggu verifikasi`,
+    body: input.action_summary,
+    includeReporter: true,
+    includeCoordinators: true,
+  });
   return { ...rows[0], ticket_id: ticketId, ticket_status: "RESOLVED" as const, version: ticket.version + 1 };
 }
 
@@ -516,6 +577,15 @@ export async function verifyResolution(
   await tx`update app.resolutions set status = ${input.decision} where id = ${resolution.id}`;
 
   const next: TicketStatus = input.decision === "ACCEPTED" ? "CLOSED" : "IN_PROGRESS";
+  await notifyTicketStakeholders(tx, {
+    actorId: actor.id,
+    ticketId: ticket.id,
+    eventKey: `TICKET:VERIFICATION:${verification[0].id}`,
+    title: input.decision === "ACCEPTED" ? `${ticket.ticket_number} telah selesai` : `Perbaikan ${ticket.ticket_number} perlu dilanjutkan`,
+    body: input.notes,
+    includeReporter: true,
+    includeTechnician: true,
+  });
   if (input.decision === "ACCEPTED") {
     await tx`
       update app.ticket_assignments set status = 'COMPLETED', ended_at = clock_timestamp(), end_reason = 'Hasil diterima koordinator'
@@ -554,5 +624,15 @@ export async function addComment(
     returning id, created_at
   `;
   await audit(tx, actor, ticketId, "COMMENT_CREATED", "ticket_comment", rows[0].id, { visibility: input.visibility }, requestId);
+  await notifyTicketStakeholders(tx, {
+    actorId: actor.id,
+    ticketId,
+    eventKey: `TICKET:COMMENT:${rows[0].id}`,
+    title: `Komentar baru pada ${ticket.ticket_number}`,
+    body: input.body,
+    includeReporter: input.visibility === "PUBLIC",
+    includeCoordinators: true,
+    includeTechnician: true,
+  });
   return { ...rows[0], ticket_id: ticketId, visibility: input.visibility };
 }

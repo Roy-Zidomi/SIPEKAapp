@@ -5,7 +5,7 @@ import type { z } from "zod";
 import type { Actor } from "@/lib/auth/actor";
 import type { TransactionSql } from "@/lib/db/transaction";
 import { ApiError } from "@/lib/http/api-error";
-import { createNotification } from "@/modules/notifications/service";
+import { createNotification, notifyTicketStakeholders } from "@/modules/notifications/service";
 import type {
   cancelLoanSchema,
   checkoutLoanSchema,
@@ -137,9 +137,7 @@ export async function createLoanRequest(
   await audit(tx, actor, loan.id, "LOAN_SUBMITTED", { item_count: input.items.length }, requestId);
 
   const admins = await tx<Array<{ id: string }>>`
-    select user_row.id from app.users user_row
-    join app.roles role on role.id = user_row.role_id
-    where role.code = 'ADMIN' and user_row.is_active
+    select user_id as id from app.active_user_ids_for_role('ADMIN')
   `;
   for (const admin of admins) {
     await createNotification(tx, {
@@ -247,7 +245,23 @@ export async function cancelLoan(
   `;
   await addEvent(tx, actor, loan.id, "CANCELLED", { reason: input.reason }, requestId);
   await audit(tx, actor, loan.id, "LOAN_CANCELLED", {}, requestId);
-  if (actor.role === "ADMIN") await notifyRequester(tx, loan, "CANCELLED", "Peminjaman dibatalkan Admin", input.reason);
+  if (actor.role === "ADMIN") {
+    await notifyRequester(tx, loan, "CANCELLED", "Peminjaman dibatalkan Admin", input.reason);
+  } else {
+    const admins = await tx<Array<{ id: string }>>`select user_id as id from app.active_user_ids_for_role('ADMIN')`;
+    for (const admin of admins) {
+      await createNotification(tx, {
+        recipientId: admin.id,
+        type: "LOAN_UPDATE",
+        resourceType: "LOAN",
+        resourceId: loan.id,
+        eventKey: `LOAN:CANCELLED:${loan.id}`,
+        title: "Peminjaman dibatalkan pemohon",
+        body: input.reason,
+        actionUrl: `/app/loans/${loan.id}`,
+      });
+    }
+  }
   return { id: loan.id, status: "CANCELLED" as const, version: loan.version + 1 };
 }
 
@@ -359,6 +373,14 @@ export async function returnLoan(
       values (${issueTicket.id}, ${actor.id}, null, 'SUBMITTED', 'Dibuat otomatis dari pengembalian alat rusak', ${requestId})
     `;
     await tx`insert into app.loan_issue_tickets (loan_event_id, ticket_id) values (${eventId}, ${issueTicket.id})`;
+    await notifyTicketStakeholders(tx, {
+      actorId: actor.id,
+      ticketId: issueTicket.id,
+      eventKey: `TICKET:LOAN_ISSUE:${issueTicket.id}`,
+      title: `Laporan otomatis ${issueTicket.ticket_number}`,
+      body: "Alat pinjaman dikembalikan dalam kondisi rusak.",
+      includeCoordinators: true,
+    });
   }
   await audit(tx, actor, loan.id, "LOAN_RETURNED", { damaged_asset_count: damaged.length, issue_ticket_id: issueTicket?.id ?? null }, requestId);
   await notifyRequester(

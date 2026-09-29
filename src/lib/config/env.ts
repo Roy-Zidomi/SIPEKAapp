@@ -13,6 +13,9 @@ const serverSchema = publicSchema.extend({
   IDEMPOTENCY_HASH_SECRET: z.string().min(32),
   RATE_LIMIT_HASH_SECRET: z.string().min(32),
   DB_POOL_MAX: z.coerce.number().int().min(1).max(10).default(3),
+  VAPID_PUBLIC_KEY: z.string().min(40).optional(),
+  VAPID_PRIVATE_KEY: z.string().min(20).optional(),
+  VAPID_SUBJECT: z.string().min(5).optional(),
 });
 
 export type PublicEnv = z.infer<typeof publicSchema>;
@@ -48,6 +51,9 @@ export function serverEnv(): ServerEnv {
     IDEMPOTENCY_HASH_SECRET: process.env.IDEMPOTENCY_HASH_SECRET,
     RATE_LIMIT_HASH_SECRET: process.env.RATE_LIMIT_HASH_SECRET,
     DB_POOL_MAX: process.env.DB_POOL_MAX,
+    VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY,
+    VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY,
+    VAPID_SUBJECT: process.env.VAPID_SUBJECT,
   });
   return serverCache;
 }

@@ -12,6 +12,7 @@ const serviceDomainMigration = readFileSync(resolve("supabase/migrations/2026092
 const readinessMigration = readFileSync(resolve("supabase/migrations/202609290007_room_readiness.sql"), "utf8");
 const bookingMigration = readFileSync(resolve("supabase/migrations/202609290008_bookings.sql"), "utf8");
 const loanMigration = readFileSync(resolve("supabase/migrations/202609290009_equipment_loans.sql"), "utf8");
+const pushMigration = readFileSync(resolve("supabase/migrations/202609300010_browser_push_notifications.sql"), "utf8");
 
 describe("database migration contract", () => {
   it("menyimpan domain pada schema privat dan menutup akses browser langsung", () => {
@@ -105,5 +106,14 @@ describe("database migration contract", () => {
     expect(loanMigration).toContain("origin_type = 'LOAN'");
     expect(loanMigration).toContain("requester_id = app.current_actor_id() or app.current_actor_role() = 'ADMIN'");
     expect(loanMigration).toContain("create function app.equipment_type_available_count");
+  });
+
+  it("mengantrikan push per perangkat dan menjaga inbox sebagai sumber utama", () => {
+    expect(pushMigration).toContain("create table app.push_subscriptions");
+    expect(pushMigration).toContain("create table app.push_deliveries");
+    expect(pushMigration).toContain("create trigger notifications_queue_push");
+    expect(pushMigration).toContain("user_id = app.current_actor_id()");
+    expect(pushMigration).toContain("create function app.ticket_notification_recipient_ids");
+    expect(pushMigration).toContain("notifications_ticket_update_create");
   });
 });

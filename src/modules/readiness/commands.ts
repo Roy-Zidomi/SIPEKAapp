@@ -152,25 +152,20 @@ export async function createReadinessCheck(
        ${tx.json({ room_id: input.room_id, template_id: input.template_id, status, ticket_count: createdTickets.length })}, ${requestId})
   `;
 
-  if (status === "NOT_READY") {
-    const coordinators = await tx<Array<{ id: string }>>`
-      select user_row.id
-      from app.users user_row
-      join app.roles role on role.id = user_row.role_id
-      where role.code = 'COORDINATOR' and user_row.is_active
-    `;
-    for (const coordinator of coordinators) {
-      await createNotification(tx, {
-        recipientId: coordinator.id,
-        type: "READINESS_ALERT",
-        resourceType: "READINESS",
-        resourceId: check.id,
-        eventKey: `READINESS:NOT_READY:${check.id}`,
-        title: `Ruang ${template.room_name} belum siap`,
-        body: `${createdTickets.length} temuan kritis masuk antrean laporan fasilitas.`,
-        actionUrl: `/app/readiness/${input.room_id}`,
-      });
-    }
+  const coordinators = await tx<Array<{ id: string }>>`
+    select user_id as id from app.active_user_ids_for_role('COORDINATOR') where user_id <> ${actor.id}
+  `;
+  for (const coordinator of coordinators) {
+    await createNotification(tx, {
+      recipientId: coordinator.id,
+      type: "READINESS_ALERT",
+      resourceType: "READINESS",
+      resourceId: check.id,
+      eventKey: `READINESS:${status}:${check.id}`,
+      title: `Kesiapan ${template.room_name}: ${status.replaceAll("_", " ")}`,
+      body: status === "NOT_READY" ? `${createdTickets.length} temuan kritis masuk antrean laporan fasilitas.` : "Pemeriksaan kesiapan ruang telah diselesaikan.",
+      actionUrl: `/app/readiness/${input.room_id}`,
+    });
   }
 
   return { ...check, status, tickets: createdTickets };

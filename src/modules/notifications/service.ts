@@ -8,6 +8,7 @@ export type NotificationType =
   | "READINESS_ALERT"
   | "BOOKING_SUBMITTED"
   | "BOOKING_DECISION"
+  | "BOOKING_UPDATE"
   | "LOAN_SUBMITTED"
   | "LOAN_UPDATE";
 
@@ -39,4 +40,43 @@ export async function createNotification(tx: TransactionSql, input: Notification
     returning id
   `;
   return rows[0]?.id ?? null;
+}
+
+export async function notifyTicketStakeholders(
+  tx: TransactionSql,
+  input: {
+    actorId: string;
+    ticketId: string;
+    eventKey: string;
+    title: string;
+    body: string;
+    includeReporter?: boolean;
+    includeCoordinators?: boolean;
+    includeTechnician?: boolean;
+  },
+) {
+  const recipients = await tx<Array<{ user_id: string }>>`
+    select user_id
+    from app.ticket_notification_recipient_ids(
+      ${input.ticketId},
+      ${input.includeReporter ?? false},
+      ${input.includeCoordinators ?? false},
+      ${input.includeTechnician ?? false}
+    )
+    where user_id <> ${input.actorId}
+  `;
+  for (const recipient of recipients) {
+    await createNotification(tx, {
+      recipientId: recipient.user_id,
+      type: "TICKET_UPDATE",
+      resourceType: "TICKET",
+      resourceId: input.ticketId,
+      ticketId: input.ticketId,
+      eventKey: input.eventKey,
+      title: input.title,
+      body: input.body,
+      actionUrl: `/app/tickets/${input.ticketId}`,
+    });
+  }
+  return recipients.length;
 }

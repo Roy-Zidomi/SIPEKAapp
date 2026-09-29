@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { SignOut } from "@phosphor-icons/react";
 
+import { mutateApi } from "@/lib/http/client";
+
 function readCookie(name: string) {
   return document.cookie
     .split(";")
@@ -18,6 +20,18 @@ export function LogoutButton() {
 
   async function logout() {
     setPending(true);
+    if ("serviceWorker" in navigator) {
+      try {
+        const registration = await navigator.serviceWorker.getRegistration("/");
+        const subscription = await registration?.pushManager.getSubscription();
+        if (subscription) {
+          await mutateApi("/api/v1/push/subscriptions", { endpoint: subscription.endpoint }, "DELETE");
+          await subscription.unsubscribe();
+        }
+      } catch {
+        // Logout remains available if browser push cleanup is temporarily unavailable.
+      }
+    }
     const token = readCookie("fixflow_csrf");
     await fetch("/api/v1/auth/logout", {
       method: "POST",
