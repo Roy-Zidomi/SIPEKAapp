@@ -1,0 +1,24 @@
+import Link from "next/link";
+
+import { NewHelpdeskForm } from "@/components/helpdesk/new-helpdesk-form";
+import { requirePageActor } from "@/lib/auth/actor";
+import { withActorTransaction } from "@/lib/db/transaction";
+
+export default async function NewHelpdeskPage() {
+  const actor = await requirePageActor(["REPORTER"]);
+  const { categories, rooms } = await withActorTransaction(actor, async (tx) => ({
+    categories: await tx`
+      select category.id, category.name, category.requires_location, domain.name as domain_name
+      from app.ticket_categories category
+      join app.service_domains domain on domain.id = category.service_domain_id
+      where category.is_active and domain.is_active and domain.code <> 'FACILITY'
+      order by domain.name, category.name
+    `,
+    rooms: await tx`
+      select room.id, room.code, room.name, building.name as building_name
+      from app.rooms room join app.buildings building on building.id = room.building_id
+      where room.is_active and building.is_active order by building.name, room.name
+    `,
+  }));
+  return <div className="mx-auto max-w-3xl"><Link className="text-sm font-semibold text-[var(--accent-strong)]" href="/app/helpdesk">← Kembali ke helpdesk</Link><p className="eyebrow mt-6">Permintaan bantuan baru</p><h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">Apa yang menghambat pembelajaran?</h1><p className="mb-7 mt-3 leading-7 text-[var(--foreground-muted)]">Pilih layanan yang paling dekat dengan kendala. Jangan pernah mengirim kata sandi, kode OTP, atau data rahasia.</p><NewHelpdeskForm categories={categories as never} rooms={rooms as never} /></div>;
+}

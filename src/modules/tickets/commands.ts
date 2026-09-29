@@ -251,8 +251,15 @@ export async function triageTicket(
     `;
   } else {
     next = "TRIAGED";
+    const categories = await tx<Array<{ service_domain_id: string }>>`
+      select service_domain_id from app.ticket_categories
+      where id = ${input.category_id} and is_active
+      limit 1
+    `;
+    if (!categories[0]) throw new ApiError(422, "INVALID_TICKET_CATEGORY", "Kategori laporan tidak tersedia.");
     await tx`
-      update app.tickets set status = ${next}, category_id = ${input.category_id}, priority = ${input.priority},
+      update app.tickets set status = ${next}, category_id = ${input.category_id},
+        service_domain_id = ${categories[0].service_domain_id}, priority = ${input.priority},
         first_triaged_at = coalesce(first_triaged_at, clock_timestamp()), version = version + 1
       where id = ${ticketId}
     `;

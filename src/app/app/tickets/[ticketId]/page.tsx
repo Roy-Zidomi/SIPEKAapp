@@ -30,9 +30,10 @@ export default async function TicketDetailPage({ params, searchParams }: { param
   const activeAssignment = detail.assignments.find((item) => item.status === "ACTIVE");
   const pendingResolution = detail.resolutions.find((item) => item.status === "PENDING");
   const query = await searchParams;
+  const isFacility = ticket.service_domain_code === "FACILITY";
   return <div>
-    <Link className="text-sm font-semibold text-[var(--accent-strong)]" href="/app/tickets">← Kembali ke daftar</Link>
-    {query.created ? <p className="alert alert-info mt-5" role="status">Laporan berhasil dibuat dan masuk antrean.</p> : null}
+    <Link className="text-sm font-semibold text-[var(--accent-strong)]" href={isFacility ? "/app/tickets" : "/app/helpdesk"}>← Kembali ke daftar</Link>
+    {query.created ? <p className="alert alert-info mt-5" role="status">Permintaan berhasil dibuat dan masuk antrean.</p> : null}
     <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
       <div><p className="font-mono text-sm font-semibold text-[var(--accent-strong)]">{String(ticket.ticket_number)}</p><h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">{String(ticket.title)}</h1><p className="mt-2 text-sm text-[var(--foreground-muted)]">Dikirim {formatDate(ticket.submitted_at)}</p></div>
       <StatusBadge status={String(ticket.status)} />
@@ -45,7 +46,7 @@ export default async function TicketDetailPage({ params, searchParams }: { param
         {detail.resolutions.length ? <section className="panel p-5 sm:p-6"><h2 className="text-lg font-semibold">Hasil dan verifikasi</h2><ul className="mt-4 grid gap-4">{detail.resolutions.map((resolution) => <li className="rounded-[var(--radius-control)] border border-[var(--border)] p-4" key={String(resolution.id)}><div className="flex justify-between gap-3"><strong>{String(resolution.status)}</strong><span className="text-xs text-[var(--foreground-muted)]">{formatDate(resolution.recorded_at)}</span></div><p className="mt-3 text-sm"><strong>Tindakan:</strong> {String(resolution.action_summary)}</p><p className="mt-2 text-sm"><strong>Hasil uji:</strong> {String(resolution.test_result)}</p>{resolution.verification_notes ? <p className="mt-3 border-t border-[var(--border)] pt-3 text-sm"><strong>Verifikasi:</strong> {String(resolution.verification_notes)}</p> : null}</li>)}</ul></section> : null}
         <section className="panel p-5 sm:p-6"><h2 className="text-lg font-semibold">Percakapan</h2>{detail.comments.length ? <ul className="mt-4 grid gap-3">{detail.comments.map((comment) => <li className="rounded-[var(--radius-control)] bg-[var(--surface-muted)] p-4" key={String(comment.id)}><div className="flex justify-between gap-3 text-xs text-[var(--foreground-muted)]"><span>{String(comment.author_name ?? "Pengguna")}</span><span>{formatDate(comment.created_at)}</span></div><p className="mt-2 whitespace-pre-wrap text-sm leading-6">{String(comment.body)}</p>{comment.visibility === "INTERNAL" ? <span className="badge badge-warning mt-2">Internal</span> : null}</li>)}</ul> : <p className="mt-3 text-sm text-[var(--foreground-muted)]">Belum ada komentar.</p>}<CommentForm ticketId={ticketId} role={actor.role} /></section>
       </div>
-      <div className="lg:sticky lg:top-6"><TicketActions role={actor.role} ticketId={ticketId} status={String(ticket.status)} version={Number(ticket.version)} buildingId={String(ticket.building_id)} categoryId={ticket.category_id ? String(ticket.category_id) : undefined} pendingResolutionId={pendingResolution ? String(pendingResolution.id) : undefined} /></div>
+      <div className="lg:sticky lg:top-6"><TicketActions role={actor.role} ticketId={ticketId} status={String(ticket.status)} version={Number(ticket.version)} buildingId={ticket.building_id ? String(ticket.building_id) : undefined} categoryId={ticket.category_id ? String(ticket.category_id) : undefined} serviceDomainId={String(ticket.service_domain_id)} pendingResolutionId={pendingResolution ? String(pendingResolution.id) : undefined} /></div>
     </div>
   </div>;
 }

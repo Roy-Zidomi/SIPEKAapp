@@ -47,7 +47,9 @@ export async function GET(request: Request) {
         select t.id, t.ticket_number, t.title, t.status, t.priority, t.urgent_flag,
           t.submitted_at, t.version, t.location_snapshot, count(*) over()::int as total_count
         from app.tickets t
-        where (${status}::text is null or t.status = ${status})
+        join app.service_domains domain on domain.id = t.service_domain_id
+        where domain.code = 'FACILITY'
+          and (${status}::text is null or t.status = ${status})
           and (${q} = '' or t.ticket_number ilike ${`%${q}%`} or t.title ilike ${`%${q}%`})
         order by t.submitted_at desc, t.id desc
         limit ${pagination.page_size} offset ${pagination.offset}

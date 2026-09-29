@@ -38,6 +38,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     { href: "/app", label: "Ringkasan" },
     ...(actor.role !== "ADMIN" ? [{ href: "/app/tickets", label: "Laporan" }] : []),
     ...(actor.role === "REPORTER" ? [{ href: "/app/tickets/new", label: "Buat laporan" }] : []),
+    ...(actor.role !== "ADMIN" ? [{ href: "/app/helpdesk", label: "Helpdesk" }] : []),
     { href: "/app/readiness", label: "Kesiapan ruang" },
     ...(actor.role === "REPORTER" || actor.role === "ADMIN" ? [{ href: "/app/bookings", label: "Booking" }] : []),
     ...(actor.role === "REPORTER" || actor.role === "ADMIN" ? [{ href: "/app/loans", label: "Peminjaman" }] : []),

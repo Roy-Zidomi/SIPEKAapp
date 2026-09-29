@@ -10,11 +10,14 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
   const q = (query.q ?? "").trim().slice(0, 100);
   const status = (query.status ?? "").trim().slice(0, 24);
   const tickets = await withActorTransaction(actor, (tx) => tx`
-    select id, ticket_number, title, status, priority, urgent_flag, submitted_at, version, location_snapshot
-    from app.tickets
-    where (${status} = '' or status = ${status})
-      and (${q} = '' or ticket_number ilike ${`%${q}%`} or title ilike ${`%${q}%`})
-    order by submitted_at desc limit 50
+    select ticket.id, ticket.ticket_number, ticket.title, ticket.status, ticket.priority,
+      ticket.urgent_flag, ticket.submitted_at, ticket.version, ticket.location_snapshot
+    from app.tickets ticket
+    join app.service_domains domain on domain.id = ticket.service_domain_id
+    where domain.code = 'FACILITY'
+      and (${status} = '' or ticket.status = ${status})
+      and (${q} = '' or ticket.ticket_number ilike ${`%${q}%`} or ticket.title ilike ${`%${q}%`})
+    order by ticket.submitted_at desc limit 50
   `);
   return (
     <div>

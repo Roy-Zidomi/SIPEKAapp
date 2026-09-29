@@ -18,8 +18,8 @@ function ActionForm({ title, children, onSubmit, pending }: {
 }
 
 export function TicketActions({
-  role, ticketId, status, version, buildingId, categoryId, pendingResolutionId,
-}: { role: Role; ticketId: string; status: string; version: number; buildingId: string; categoryId?: string; pendingResolutionId?: string }) {
+  role, ticketId, status, version, buildingId, categoryId, serviceDomainId, pendingResolutionId,
+}: { role: Role; ticketId: string; status: string; version: number; buildingId?: string; categoryId?: string; serviceDomainId?: string; pendingResolutionId?: string }) {
   const router = useRouter();
   const [categories, setCategories] = useState<Option[]>([]);
   const [technicians, setTechnicians] = useState<Option[]>([]);
@@ -31,17 +31,22 @@ export function TicketActions({
 
   useEffect(() => {
     if (role !== "COORDINATOR") return;
-    const technicianRequest = buildingId && categoryId
-      ? getApi<{ items: Option[] }>(`/api/v1/reference-data?entity=technicians&building_id=${encodeURIComponent(buildingId)}&ticket_category_id=${encodeURIComponent(categoryId)}`)
+    const technicianParams = new URLSearchParams({ entity: "technicians" });
+    if (buildingId) technicianParams.set("building_id", buildingId);
+    if (categoryId) technicianParams.set("ticket_category_id", categoryId);
+    const technicianRequest = categoryId
+      ? getApi<{ items: Option[] }>(`/api/v1/reference-data?${technicianParams}`)
       : Promise.resolve({ items: [] as Option[] });
+    const categoryParams = new URLSearchParams({ entity: "ticket-categories" });
+    if (serviceDomainId) categoryParams.set("service_domain_id", serviceDomainId);
     Promise.all([
-      getApi<{ items: Option[] }>("/api/v1/reference-data?entity=ticket-categories"),
+      getApi<{ items: Option[] }>(`/api/v1/reference-data?${categoryParams}`),
       technicianRequest,
       getApi<{ items: Option[] }>("/api/v1/reference-data?entity=vendors"),
     ]).then(([categoryData, technicianData, vendorData]) => {
       setCategories(categoryData.items); setTechnicians(technicianData.items); setVendors(vendorData.items);
     }).catch((caught) => setError(caught instanceof Error ? caught.message : "Data referensi gagal dimuat."));
-  }, [role, buildingId, categoryId]);
+  }, [role, buildingId, categoryId, serviceDomainId]);
 
   async function run(action: () => Promise<unknown>, success: string) {
     setPending(true); setError(undefined); setMessage(undefined);
