@@ -8,7 +8,7 @@ import { apiSuccess } from "@/lib/http/response";
 
 export async function POST(request: Request, context: { params: Promise<{ notificationId: string }> }) {
   return handleApi(request, async (requestId) => {
-    const actor = await requireActor(["TECHNICIAN"]);
+    const actor = await requireActor();
     const { notificationId: rawId } = await context.params;
     const notificationId = z.uuid().parse(rawId);
     const rows = await withActorTransaction(actor, (tx) => tx<Array<{ id: string; is_read: boolean; read_at: Date }>>`

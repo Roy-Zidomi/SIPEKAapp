@@ -7,10 +7,10 @@ import { mutateApi } from "@/lib/http/client";
 
 type NotificationItem = {
   id: string;
-  ticket_id: string;
-  ticket_number: string;
   title: string;
   body: string;
+  action_url: string;
+  resource_type: string;
   is_read: boolean;
   created_at: string;
 };
@@ -42,7 +42,7 @@ export function NotificationList({ initialItems }: { initialItems: NotificationI
   }
 
   if (!items.length) {
-    return <div className="panel p-8 text-center"><h2 className="text-lg font-semibold">Belum ada notifikasi</h2><p className="mt-2 text-sm text-[var(--foreground-muted)]">Penugasan baru yang ditujukan kepada Anda akan tampil di sini.</p></div>;
+    return <div className="panel p-8 text-center"><h2 className="text-lg font-semibold">Belum ada notifikasi</h2><p className="mt-2 text-sm text-[var(--foreground-muted)]">Pembaruan layanan yang ditujukan kepada Anda akan tampil di sini.</p></div>;
   }
 
   return <div className="grid gap-4">
@@ -56,7 +56,7 @@ export function NotificationList({ initialItems }: { initialItems: NotificationI
         </div>
         <div className="flex flex-wrap gap-2">
           {!item.is_read ? <button className="button button-secondary" disabled={pendingId === item.id} type="button" onClick={() => markRead(item.id)}>{pendingId === item.id ? "Memproses…" : "Tandai dibaca"}</button> : null}
-          <Link className="button button-primary" href={`/app/tickets/${item.ticket_id}`}>Buka {item.ticket_number}</Link>
+          <Link className="button button-primary" href={item.action_url}>Buka detail</Link>
         </div>
       </div>
     </article>)}

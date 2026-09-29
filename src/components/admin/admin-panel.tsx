@@ -20,7 +20,7 @@ type MasterRow = {
 
 const masterEntities = [
   ["buildings", "Gedung"], ["rooms", "Ruangan"], ["facility-categories", "Kategori fasilitas"],
-  ["facilities", "Fasilitas"], ["ticket-categories", "Kategori ticket"], ["vendors", "Vendor"], ["technicians", "Teknisi"],
+  ["facilities", "Fasilitas"], ["service-domains", "Domain layanan"], ["ticket-categories", "Kategori ticket"], ["vendors", "Vendor"], ["technicians", "Teknisi"],
 ] as const;
 
 function CheckboxGroup({ legend, name, options, defaults }: {

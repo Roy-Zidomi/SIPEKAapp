@@ -7,7 +7,7 @@ import type { TransactionSql } from "@/lib/db/transaction";
 import { ApiError } from "@/lib/http/api-error";
 
 export const masterEntitySchema = z.enum([
-  "buildings", "rooms", "facility-categories", "facilities", "ticket-categories", "vendors", "technicians",
+  "buildings", "rooms", "facility-categories", "facilities", "service-domains", "ticket-categories", "vendors", "technicians",
 ]);
 export type MasterEntity = z.infer<typeof masterEntitySchema>;
 
@@ -19,8 +19,13 @@ const createSchemas = {
   buildings: codeName,
   rooms: codeName.extend({ building_id: z.uuid() }),
   "facility-categories": codeName,
+  "service-domains": codeName.extend({ description: z.string().trim().max(3000).nullable().optional() }),
   facilities: codeName.omit({ code: true }).extend({ asset_code: z.string().trim().min(1).max(80), room_id: z.uuid(), facility_category_id: z.uuid() }),
-  "ticket-categories": codeName,
+  "ticket-categories": codeName.extend({
+    service_domain_id: z.uuid(),
+    requires_location: z.boolean().default(true),
+    requires_building_scope: z.boolean().default(true),
+  }),
   vendors: codeName.extend({ service_description: z.string().trim().max(3000).nullable().optional(), contact_name: z.string().trim().max(120).nullable().optional(), phone: z.string().trim().max(40).nullable().optional(), email: z.email().max(254).nullable().optional() }),
   technicians: z.discriminatedUnion("type", [
     z.object({ type: z.literal("INTERNAL"), name: z.string().trim().min(2).max(120), user_id: z.uuid(), specialty: z.string().trim().max(160).nullable().optional(), building_ids: scopeIds, ticket_category_ids: scopeIds }),
@@ -32,8 +37,16 @@ const updateSchemas = {
   buildings: z.object({ name: z.string().trim().min(2).max(160).optional(), is_active: z.boolean().optional(), reason: z.string().trim().min(3).max(1000) }),
   rooms: z.object({ name: z.string().trim().min(2).max(160).optional(), is_active: z.boolean().optional(), reason: z.string().trim().min(3).max(1000) }),
   "facility-categories": z.object({ name: z.string().trim().min(2).max(160).optional(), is_active: z.boolean().optional(), reason: z.string().trim().min(3).max(1000) }),
+  "service-domains": z.object({ name: z.string().trim().min(2).max(120).optional(), description: z.string().trim().max(3000).nullable().optional(), is_active: z.boolean().optional(), reason: z.string().trim().min(3).max(1000) }),
   facilities: z.object({ name: z.string().trim().min(2).max(160).optional(), is_active: z.boolean().optional(), reason: z.string().trim().min(3).max(1000) }),
-  "ticket-categories": z.object({ name: z.string().trim().min(2).max(160).optional(), is_active: z.boolean().optional(), reason: z.string().trim().min(3).max(1000) }),
+  "ticket-categories": z.object({
+    name: z.string().trim().min(2).max(160).optional(),
+    service_domain_id: z.uuid().optional(),
+    requires_location: z.boolean().optional(),
+    requires_building_scope: z.boolean().optional(),
+    is_active: z.boolean().optional(),
+    reason: z.string().trim().min(3).max(1000),
+  }),
   vendors: z.object({ name: z.string().trim().min(2).max(160).optional(), service_description: z.string().trim().max(3000).nullable().optional(), contact_name: z.string().trim().max(120).nullable().optional(), phone: z.string().trim().max(40).nullable().optional(), email: z.email().max(254).nullable().optional(), is_active: z.boolean().optional(), reason: z.string().trim().min(3).max(1000) }),
   technicians: z.object({ name: z.string().trim().min(2).max(120).optional(), specialty: z.string().trim().max(160).nullable().optional(), is_active: z.boolean().optional(), building_ids: scopeIds.optional(), ticket_category_ids: scopeIds.optional(), reason: z.string().trim().min(3).max(1000) }),
 } as const;
@@ -46,8 +59,16 @@ export async function listMaster(tx: TransactionSql, entity: MasterEntity) {
     case "buildings": return tx`select id, code, name, is_active, created_at, updated_at from app.buildings order by name`;
     case "rooms": return tx`select room.id, room.code, room.name, room.building_id, building.name as building_name, room.is_active, room.created_at, room.updated_at from app.rooms room join app.buildings building on building.id = room.building_id order by building.name, room.name`;
     case "facility-categories": return tx`select id, code, name, is_active, created_at, updated_at from app.facility_categories order by name`;
+    case "service-domains": return tx`select id, code, name, description, is_active, created_at, updated_at from app.service_domains order by name`;
     case "facilities": return tx`select facility.id, facility.asset_code, facility.name, facility.room_id, room.name as room_name, facility.facility_category_id, category.name as category_name, facility.is_active, facility.created_at, facility.updated_at from app.facilities facility join app.rooms room on room.id = facility.room_id join app.facility_categories category on category.id = facility.facility_category_id order by facility.name`;
-    case "ticket-categories": return tx`select id, code, name, is_active, created_at, updated_at from app.ticket_categories order by name`;
+    case "ticket-categories": return tx`
+      select category.id, category.code, category.name, category.service_domain_id,
+        domain.name as service_domain_name, category.requires_location,
+        category.requires_building_scope, category.is_active, category.created_at, category.updated_at
+      from app.ticket_categories category
+      join app.service_domains domain on domain.id = category.service_domain_id
+      order by domain.name, category.name
+    `;
     case "vendors": return tx`select id, code, name, service_description, contact_name, phone, email, is_active, created_at, updated_at from app.vendors order by name`;
     case "technicians": return tx`
       select technician.id, technician.name, technician.type, technician.user_id, technician.vendor_id,
@@ -83,8 +104,16 @@ export async function createMaster(tx: TransactionSql, actor: Actor, entity: Mas
     case "buildings": rows = await tx`insert into app.buildings (code, name) values (${data.code as string}, ${data.name as string}) returning *`; break;
     case "rooms": rows = await tx`insert into app.rooms (building_id, code, name) values (${data.building_id as string}, ${data.code as string}, ${data.name as string}) returning *`; break;
     case "facility-categories": rows = await tx`insert into app.facility_categories (code, name) values (${data.code as string}, ${data.name as string}) returning *`; break;
+    case "service-domains": rows = await tx`insert into app.service_domains (code, name, description) values (${data.code as string}, ${data.name as string}, ${data.description as string ?? null}) returning *`; break;
     case "facilities": rows = await tx`insert into app.facilities (room_id, facility_category_id, asset_code, name) values (${data.room_id as string}, ${data.facility_category_id as string}, ${data.asset_code as string}, ${data.name as string}) returning *`; break;
-    case "ticket-categories": rows = await tx`insert into app.ticket_categories (code, name) values (${data.code as string}, ${data.name as string}) returning *`; break;
+    case "ticket-categories": rows = await tx`
+      insert into app.ticket_categories
+        (code, name, service_domain_id, requires_location, requires_building_scope)
+      values
+        (${data.code as string}, ${data.name as string}, ${data.service_domain_id as string},
+         ${data.requires_location as boolean}, ${data.requires_building_scope as boolean})
+      returning *
+    `; break;
     case "vendors": rows = await tx`insert into app.vendors (code, name, service_description, contact_name, phone, email) values (${data.code as string}, ${data.name as string}, ${data.service_description as string ?? null}, ${data.contact_name as string ?? null}, ${data.phone as string ?? null}, ${data.email as string ?? null}) returning *`; break;
     case "technicians": rows = await tx`insert into app.technicians (name, type, user_id, vendor_id, specialty) values (${data.name as string}, ${data.type as string}, ${data.type === "INTERNAL" ? data.user_id as string : null}, ${data.type === "EXTERNAL" ? data.vendor_id as string : null}, ${data.specialty as string ?? null}) returning *`; break;
   }
@@ -119,8 +148,18 @@ export async function updateMaster(tx: TransactionSql, actor: Actor, entity: Mas
     case "buildings": rows = await tx`update app.buildings set name = coalesce(${data.name as string ?? null}, name), is_active = coalesce(${data.is_active as boolean ?? null}, is_active) where id = ${id} returning *`; break;
     case "rooms": rows = await tx`update app.rooms set name = coalesce(${data.name as string ?? null}, name), is_active = coalesce(${data.is_active as boolean ?? null}, is_active) where id = ${id} returning *`; break;
     case "facility-categories": rows = await tx`update app.facility_categories set name = coalesce(${data.name as string ?? null}, name), is_active = coalesce(${data.is_active as boolean ?? null}, is_active) where id = ${id} returning *`; break;
+    case "service-domains": rows = await tx`update app.service_domains set name = coalesce(${data.name as string ?? null}, name), description = coalesce(${data.description as string ?? null}, description), is_active = coalesce(${data.is_active as boolean ?? null}, is_active) where id = ${id} returning *`; break;
     case "facilities": rows = await tx`update app.facilities set name = coalesce(${data.name as string ?? null}, name), is_active = coalesce(${data.is_active as boolean ?? null}, is_active) where id = ${id} returning *`; break;
-    case "ticket-categories": rows = await tx`update app.ticket_categories set name = coalesce(${data.name as string ?? null}, name), is_active = coalesce(${data.is_active as boolean ?? null}, is_active) where id = ${id} returning *`; break;
+    case "ticket-categories": rows = await tx`
+      update app.ticket_categories
+      set name = coalesce(${data.name as string ?? null}, name),
+        service_domain_id = coalesce(${data.service_domain_id as string ?? null}, service_domain_id),
+        requires_location = coalesce(${data.requires_location as boolean ?? null}, requires_location),
+        requires_building_scope = coalesce(${data.requires_building_scope as boolean ?? null}, requires_building_scope),
+        is_active = coalesce(${data.is_active as boolean ?? null}, is_active)
+      where id = ${id}
+      returning *
+    `; break;
     case "vendors": rows = await tx`update app.vendors set name = coalesce(${data.name as string ?? null}, name), service_description = coalesce(${data.service_description as string ?? null}, service_description), contact_name = coalesce(${data.contact_name as string ?? null}, contact_name), phone = coalesce(${data.phone as string ?? null}, phone), email = coalesce(${data.email as string ?? null}, email), is_active = coalesce(${data.is_active as boolean ?? null}, is_active) where id = ${id} returning *`; break;
     case "technicians": rows = await tx`update app.technicians set name = coalesce(${data.name as string ?? null}, name), specialty = coalesce(${data.specialty as string ?? null}, specialty), is_active = coalesce(${data.is_active as boolean ?? null}, is_active) where id = ${id} returning *`; break;
   }

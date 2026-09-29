@@ -29,18 +29,16 @@ export default async function AppLayout({ children }: Readonly<{ children: React
   const actor = await requirePageActor();
   const [avatarUrl, unreadNotificationCount] = await Promise.all([
     getActorAvatarUrl(actor.id),
-    actor.role === "TECHNICIAN"
-      ? withActorTransaction(actor, async (tx) => {
-        const rows = await tx<Array<{ count: number }>>`select count(*)::int as count from app.notifications where not is_read`;
-        return Number(rows[0]?.count ?? 0);
-      })
-      : Promise.resolve(0),
+    withActorTransaction(actor, async (tx) => {
+      const rows = await tx<Array<{ count: number }>>`select count(*)::int as count from app.notifications where not is_read`;
+      return Number(rows[0]?.count ?? 0);
+    }),
   ]);
   const navigation = [
     { href: "/app", label: "Ringkasan" },
     ...(actor.role !== "ADMIN" ? [{ href: "/app/tickets", label: "Laporan" }] : []),
     ...(actor.role === "REPORTER" ? [{ href: "/app/tickets/new", label: "Buat laporan" }] : []),
-    ...(actor.role === "TECHNICIAN" ? [{ href: "/app/notifications", label: unreadNotificationCount ? `Notifikasi (${unreadNotificationCount})` : "Notifikasi" }] : []),
+    { href: "/app/notifications", label: unreadNotificationCount ? `Notifikasi (${unreadNotificationCount})` : "Notifikasi" },
     ...(actor.role === "ADMIN" ? [{ href: "/app/admin", label: "Administrasi" }] : []),
   ];
 

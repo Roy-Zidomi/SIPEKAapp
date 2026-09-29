@@ -1,10 +1,10 @@
 # Implementation Plan — SIPEKA Campus Learning Services
 
-Versi 0.1 (Draft untuk Review) | 29 September 2026
+Versi 1.0 (Baseline Implementasi) | 29 September 2026
 
 **PRD acuan:** [PRD Campus Learning Services](./PRD_CAMPUS_LEARNING_SERVICES.md)  
 **Baseline teknis:** [Implementation Plan FixFlow Campus](./IMPLEMENTATION_PLAN.md)  
-**Status:** rencana saja; belum mengotorisasi perubahan schema atau implementasi fitur.
+**Status:** disetujui untuk implementasi MVP pada 29 September 2026.
 
 ## A. Objective and Delivery Principle
 
@@ -64,13 +64,13 @@ Prinsip utama:
 
 | ID | Decision | Alasan | Status |
 | --- | --- | --- | --- |
-| DEC-CLS01 | Gunakan role existing pada MVP; `TECHNICIAN` diperlakukan sebagai service agent secara konseptual. | Menghindari migrasi authorization besar sebelum kebutuhan persona resmi tersedia. | Proposed |
-| DEC-CLS02 | Perluas mesin `tickets` untuk helpdesk melalui service domain dan location policy, bukan membuat workflow kasus kedua. | Menghindari duplikasi assignment, history, attachment, notification, dan resolution. | Proposed |
-| DEC-CLS03 | Readiness dan booking/loan tetap menjadi bounded context dengan tabel sendiri. | Status dan invariant-nya berbeda dari ticket. | Proposed |
-| DEC-CLS04 | Booking selalu manual approval pada release pertama. | Auto-approval memerlukan policy organisasi yang belum disetujui. | Proposed |
-| DEC-CLS05 | Asset loan dilacak per unit/serial asset, bukan hanya quantity pool. | Memastikan accountability checkout/return dan condition history. | Proposed |
-| DEC-CLS06 | Jadwal kuliah, SIAKAD, LMS, SSO, kalender eksternal, dan recurring booking ditunda. | API/data owner belum diketahui; core tetap dapat diuji tanpa dependensi itu. | Proposed |
-| DEC-CLS07 | Requester tidak melihat identitas booking pengguna lain; availability hanya busy/free. | Data minimization. | Proposed |
+| DEC-CLS01 | Gunakan role existing pada MVP; `TECHNICIAN` diperlakukan sebagai service agent secara konseptual. | Menghindari migrasi authorization besar sebelum kebutuhan persona resmi tersedia. | Accepted 2026-09-29 |
+| DEC-CLS02 | Perluas mesin `tickets` untuk helpdesk melalui service domain dan location policy, bukan membuat workflow kasus kedua. | Menghindari duplikasi assignment, history, attachment, notification, dan resolution. | Accepted 2026-09-29 |
+| DEC-CLS03 | Readiness dan booking/loan tetap menjadi bounded context dengan tabel sendiri. | Status dan invariant-nya berbeda dari ticket. | Accepted 2026-09-29 |
+| DEC-CLS04 | Booking selalu manual approval pada release pertama. | Auto-approval memerlukan policy organisasi yang belum disetujui. | Accepted 2026-09-29 |
+| DEC-CLS05 | Asset loan dilacak per unit/serial asset, bukan hanya quantity pool. | Memastikan accountability checkout/return dan condition history. | Accepted 2026-09-29 |
+| DEC-CLS06 | Jadwal kuliah, SIAKAD, LMS, SSO, kalender eksternal, dan recurring booking ditunda. | API/data owner belum diketahui; core tetap dapat diuji tanpa dependensi itu. | Accepted 2026-09-29 |
+| DEC-CLS07 | Requester tidak melihat identitas booking pengguna lain; availability hanya busy/free. | Data minimization. | Accepted 2026-09-29 |
 | DEC-CLS08 | Admin menjadi pengelola operasional booking/loan; Coordinator tetap dispatcher laporan/readiness/helpdesk. | Mempertahankan empat role sesuai keputusan pengguna dengan batas akses per domain. | Accepted 2026-09-29 |
 
 Keputusan berstatus Accepted telah dicatat pada `docs/decisions.md`. Keputusan Proposed baru dicatat sebagai accepted setelah pengguna menyetujuinya.

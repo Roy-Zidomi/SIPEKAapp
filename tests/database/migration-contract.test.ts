@@ -8,6 +8,7 @@ const registrationMigration = readFileSync(resolve("supabase/migrations/20260922
 const profileMigration = readFileSync(resolve("supabase/migrations/202609230003_user_profiles.sql"), "utf8");
 const technicianAccountMigration = readFileSync(resolve("supabase/migrations/202609260004_internal_technician_accounts.sql"), "utf8");
 const technicianScopeMigration = readFileSync(resolve("supabase/migrations/202609280005_technician_scopes_notifications.sql"), "utf8");
+const serviceDomainMigration = readFileSync(resolve("supabase/migrations/202609290006_service_domains_notifications.sql"), "utf8");
 
 describe("database migration contract", () => {
   it("menyimpan domain pada schema privat dan menutup akses browser langsung", () => {
@@ -59,6 +60,18 @@ describe("database migration contract", () => {
     expect(technicianScopeMigration).toContain("recipient_id = app.current_actor_id()");
     for (const code of ["'TULT'", "'GKU'", "'A'", "'B'", "'C'", "'D'", "'E'"]) {
       expect(technicianScopeMigration).toContain(code);
+    }
+  });
+
+  it("menambahkan domain layanan, lokasi bersyarat, dan notifikasi lintas modul", () => {
+    expect(serviceDomainMigration).toContain("create table app.service_domains");
+    expect(serviceDomainMigration).toContain("alter column room_id drop not null");
+    expect(serviceDomainMigration).toContain("Ticket category requires a room");
+    expect(serviceDomainMigration).toContain("not category.requires_building_scope");
+    expect(serviceDomainMigration).toContain("notifications_event_key_key unique (recipient_id, event_key)");
+    expect(serviceDomainMigration).toContain("new.assignment_id is distinct from old.assignment_id");
+    for (const code of ["'FACILITY'", "'IT_SUPPORT'", "'LEARNING_SUPPORT'"]) {
+      expect(serviceDomainMigration).toContain(code);
     }
   });
 });

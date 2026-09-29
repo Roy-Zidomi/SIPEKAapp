@@ -1,6 +1,7 @@
 import type { Actor } from "@/lib/auth/actor";
 import type { TransactionSql } from "@/lib/db/transaction";
 import { ApiError } from "@/lib/http/api-error";
+import { createNotification } from "@/modules/notifications/service";
 import type {
   assignmentSchema,
   commentSchema,
@@ -308,19 +309,27 @@ export async function assignTicket(
     const person = await tx<Array<{ id: string; name: string; user_id: string }>>`
       select technician.id, technician.name, technician.user_id
       from app.technicians technician
-      join app.technician_buildings technician_building
-        on technician_building.technician_id = technician.id
       join app.technician_ticket_categories technician_category
         on technician_category.technician_id = technician.id
       join app.tickets target on target.id = ${ticketId}
-      join app.rooms room on room.id = target.room_id
+      join app.ticket_categories category on category.id = target.category_id
       where technician.id = ${input.internal_technician_id}
         and technician.type = 'INTERNAL'
         and technician.is_active
-        and technician_building.building_id = room.building_id
         and technician_category.ticket_category_id = target.category_id
+        and (
+          not category.requires_building_scope
+          or exists (
+            select 1
+            from app.rooms room
+            join app.technician_buildings technician_building
+              on technician_building.building_id = room.building_id
+            where room.id = target.room_id
+              and technician_building.technician_id = technician.id
+          )
+        )
     `;
-    if (!person[0]) throw new ApiError(422, "INVALID_TECHNICIAN_SCOPE", "Teknisi tidak aktif atau tidak sesuai dengan gedung dan kategori laporan.");
+    if (!person[0]) throw new ApiError(422, "INVALID_TECHNICIAN_SCOPE", "Petugas tidak aktif atau tidak sesuai dengan kategori dan cakupan lokasi.");
     internalId = person[0].id;
     internalUserId = person[0].user_id;
     snapshot = { type: "INTERNAL", technician_name: person[0].name };
@@ -350,14 +359,18 @@ export async function assignTicket(
     returning id
   `;
   if (internalUserId) {
-    await tx`
-      insert into app.notifications (recipient_id, ticket_id, assignment_id, title, body)
-      values (
-        ${internalUserId}, ${ticketId}, ${assignments[0].id},
-        ${`Penugasan baru ${ticket.ticket_number}`},
-        ${`Anda ditugaskan menangani: ${ticket.title}`}
-      )
-    `;
+    await createNotification(tx, {
+      recipientId: internalUserId,
+      type: "ASSIGNMENT",
+      resourceType: "TICKET",
+      resourceId: ticketId,
+      ticketId,
+      assignmentId: assignments[0].id,
+      eventKey: `ASSIGNMENT:${assignments[0].id}`,
+      title: `Penugasan baru ${ticket.ticket_number}`,
+      body: `Anda ditugaskan menangani: ${ticket.title}`,
+      actionUrl: `/app/tickets/${ticketId}`,
+    });
   }
   await tx`update app.tickets set status = 'ASSIGNED', version = version + 1 where id = ${ticketId}`;
   await history(tx, actor, ticketId, ticket.status, "ASSIGNED", requestId, input.reason);

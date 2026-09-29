@@ -5,13 +5,15 @@ export async function ticketDetail(tx: TransactionSql, ticketId: string) {
   const tickets = await tx`
     select t.id, t.ticket_number, t.reporter_id, t.title, t.description, t.urgent_flag,
       t.priority, t.status, t.location_snapshot, t.submitted_at, t.first_triaged_at,
-      t.first_started_at, t.closed_at, t.terminated_at, t.terminal_reason, t.version,
+      t.first_started_at, t.closed_at, t.terminated_at, t.terminal_reason, t.version, t.origin_type,
       room.id as room_id, room.name as room_name, building.id as building_id,
       building.name as building_name, facility.name as facility_name,
-      category.id as category_id, category.name as category_name
+      category.id as category_id, category.name as category_name,
+      domain.id as service_domain_id, domain.code as service_domain_code, domain.name as service_domain_name
     from app.tickets t
-    join app.rooms room on room.id = t.room_id
-    join app.buildings building on building.id = room.building_id
+    join app.service_domains domain on domain.id = t.service_domain_id
+    left join app.rooms room on room.id = t.room_id
+    left join app.buildings building on building.id = room.building_id
     left join app.facilities facility on facility.id = t.facility_id
     left join app.ticket_categories category on category.id = t.category_id
     where t.id = ${ticketId}

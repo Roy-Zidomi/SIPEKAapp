@@ -2,9 +2,9 @@
 ## SIPEKA Campus Learning Services
 **Ekspansi layanan kesiapan ruang, booking/peminjaman, dan helpdesk pembelajaran**
 
-Versi 0.1 (Draft untuk Review) | 29 September 2026
+Versi 1.0 (Baseline Implementasi) | 29 September 2026
 
-**Status:** belum mengotorisasi implementasi.  
+**Status:** disetujui untuk implementasi MVP pada 29 September 2026.
 **Dokumen induk:** [PRD FixFlow Campus](./PRD_FixFlow_Campus.md).  
 **Tujuan dokumen:** menetapkan perilaku produk untuk tiga modul lanjutan tanpa mengubah integritas sistem pelaporan yang sudah berjalan.
 
@@ -530,6 +530,19 @@ Pertanyaan berikut tidak menghalangi penyusunan teknis, tetapi harus diputuskan 
 12. Berapa retensi booking, loan, helpdesk, attachment, dan audit?
 13. Apakah institusi mempunyai SSO dan identifier pengguna yang stabil?
 14. Apakah data penggunaan boleh dipakai untuk analitik, dan siapa yang berhak melihatnya?
+
+### 20.1 Default MVP yang disetujui untuk implementasi
+
+- Semua akun `REPORTER` aktif dapat mengajukan booking, pinjaman, dan helpdesk.
+- Semua Admin aktif menjadi antrean approver booking/pinjaman; event audit menyimpan Admin yang mengambil keputusan.
+- Kebijakan awal booking: durasi 30-240 menit, lead time 60 menit, pembatalan mandiri sampai 120 menit sebelum mulai, dan check-in 30 menit sebelum sampai 15 menit sesudah mulai.
+- Coordinator dan Technician dengan scope gedung sesuai dapat melakukan readiness check resmi; hasil berlaku 8 jam.
+- Temuan readiness kritis selalu membuat ticket fasilitas secara atomik saat finalisasi.
+- Recurring booking, dokumen pendukung, pembayaran/denda, dan integrasi institusi tetap ditunda.
+- Admin melakukan checkout/return fisik; bila pilot membutuhkan laboran, capability model dibuat pada perubahan terpisah.
+- UI menggunakan istilah “Petugas” untuk helpdesk dan “Teknisi” untuk laporan fasilitas.
+- Hasil helpdesk diverifikasi Coordinator sebelum ditutup; rating requester ditunda.
+- Retensi dan akses analitik institusional belum diaktifkan pada demo dan tetap memerlukan keputusan pilot.
 
 ## 21. Definition of Done
 
