@@ -66,10 +66,13 @@ npm run bootstrap:admin
 | `IDEMPOTENCY_HASH_SECRET` | Server only | Acak dan berbeda dari secret lain. |
 | `RATE_LIMIT_HASH_SECRET` | Server only | Acak dan berbeda dari secret lain. |
 | `DB_POOL_MAX` | Server only | `3` untuk awal free tier. |
+| `VAPID_PUBLIC_KEY` | Server only | Public key Web Push; buat dengan `npm run push:keys`. |
+| `VAPID_PRIVATE_KEY` | Server only | Private key Web Push; jangan pernah diekspos ke browser/repository. |
+| `VAPID_SUBJECT` | Server only | Kontak pengelola, misalnya `mailto:admin@example.org`. |
 
 `DATABASE_MIGRATION_URL`, bootstrap credentials, dan migration secret tidak perlu disimpan di Vercel runtime.
 
-5. Deploy. Setelah berhasil, periksa `/api/v1/health`, login, satu alur laporan penuh, akses role yang dilarang, dan signed URL lampiran.
+5. Deploy. Setelah berhasil, periksa `/api/v1/health`, login, satu alur laporan penuh, akses role yang dilarang, signed URL lampiran, aktivasi push pada HTTPS, dan satu pengiriman push end-to-end.
 
 ## 5. Preflight sebelum membagikan URL
 

@@ -4,7 +4,7 @@ Versi 1.0 (Baseline Implementasi) | 29 September 2026
 
 **PRD acuan:** [PRD Campus Learning Services](./PRD_CAMPUS_LEARNING_SERVICES.md)  
 **Baseline teknis:** [Implementation Plan FixFlow Campus](./IMPLEMENTATION_PLAN.md)  
-**Status:** disetujui untuk implementasi MVP pada 29 September 2026.
+**Status:** MVP diimplementasikan pada 30 September 2026. Forward migration, DB lint, integration test, unit/contract test, build, dan public responsive E2E lulus; clean reset serta authenticated E2E khusus fitur ekspansi belum dijalankan.
 
 ## A. Objective and Delivery Principle
 

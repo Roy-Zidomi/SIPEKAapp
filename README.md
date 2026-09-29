@@ -1,6 +1,6 @@
-# FixFlow Campus
+# SIPEKA Campus
 
-MVP sistem pemeliharaan fasilitas kampus: pelapor membuat laporan, koordinator melakukan triage dan penugasan, teknisi mencatat pekerjaan, lalu koordinator memverifikasi hasil sebelum ticket ditutup.
+Pusat layanan operasional pembelajaran kampus: pelaporan fasilitas, kesiapan ruang, booking ruang/laboratorium, peminjaman alat, dan helpdesk pembelajaran/teknologi.
 
 ## Yang sudah tersedia
 
@@ -11,14 +11,18 @@ MVP sistem pemeliharaan fasilitas kampus: pelapor membuat laporan, koordinator m
 - PostgreSQL private schema, least-privilege runtime role, RLS berbasis actor context, dan constraint untuk satu assignment aktif/satu resolusi pending.
 - UI responsif untuk pelapor, koordinator, teknisi, dan admin.
 - Teknisi internal memiliki cakupan gedung dan bidang; pilihan Koordinator otomatis difilter dan divalidasi ulang oleh database.
-- Notifikasi penugasan in-app bersifat privat dan hanya dibuat untuk akun teknisi yang dipilih.
+- Kesiapan ruang berbasis checklist; temuan kritis otomatis membuat laporan fasilitas terkait.
+- Booking ruang/laboratorium dengan pemeriksaan ketersediaan, persetujuan Admin, anti-double-booking, check-in, dan penyelesaian.
+- Peminjaman alat per aset serial dengan persetujuan, checkout, kondisi pengembalian, dan laporan otomatis untuk alat rusak.
+- Helpdesk akun, Wi-Fi, LMS, software laboratorium, dan perangkat pembelajaran menggunakan workflow ticket yang sama.
+- Inbox privat dan Web Push per perangkat. Penugasan hanya dikirim kepada teknisi yang dipilih; event lain diarahkan kepada stakeholder terkait.
 - Profil mandiri untuk semua role: foto privat, nama tampilan, kata sandi, dan informasi akun.
 - Registrasi mandiri langsung khusus pelapor; OTP email hanya digunakan untuk pemulihan kata sandi dan role operasional lain tetap dikelola admin.
 - Next.js App Router, Supabase Auth/Storage/PostgreSQL, Vitest, Playwright, dan CI.
 
 Panduan untuk pengguna akhir tersedia di [docs/PANDUAN_PENGGUNA.md](docs/PANDUAN_PENGGUNA.md). Dokumen acuan dan keputusan teknis ada di [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md), [docs/decisions.md](docs/decisions.md), dan [docs/traceability.md](docs/traceability.md).
 
-Roadmap ekspansi layanan pembelajaran—kesiapan ruang, booking/peminjaman, dan helpdesk—masih berstatus draft dan belum diimplementasikan. Lihat [PRD Campus Learning Services](docs/PRD_CAMPUS_LEARNING_SERVICES.md) serta [Implementation Plan Campus Learning Services](docs/IMPLEMENTATION_PLAN_CAMPUS_LEARNING_SERVICES.md).
+Baseline dan rancangan implementasi layanan pembelajaran tersedia pada [PRD Campus Learning Services](docs/PRD_CAMPUS_LEARNING_SERVICES.md) serta [Implementation Plan Campus Learning Services](docs/IMPLEMENTATION_PLAN_CAMPUS_LEARNING_SERVICES.md).
 
 ## Menjalankan secara lokal
 
@@ -34,6 +38,8 @@ npm run dev
 ```
 
 Setelah `npx supabase start`, salin URL serta publishable/secret key lokal ke `.env.local`. Isi secret aplikasi dengan nilai acak minimal 32 karakter. Jangan commit `.env.local`.
+
+Web Push bersifat opsional. Jalankan `npm run push:keys`, lalu salin `publicKey` dan `privateKey` ke `VAPID_PUBLIC_KEY` dan `VAPID_PRIVATE_KEY`; isi `VAPID_SUBJECT` dengan alamat `mailto:` pengelola. Tanpa ketiga nilai ini, inbox notifikasi tetap berfungsi tetapi tombol aktivasi push memberi tahu bahwa server belum dikonfigurasi.
 
 Registrasi pelapor tersedia di `http://localhost:3000/register` dan langsung membuat sesi tanpa OTP. Pemulihan kata sandi tersedia di `http://localhost:3000/forgot-password`; pada lingkungan lokal, email OTP recovery tidak dikirim ke internet dan dapat dibuka gratis melalui inbox Supabase di `http://127.0.0.1:54324`. Setelah mengubah `supabase/config.toml` atau template email, restart layanan Supabase agar konfigurasi diterapkan.
 
@@ -58,4 +64,4 @@ Repository ini hanya disiapkan agar dapat dideploy. Tidak ada project cloud, aku
 
 ## Batas MVP
 
-SLA otomatis, dashboard analitik, deteksi duplikat, notifikasi kanal eksternal, dan integrasi institusional berada di backlog Versi 1. Vendor/personel eksternal adalah master data, bukan akun login. Administrator tidak otomatis memiliki kewenangan operasional ticket.
+SLA otomatis, deteksi duplikat, recurrence booking, kalender akademik, SSO/SIAKAD/LMS, email/SMS/WhatsApp, dan analitik historis lanjutan belum termasuk. Vendor/personel eksternal adalah master data, bukan akun login. Administrator tidak otomatis memiliki kewenangan operasional ticket.

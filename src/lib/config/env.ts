@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+const optionalString = (schema: z.ZodString) => z.preprocess(
+  (value) => typeof value === "string" && value.trim() === "" ? undefined : value,
+  schema.optional(),
+);
+
 const publicSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.url(),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(20),
@@ -13,9 +18,12 @@ const serverSchema = publicSchema.extend({
   IDEMPOTENCY_HASH_SECRET: z.string().min(32),
   RATE_LIMIT_HASH_SECRET: z.string().min(32),
   DB_POOL_MAX: z.coerce.number().int().min(1).max(10).default(3),
-  VAPID_PUBLIC_KEY: z.string().min(40).optional(),
-  VAPID_PRIVATE_KEY: z.string().min(20).optional(),
-  VAPID_SUBJECT: z.string().min(5).optional(),
+  VAPID_PUBLIC_KEY: optionalString(z.string().min(40)),
+  VAPID_PRIVATE_KEY: optionalString(z.string().min(20)),
+  VAPID_SUBJECT: optionalString(z.string().min(5).refine(
+    (value) => value.startsWith("mailto:") || value.startsWith("https://"),
+    "VAPID_SUBJECT must use mailto: or https://",
+  )),
 });
 
 export type PublicEnv = z.infer<typeof publicSchema>;

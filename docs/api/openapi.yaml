@@ -12,6 +12,10 @@ tags:
   - name: Profile
   - name: Tickets
   - name: Notifications
+  - name: Readiness
+  - name: Bookings
+  - name: Loans
+  - name: Helpdesk
   - name: Attachments
   - name: Admin
 paths:
@@ -266,8 +270,84 @@ paths:
       parameters:
         - { in: path, name: notificationId, required: true, schema: { type: string, format: uuid } }
       responses:
-        "200": { description: Recipient marks an assignment notification as read }
+        "200": { description: Recipient marks a private notification as read }
         "404": { $ref: "#/components/responses/Error" }
+  /push/config:
+    get:
+      tags: [Notifications]
+      responses:
+        "200": { description: Web Push availability and VAPID public key }
+  /push/subscriptions:
+    post:
+      tags: [Notifications]
+      responses:
+        "201": { description: Browser subscription registered for the current account }
+    delete:
+      tags: [Notifications]
+      responses:
+        "200": { description: Browser subscription revoked for the current account }
+  /readiness/rooms:
+    get:
+      tags: [Readiness]
+      responses:
+        "200": { description: Current readiness summary per active room }
+  /readiness/rooms/{roomId}:
+    get:
+      tags: [Readiness]
+      parameters: [{ in: path, name: roomId, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: Room checklist template and recent checks }
+  /readiness/checks:
+    post:
+      tags: [Readiness]
+      responses:
+        "201": { description: Finalized check with atomic critical issue tickets }
+  /bookable-resources:
+    get:
+      tags: [Bookings]
+      responses:
+        "200": { description: Resource catalog with optional busy/free availability }
+  /bookings:
+    get:
+      tags: [Bookings]
+      responses: { "200": { description: Requester or Admin scoped booking list } }
+    post:
+      tags: [Bookings]
+      responses: { "201": { description: Pending booking request created } }
+  /bookings/{bookingId}/decisions:
+    post:
+      tags: [Bookings]
+      responses: { "200": { description: Admin approval or rejection with conflict recheck } }
+  /bookings/{bookingId}/check-in:
+    post:
+      tags: [Bookings]
+      responses: { "200": { description: Requester checked in within the configured window } }
+  /loans:
+    get:
+      tags: [Loans]
+      responses: { "200": { description: Requester or Admin scoped equipment loan list } }
+    post:
+      tags: [Loans]
+      responses: { "201": { description: Pending equipment loan request created } }
+  /loans/{loanId}/decisions:
+    post:
+      tags: [Loans]
+      responses: { "200": { description: Admin decision and serial asset allocation } }
+  /loans/{loanId}/checkout:
+    post:
+      tags: [Loans]
+      responses: { "200": { description: Admin recorded physical asset handover } }
+  /loans/{loanId}/return:
+    post:
+      tags: [Loans]
+      responses: { "200": { description: Return conditions recorded; damaged asset creates linked ticket } }
+  /helpdesk:
+    get:
+      tags: [Helpdesk]
+      responses: { "200": { description: Role-scoped non-facility support tickets } }
+    post:
+      tags: [Helpdesk]
+      responses: { "201": { description: Helpdesk ticket created with category location policy } }
   /attachments/upload-intents:
     post:
       tags: [Attachments]

@@ -1,10 +1,10 @@
 # Panduan Pengguna FixFlow Campus
 
-Versi dokumen: 28 September 2026
+Versi dokumen: 30 September 2026
 
 ## 1. Tentang FixFlow Campus
 
-FixFlow Campus digunakan untuk mencatat dan menindaklanjuti kerusakan atau masalah fasilitas kampus. Setiap laporan mempunyai nomor, status, riwayat perubahan, penanggung jawab, catatan pekerjaan, dan hasil verifikasi.
+SIPEKA Campus digunakan untuk pelaporan fasilitas, kesiapan ruang, booking ruang/laboratorium, peminjaman alat, serta helpdesk pembelajaran dan teknologi. Setiap permintaan operasional mempunyai status, riwayat, penanggung jawab, dan pemberitahuan kepada akun yang relevan.
 
 Alur utamanya adalah:
 
@@ -44,6 +44,10 @@ Vendor adalah data pihak eksternal dan tidak mempunyai akun login pada versi apl
 | Mengajukan hasil pekerjaan | Tidak | Untuk pekerjaan vendor | Ya, pada tugas aktif | Tidak |
 | Menerima atau mengembalikan hasil | Tidak | Ya | Tidak | Tidak |
 | Mengelola akun pengguna | Tidak | Tidak | Tidak | Ya |
+| Mengajukan booking ruang/lab | Ya | Tidak | Tidak | Memutuskan dan menyelesaikan |
+| Mengajukan peminjaman alat | Ya | Tidak | Tidak | Menyetujui, checkout, dan menerima kembali |
+| Membuat helpdesk | Ya | Melakukan triage/verifikasi | Mengerjakan jika ditugaskan | Mengelola katalog pendukung |
+| Memeriksa kesiapan ruang | Melihat status | Ya | Ya, sesuai cakupan gedung | Mengelola template |
 | Melihat data induk sistem | Terbatas sebagai pilihan form | Terbatas sesuai pekerjaan | Terbatas sesuai pekerjaan | Ya |
 | Mengelola foto profil, nama, dan kata sandi sendiri | Ya | Ya | Ya | Ya |
 
@@ -57,6 +61,18 @@ Semua role dapat membuka menu **Profil** untuk:
 - melihat email, role, status akun, tanggal pendaftaran, tanggal pembaruan, dan ID pengguna.
 
 Foto profil disimpan secara privat dan hanya diberikan melalui tautan sementara. Email, role, serta status akun tidak dapat diubah sendiri. Hubungi Administrator jika informasi tersebut perlu dikoreksi.
+
+### 3.2 Notifikasi dan push browser
+
+Semua role memiliki inbox pada menu **Notifikasi**. Untuk menerima pemberitahuan saat aplikasi tidak sedang dibuka:
+
+1. buka menu **Notifikasi**;
+2. pilih **Aktifkan push**;
+3. izinkan notifikasi pada browser.
+
+Push hanya aktif pada browser/perangkat tersebut dan dapat dinonaktifkan dari halaman yang sama. Keluar dari akun akan mencabut subscription browser. Jika server belum dikonfigurasi dengan VAPID key atau browser tidak mendukung Web Push, inbox aplikasi tetap berfungsi.
+
+Pemberitahuan tidak disebarkan ke semua akun. Contohnya, laporan baru dikirim ke Koordinator, penugasan hanya ke Teknisi terpilih, dan keputusan booking/peminjaman dikirim kembali kepada pemohon.
 
 ## 4. Panduan Pelapor
 
@@ -158,6 +174,37 @@ Melalui halaman **Administrasi**, Administrator dapat:
 - menjaga data referensi yang dipakai pada form dan proses penugasan tetap valid.
 
 Administrator tidak melihat antrean laporan, tidak melakukan triage, tidak menugaskan teknisi, dan tidak memverifikasi hasil. Untuk menjalankan pekerjaan tersebut harus digunakan akun dengan role Koordinator.
+
+### 7.1 Kesiapan ruang
+
+- Semua role dapat melihat status terakhir dan masa berlaku pemeriksaan ruang.
+- Koordinator dapat memeriksa semua ruang; Teknisi hanya ruang pada gedung cakupannya.
+- Seluruh item checklist wajib dicatat. Temuan kritis otomatis membuat laporan fasilitas yang dapat ditriage Koordinator.
+- Administrator membuat versi template checklist dan menghubungkannya ke ruangan.
+
+### 7.2 Booking ruang atau laboratorium
+
+1. Pelapor memilih **Booking**, memeriksa slot, lalu mengajukan waktu, jumlah peserta, dan tujuan.
+2. Administrator meninjau permintaan dan menyetujui atau menolak.
+3. Pelapor melakukan check-in pada jendela waktu yang ditetapkan.
+4. Administrator menyelesaikan booking atau menandainya tidak hadir.
+
+Database menolak dua booking aktif yang bertabrakan pada resource sama. Pembatalan mandiri Pelapor mengikuti batas waktu; setelah batas itu, hubungi Administrator.
+
+### 7.3 Peminjaman alat
+
+1. Pelapor memilih jenis, jumlah, periode, dan tujuan peminjaman.
+2. Administrator memilih unit aset fisik yang sesuai lalu menyetujui permintaan.
+3. Administrator mencatat penyerahan melalui **checkout**.
+4. Saat alat kembali, Administrator mencatat kondisi setiap aset.
+
+Aset rusak masuk status pemeliharaan dan sistem membuat laporan fasilitas terkait secara otomatis.
+
+### 7.4 Helpdesk pembelajaran dan teknologi
+
+Pelapor menggunakan menu **Helpdesk** untuk masalah akun kampus, Wi-Fi, LMS, software laboratorium, atau perangkat pembelajaran. Lokasi wajib untuk kategori yang terkait jaringan/perangkat fisik dan opsional untuk layanan jarak jauh seperti akun atau LMS.
+
+Alurnya tetap: Pelapor mengajukan → Koordinator triage/menugaskan → Teknisi terpilih mengerjakan → Koordinator memverifikasi. Antrean helpdesk dipisahkan dari laporan fasilitas, tetapi status dan kontrol aksesnya sama.
 
 ## 8. Arti status laporan
 

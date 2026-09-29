@@ -270,7 +270,7 @@ create policy equipment_assets_admin_read on app.equipment_assets for select to 
     or exists (
       select 1 from app.loan_allocations allocation
       join app.loan_requests loan on loan.id = allocation.loan_request_id
-      where allocation.asset_id = id and loan.requester_id = app.current_actor_id()
+      where allocation.asset_id = equipment_assets.id and loan.requester_id = app.current_actor_id()
     )
   );
 create policy equipment_assets_admin_write on app.equipment_assets for all to fixflow_runtime

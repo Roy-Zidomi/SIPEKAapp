@@ -181,4 +181,123 @@ suite("PostgreSQL workflow and RLS", () => {
       where id = ${resolvedTicket}
     `)).rejects.toMatchObject({ code: "23514" });
   });
+
+  it("database menolak dua booking aktif yang waktunya bertabrakan", async () => {
+    const resourceId = "84000000-0000-4000-8000-000000000001";
+    const startsAt = new Date("2035-01-02T09:00:00+07:00");
+    const endsAt = new Date(startsAt.getTime() + 2 * 60 * 60_000);
+    const inserted = await sql<Array<{ id: string }>>`
+      insert into app.bookings
+        (resource_id, requester_id, purpose, participant_count, starts_at, ends_at,
+         status, decided_by, decided_at)
+      values
+        (${resourceId}, ${ids.reporterA}, 'Booking integration utama', 10, ${startsAt}, ${endsAt},
+         'APPROVED', ${ids.admin}, clock_timestamp())
+      returning id
+    `;
+    try {
+      await expect(sql`
+        insert into app.bookings
+          (resource_id, requester_id, purpose, participant_count, starts_at, ends_at,
+           status, decided_by, decided_at)
+        values
+          (${resourceId}, ${ids.reporterB}, 'Booking integration bentrok', 8,
+           ${new Date(startsAt.getTime() + 30 * 60_000)}, ${new Date(endsAt.getTime() + 30 * 60_000)},
+           'APPROVED', ${ids.admin}, clock_timestamp())
+      `).rejects.toMatchObject({ code: "23P01" });
+    } finally {
+      await sql`delete from app.bookings where id = ${inserted[0].id}`;
+    }
+  });
+
+  it("helpdesk remote mematuhi kebijakan lokasi dan notification membuat push outbox privat", async () => {
+    const endpoint = `https://push.example.test/${crypto.randomUUID()}`;
+    const subscriptions = await actorTransaction(ids.coordinator, (tx) => tx<Array<{ id: string }>>`
+      insert into app.push_subscriptions (user_id, endpoint, p256dh, auth_secret)
+      values (${ids.coordinator}, ${endpoint}, ${"A".repeat(65)}, ${"B".repeat(24)})
+      returning id
+    `);
+    const tickets = await actorTransaction(ids.reporterA, (tx) => tx<Array<{ id: string }>>`
+      insert into app.tickets
+        (reporter_id, category_id, service_domain_id, title, description, location_snapshot)
+      values
+        (${ids.reporterA}, '40000000-0000-4000-8000-000000000005',
+         'd0000000-0000-4000-8000-000000000002', 'Akun kampus terkunci',
+         'Akun kampus tidak dapat digunakan untuk masuk ke layanan pembelajaran.',
+         ${tx.json({ kind: "REMOTE" })})
+      returning id
+    `);
+    let notificationId = "";
+    try {
+      await expect(actorTransaction(ids.reporterA, (tx) => tx`
+        insert into app.tickets
+          (reporter_id, category_id, service_domain_id, title, description, location_snapshot)
+        values
+          (${ids.reporterA}, '40000000-0000-4000-8000-000000000004',
+           'd0000000-0000-4000-8000-000000000002', 'Wi-Fi tidak tersedia',
+           'Jaringan Wi-Fi tidak terlihat pada perangkat pengujian.', ${tx.json({ kind: "REMOTE" })})
+      `)).rejects.toMatchObject({ code: "23514" });
+
+      const recipients = await actorTransaction(ids.reporterA, (tx) => tx<Array<{ user_id: string }>>`
+        select user_id from app.ticket_notification_recipient_ids(${tickets[0].id}, false, true, false)
+      `);
+      expect(recipients).toContainEqual({ user_id: ids.coordinator });
+      const policyCheck = await actorTransaction(ids.reporterA, (tx) => tx<Array<{ allowed: boolean }>>`
+        select app.can_create_ticket_notification(${tickets[0].id}, ${ids.coordinator}) as allowed
+      `);
+      expect(policyCheck[0]?.allowed).toBe(true);
+
+      await actorTransaction(ids.reporterA, (tx) => tx`
+        insert into app.notifications
+          (recipient_id, ticket_id, type, resource_type, resource_id, event_key, title, body, action_url)
+        values
+          (${ids.coordinator}, ${tickets[0].id}, 'TICKET_UPDATE', 'TICKET', ${tickets[0].id},
+           ${`INTEGRATION:${tickets[0].id}`}, 'Permintaan helpdesk baru',
+           'Pelapor mengirim permintaan bantuan.', ${`/app/tickets/${tickets[0].id}`})
+      `);
+      const notifications = await sql<Array<{ id: string }>>`
+        select id from app.notifications where recipient_id = ${ids.coordinator}
+          and event_key = ${`INTEGRATION:${tickets[0].id}`}
+      `;
+      notificationId = notifications[0].id;
+      const deliveries = await sql`
+        select id from app.push_deliveries
+        where notification_id = ${notificationId} and subscription_id = ${subscriptions[0].id}
+      `;
+      expect(deliveries).toHaveLength(1);
+    } finally {
+      if (notificationId) await sql`delete from app.notifications where id = ${notificationId}`;
+      await sql`delete from app.push_subscriptions where id = ${subscriptions[0].id}`;
+      await sql`delete from app.tickets where id = ${tickets[0].id}`;
+    }
+  });
+
+  it("database menolak satu aset dialokasikan pada periode pinjaman yang bertabrakan", async () => {
+    const startsAt = new Date(Date.now() + 45 * 86_400_000);
+    const endsAt = new Date(startsAt.getTime() + 24 * 60 * 60_000);
+    const loans = await actorTransaction(ids.reporterA, (tx) => tx<Array<{ id: string }>>`
+      insert into app.loan_requests (requester_id, purpose, needed_from, due_at)
+      values
+        (${ids.reporterA}, 'Pinjaman integration pertama', ${startsAt}, ${endsAt}),
+        (${ids.reporterA}, 'Pinjaman integration kedua', ${startsAt}, ${endsAt})
+      returning id
+    `);
+    try {
+      await actorTransaction(ids.admin, (tx) => tx`
+        insert into app.loan_allocations
+          (loan_request_id, asset_id, allocated_by, allocation_start, allocation_end)
+        values
+          (${loans[0].id}, '86000000-0000-4000-8000-000000000001', ${ids.admin}, ${startsAt}, ${endsAt})
+      `);
+      await expect(actorTransaction(ids.admin, (tx) => tx`
+        insert into app.loan_allocations
+          (loan_request_id, asset_id, allocated_by, allocation_start, allocation_end)
+        values
+          (${loans[1].id}, '86000000-0000-4000-8000-000000000001', ${ids.admin}, ${startsAt}, ${endsAt})
+      `)).rejects.toMatchObject({ code: "23P01" });
+    } finally {
+      await sql`delete from app.loan_allocations where loan_request_id in ${sql(loans.map((loan) => loan.id))}`;
+      await sql`delete from app.loan_requests where id in ${sql(loans.map((loan) => loan.id))}`;
+    }
+  });
 });

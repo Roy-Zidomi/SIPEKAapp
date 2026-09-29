@@ -28,7 +28,7 @@ type NotificationInput = {
 };
 
 export async function createNotification(tx: TransactionSql, input: NotificationInput) {
-  const rows = await tx<Array<{ id: string }>>`
+  await tx`
     insert into app.notifications
       (recipient_id, ticket_id, assignment_id, type, resource_type, resource_id,
        event_key, title, body, action_url)
@@ -37,9 +37,7 @@ export async function createNotification(tx: TransactionSql, input: Notification
        ${input.type}, ${input.resourceType}, ${input.resourceId}, ${input.eventKey},
        ${input.title}, ${input.body}, ${input.actionUrl})
     on conflict (recipient_id, event_key) do nothing
-    returning id
   `;
-  return rows[0]?.id ?? null;
 }
 
 export async function notifyTicketStakeholders(

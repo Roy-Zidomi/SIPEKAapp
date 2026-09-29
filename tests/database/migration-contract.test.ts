@@ -13,6 +13,8 @@ const readinessMigration = readFileSync(resolve("supabase/migrations/20260929000
 const bookingMigration = readFileSync(resolve("supabase/migrations/202609290008_bookings.sql"), "utf8");
 const loanMigration = readFileSync(resolve("supabase/migrations/202609290009_equipment_loans.sql"), "utf8");
 const pushMigration = readFileSync(resolve("supabase/migrations/202609300010_browser_push_notifications.sql"), "utf8");
+const notificationCompatibilityMigration = readFileSync(resolve("supabase/migrations/202609300011_notification_insert_compatibility.sql"), "utf8");
+const notificationPolicyFixMigration = readFileSync(resolve("supabase/migrations/202609300012_ticket_notification_policy_fix.sql"), "utf8");
 
 describe("database migration contract", () => {
   it("menyimpan domain pada schema privat dan menutup akses browser langsung", () => {
@@ -115,5 +117,9 @@ describe("database migration contract", () => {
     expect(pushMigration).toContain("user_id = app.current_actor_id()");
     expect(pushMigration).toContain("create function app.ticket_notification_recipient_ids");
     expect(pushMigration).toContain("notifications_ticket_update_create");
+    expect(notificationCompatibilityMigration).toContain("create trigger notifications_hydrate_defaults");
+    expect(notificationCompatibilityMigration).toContain("new.resource_id := coalesce(new.resource_id, new.ticket_id)");
+    expect(notificationPolicyFixMigration).toContain("create function app.can_create_ticket_notification");
+    expect(notificationPolicyFixMigration).toContain("app.can_create_ticket_notification(resource_id, recipient_id)");
   });
 });

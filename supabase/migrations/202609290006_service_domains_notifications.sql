@@ -59,7 +59,8 @@ alter table app.tickets
   add column origin_type varchar(20) not null default 'USER';
 
 update app.tickets
-set service_domain_id = 'd0000000-0000-4000-8000-000000000001'
+set service_domain_id = 'd0000000-0000-4000-8000-000000000001',
+    version = version + 1
 where service_domain_id is null;
 
 alter table app.tickets
