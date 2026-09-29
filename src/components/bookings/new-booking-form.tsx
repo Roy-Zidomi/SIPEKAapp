@@ -1,0 +1,99 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+
+import { getApi, mutateApi } from "@/lib/http/client";
+
+type Resource = {
+  id: string;
+  code: string;
+  name: string;
+  resource_type: string;
+  capacity: number;
+  building_name: string;
+  room_name: string;
+  min_duration_minutes: number;
+  max_duration_minutes: number;
+  lead_time_minutes: number;
+  available: boolean | null;
+  features: Array<{ id: string; name: string }>;
+};
+
+function asIso(value: FormDataEntryValue | null) {
+  return value ? new Date(String(value)).toISOString() : "";
+}
+
+export function NewBookingForm({ initialResources }: { initialResources: Resource[] }) {
+  const router = useRouter();
+  const [resources, setResources] = useState(initialResources);
+  const [selectedId, setSelectedId] = useState(initialResources[0]?.id ?? "");
+  const [pending, setPending] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState<string>();
+
+  async function checkAvailability(form: FormData) {
+    const startsAt = asIso(form.get("starts_at"));
+    const endsAt = asIso(form.get("ends_at"));
+    const capacity = Number(form.get("participant_count"));
+    if (!startsAt || !endsAt || !capacity) {
+      setError("Isi waktu dan jumlah peserta sebelum memeriksa ketersediaan.");
+      return;
+    }
+    setChecking(true);
+    setError(undefined);
+    try {
+      const params = new URLSearchParams({ starts_at: startsAt, ends_at: endsAt, capacity: String(capacity) });
+      const data = await getApi<{ items: Resource[] }>(`/api/v1/bookable-resources?${params}`);
+      setResources(data.items);
+      const firstAvailable = data.items.find((item) => item.available);
+      if (firstAvailable) setSelectedId(firstAvailable.id);
+      if (!firstAvailable) setError("Tidak ada resource yang tersedia pada waktu tersebut.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Ketersediaan gagal diperiksa.");
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setPending(true);
+    setError(undefined);
+    try {
+      const result = await mutateApi<{ id: string }>("/api/v1/bookings", {
+        resource_id: selectedId,
+        purpose: form.get("purpose"),
+        participant_count: Number(form.get("participant_count")),
+        starts_at: asIso(form.get("starts_at")),
+        ends_at: asIso(form.get("ends_at")),
+      });
+      router.push(`/app/bookings/${result.id}?created=1`);
+      router.refresh();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Booking gagal diajukan.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return <form className="panel grid gap-5 p-5 sm:p-6" onSubmit={submit}>
+    {error ? <p className="alert alert-error" role="alert">{error}</p> : null}
+    <div className="grid gap-4 sm:grid-cols-2">
+      <div><label className="form-label" htmlFor="booking-start">Mulai</label><input className="form-control" id="booking-start" name="starts_at" required type="datetime-local" /></div>
+      <div><label className="form-label" htmlFor="booking-end">Selesai</label><input className="form-control" id="booking-end" name="ends_at" required type="datetime-local" /></div>
+      <div><label className="form-label" htmlFor="booking-participants">Jumlah peserta</label><input className="form-control" defaultValue="1" id="booking-participants" min="1" name="participant_count" required type="number" /></div>
+      <div className="flex items-end"><button className="button button-secondary w-full" disabled={checking} type="button" onClick={(event) => checkAvailability(new FormData(event.currentTarget.form!))}>{checking ? "Memeriksa..." : "Cek ketersediaan"}</button></div>
+    </div>
+    <fieldset>
+      <legend className="text-lg font-semibold">Pilih ruang atau laboratorium</legend>
+      <div className="mt-3 grid gap-3">{resources.map((resource) => <label className={`rounded-[var(--radius-control)] border p-4 ${resource.available === false ? "cursor-not-allowed border-[var(--border)] opacity-60" : selectedId === resource.id ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-[var(--border)]"}`} key={resource.id}>
+        <span className="flex items-start gap-3"><input checked={selectedId === resource.id} disabled={resource.available === false} name="resource_id" type="radio" value={resource.id} onChange={() => setSelectedId(resource.id)} /><span><strong>{resource.name}</strong><span className="mt-1 block text-sm text-[var(--foreground-muted)]">{resource.building_name} - kapasitas {resource.capacity}. {resource.min_duration_minutes}-{resource.max_duration_minutes} menit.</span>{resource.features.length ? <span className="mt-2 block text-xs text-[var(--foreground-muted)]">{resource.features.map((feature) => feature.name).join(", ")}</span> : null}</span></span>
+      </label>)}</div>
+    </fieldset>
+    <div><label className="form-label" htmlFor="booking-purpose">Tujuan penggunaan</label><textarea className="form-control min-h-28" id="booking-purpose" maxLength={500} minLength={5} name="purpose" required placeholder="Jelaskan kegiatan dan kebutuhan ruang" /></div>
+    <p className="text-sm leading-6 text-[var(--foreground-muted)]">Waktu menggunakan zona Asia/Jakarta. Ketersediaan diperiksa kembali saat Admin menyetujui.</p>
+    <button className="button button-primary justify-self-start" disabled={pending || !selectedId} type="submit">{pending ? "Mengajukan..." : "Ajukan booking"}</button>
+  </form>;
+}

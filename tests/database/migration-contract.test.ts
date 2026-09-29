@@ -10,6 +10,7 @@ const technicianAccountMigration = readFileSync(resolve("supabase/migrations/202
 const technicianScopeMigration = readFileSync(resolve("supabase/migrations/202609280005_technician_scopes_notifications.sql"), "utf8");
 const serviceDomainMigration = readFileSync(resolve("supabase/migrations/202609290006_service_domains_notifications.sql"), "utf8");
 const readinessMigration = readFileSync(resolve("supabase/migrations/202609290007_room_readiness.sql"), "utf8");
+const bookingMigration = readFileSync(resolve("supabase/migrations/202609290008_bookings.sql"), "utf8");
 
 describe("database migration contract", () => {
   it("menyimpan domain pada schema privat dan menutup akses browser langsung", () => {
@@ -84,5 +85,14 @@ describe("database migration contract", () => {
     expect(readinessMigration).toContain("Critical readiness failure requires a linked ticket");
     expect(readinessMigration).toContain("create function app.readiness_room_summaries");
     expect(readinessMigration).toContain("origin_type = 'READINESS'");
+  });
+
+  it("mencegah double booking dan membatasi detail ke pemilik atau Admin", () => {
+    expect(bookingMigration).toContain("create table app.bookable_resources");
+    expect(bookingMigration).toContain("create table app.bookings");
+    expect(bookingMigration).toContain("bookings_no_active_overlap");
+    expect(bookingMigration).toContain("tstzrange(starts_at, ends_at, '[)') with &&");
+    expect(bookingMigration).toContain("requester_id = app.current_actor_id() or app.current_actor_role() = 'ADMIN'");
+    expect(bookingMigration).toContain("create function app.booking_slot_available");
   });
 });

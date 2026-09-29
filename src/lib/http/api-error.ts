@@ -40,7 +40,7 @@ export function normalizeError(error: unknown): ApiError {
 
   if (typeof error === "object" && error && "code" in error) {
     const code = String(error.code);
-    if (code === "40001" || code === "23505") {
+    if (code === "40001" || code === "23505" || code === "23P01") {
       return new ApiError(409, "CONFLICT", "Data berubah atau sudah digunakan. Muat ulang lalu coba kembali.");
     }
     if (code === "42501") return new ApiError(403, "FORBIDDEN", "Tindakan ini tidak diizinkan.");

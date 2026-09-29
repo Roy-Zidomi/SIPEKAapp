@@ -28,6 +28,20 @@ from app.rooms room
 where room.is_active
 on conflict do nothing;
 
+insert into app.bookable_resources (id, room_id, code, name, resource_type, capacity)
+values ('84000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000001', 'BOOK-A-101', 'Ruang Kuliah A-101', 'ROOM', 35)
+on conflict (id) do nothing;
+
+insert into app.bookable_resource_features (resource_id, feature_id) values
+  ('84000000-0000-4000-8000-000000000003', '83000000-0000-4000-8000-000000000001'),
+  ('84000000-0000-4000-8000-000000000003', '83000000-0000-4000-8000-000000000002')
+on conflict do nothing;
+
+insert into app.resource_availability_rules (resource_id, day_of_week, opens_at, closes_at)
+select '84000000-0000-4000-8000-000000000003', day_number, time '07:00', time '21:00'
+from generate_series(1, 6) day_number
+on conflict (resource_id, day_of_week) do nothing;
+
 insert into app.facility_categories (id, code, name) values
   ('30000000-0000-4000-8000-000000000001', 'PENDINGIN', 'Pendingin Ruangan'),
   ('30000000-0000-4000-8000-000000000002', 'PENERANGAN', 'Penerangan'),
