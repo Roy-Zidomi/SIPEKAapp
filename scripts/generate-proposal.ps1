@@ -1,16 +1,26 @@
 param(
   [Parameter(Mandatory = $false)]
-  [string]$TemplatePath = 'C:\Users\LENOVO\Downloads\proposal.docx',
+  [string]$TemplatePath,
 
   [Parameter(Mandatory = $false)]
-  [string]$SourcePath = (Join-Path $PSScriptRoot '..\docs\PROPOSAL_RINGKAS_SIPEKA_CAMPUS.md'),
+  [string]$SourcePath,
 
   [Parameter(Mandatory = $false)]
-  [string]$OutputPath = (Join-Path $PSScriptRoot '..\docs\Proposal_SIPEKA_Campus.docx')
+  [string]$OutputPath
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+if ([string]::IsNullOrWhiteSpace($TemplatePath)) {
+  $TemplatePath = Join-Path $PSScriptRoot '..\docs\Proposal_SIPEKA_Campus.docx'
+}
+if ([string]::IsNullOrWhiteSpace($SourcePath)) {
+  $SourcePath = Join-Path $PSScriptRoot '..\docs\PROPOSAL_RINGKAS_SIPEKA_CAMPUS.md'
+}
+if ([string]::IsNullOrWhiteSpace($OutputPath)) {
+  $OutputPath = Join-Path $PSScriptRoot '..\docs\Proposal_SIPEKA_Campus.docx'
+}
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 Add-Type -AssemblyName System.IO.Compression
@@ -153,75 +163,94 @@ if (-not (Test-Path -LiteralPath $outputDirectory)) {
   [void](New-Item -ItemType Directory -Path $outputDirectory)
 }
 
-Copy-Item -LiteralPath $resolvedTemplate -Destination $resolvedOutput -Force
+$templateCopySource = $resolvedTemplate
+$temporaryTemplate = $null
+if ([System.String]::Equals(
+    [System.IO.Path]::GetFullPath($resolvedTemplate),
+    $resolvedOutput,
+    [System.StringComparison]::OrdinalIgnoreCase
+  )) {
+  $temporaryTemplate = Join-Path ([System.IO.Path]::GetTempPath()) "sipeka-proposal-template-$([guid]::NewGuid()).docx"
+  Copy-Item -LiteralPath $resolvedTemplate -Destination $temporaryTemplate
+  $templateCopySource = $temporaryTemplate
+}
 
-$archive = [System.IO.Compression.ZipFile]::Open($resolvedOutput, [System.IO.Compression.ZipArchiveMode]::Update)
 try {
-  $documentEntry = $archive.GetEntry('word/document.xml')
-  if (-not $documentEntry) {
-    throw 'Template tidak memiliki word/document.xml.'
-  }
+  Copy-Item -LiteralPath $templateCopySource -Destination $resolvedOutput -Force
 
-  $reader = [System.IO.StreamReader]::new($documentEntry.Open())
+  $archive = [System.IO.Compression.ZipFile]::Open($resolvedOutput, [System.IO.Compression.ZipArchiveMode]::Update)
   try {
-    $documentText = $reader.ReadToEnd()
-  }
-  finally {
-    $reader.Dispose()
-  }
-
-  $document = [System.Xml.XmlDocument]::new()
-  $document.PreserveWhitespace = $true
-  $document.LoadXml($documentText)
-
-  $namespaceManager = [System.Xml.XmlNamespaceManager]::new($document.NameTable)
-  $namespaceManager.AddNamespace('w', $wordNamespace)
-
-  $rows = $document.SelectNodes('//w:tbl[1]/w:tr', $namespaceManager)
-  if ($rows.Count -ne 6) {
-    throw "Template harus memiliki enam baris pada tabel pertama; ditemukan $($rows.Count)."
-  }
-
-  $identityValues = @($name, $nim, $title)
-  for ($index = 0; $index -lt 3; $index++) {
-    $cells = $rows[$index].SelectNodes('./w:tc', $namespaceManager)
-    if ($cells.Count -ne 2) {
-      throw "Baris identitas $($index + 1) harus memiliki dua sel."
+    $documentEntry = $archive.GetEntry('word/document.xml')
+    if (-not $documentEntry) {
+      throw 'Template tidak memiliki word/document.xml.'
     }
 
-    Clear-CellParagraphs -Cell $cells[1] -NamespaceManager $namespaceManager
-    [void]$cells[1].AppendChild((New-WordParagraph -Document $document -Text ": $($identityValues[$index])" -Bold:($index -eq 2)))
-  }
-
-  $contentRows = @(
-    @{ Label = 'Deskripsi singkat (maksimal 200 kata):'; Text = $description },
-    @{ Label = 'Aplikasi yang sudah ada (maksimal 200 kata):'; Text = $existingApplications },
-    @{ Label = 'Kelebihan usulan aplikasi (maksimal 200 kata):'; Text = $advantages }
-  )
-
-  for ($index = 0; $index -lt $contentRows.Count; $index++) {
-    $cells = $rows[$index + 3].SelectNodes('./w:tc', $namespaceManager)
-    if ($cells.Count -ne 1) {
-      throw "Baris isi $($index + 1) harus memiliki satu sel gabungan."
+    $reader = [System.IO.StreamReader]::new($documentEntry.Open())
+    try {
+      $documentText = $reader.ReadToEnd()
+    }
+    finally {
+      $reader.Dispose()
     }
 
-    Clear-CellParagraphs -Cell $cells[0] -NamespaceManager $namespaceManager
-    [void]$cells[0].AppendChild((New-WordParagraph -Document $document -Text $contentRows[$index].Label -Bold $true -KeepWithNext $true))
-    [void]$cells[0].AppendChild((New-WordParagraph -Document $document -Text $contentRows[$index].Text -Justify $true))
-  }
+    $document = [System.Xml.XmlDocument]::new()
+    $document.PreserveWhitespace = $true
+    $document.LoadXml($documentText)
 
-  $documentEntry.Delete()
-  $newDocumentEntry = $archive.CreateEntry('word/document.xml', [System.IO.Compression.CompressionLevel]::Optimal)
-  $writer = [System.IO.StreamWriter]::new($newDocumentEntry.Open(), [System.Text.UTF8Encoding]::new($false))
-  try {
-    $document.Save($writer)
+    $namespaceManager = [System.Xml.XmlNamespaceManager]::new($document.NameTable)
+    $namespaceManager.AddNamespace('w', $wordNamespace)
+
+    $rows = $document.SelectNodes('//w:tbl[1]/w:tr', $namespaceManager)
+    if ($rows.Count -ne 6) {
+      throw "Template harus memiliki enam baris pada tabel pertama; ditemukan $($rows.Count)."
+    }
+
+    $identityValues = @($name, $nim, $title)
+    for ($index = 0; $index -lt 3; $index++) {
+      $cells = $rows[$index].SelectNodes('./w:tc', $namespaceManager)
+      if ($cells.Count -ne 2) {
+        throw "Baris identitas $($index + 1) harus memiliki dua sel."
+      }
+
+      Clear-CellParagraphs -Cell $cells[1] -NamespaceManager $namespaceManager
+      [void]$cells[1].AppendChild((New-WordParagraph -Document $document -Text ": $($identityValues[$index])" -Bold:($index -eq 2)))
+    }
+
+    $contentRows = @(
+      @{ Label = 'Deskripsi singkat (maksimal 200 kata):'; Text = $description },
+      @{ Label = 'Aplikasi yang sudah ada (maksimal 200 kata):'; Text = $existingApplications },
+      @{ Label = 'Kelebihan usulan aplikasi (maksimal 200 kata):'; Text = $advantages }
+    )
+
+    for ($index = 0; $index -lt $contentRows.Count; $index++) {
+      $cells = $rows[$index + 3].SelectNodes('./w:tc', $namespaceManager)
+      if ($cells.Count -ne 1) {
+        throw "Baris isi $($index + 1) harus memiliki satu sel gabungan."
+      }
+
+      Clear-CellParagraphs -Cell $cells[0] -NamespaceManager $namespaceManager
+      [void]$cells[0].AppendChild((New-WordParagraph -Document $document -Text $contentRows[$index].Label -Bold $true -KeepWithNext $true))
+      [void]$cells[0].AppendChild((New-WordParagraph -Document $document -Text $contentRows[$index].Text -Justify $true))
+    }
+
+    $documentEntry.Delete()
+    $newDocumentEntry = $archive.CreateEntry('word/document.xml', [System.IO.Compression.CompressionLevel]::Optimal)
+    $writer = [System.IO.StreamWriter]::new($newDocumentEntry.Open(), [System.Text.UTF8Encoding]::new($false))
+    try {
+      $document.Save($writer)
+    }
+    finally {
+      $writer.Dispose()
+    }
   }
   finally {
-    $writer.Dispose()
+    $archive.Dispose()
   }
 }
 finally {
-  $archive.Dispose()
+  if ($temporaryTemplate -and (Test-Path -LiteralPath $temporaryTemplate)) {
+    Remove-Item -LiteralPath $temporaryTemplate -Force
+  }
 }
 
 Write-Output "Proposal dibuat: $resolvedOutput"
