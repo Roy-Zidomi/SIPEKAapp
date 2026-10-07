@@ -14,7 +14,7 @@ Pusat layanan operasional pembelajaran kampus: pelaporan fasilitas, kesiapan rua
 - Kesiapan ruang berbasis checklist; temuan kritis otomatis membuat laporan fasilitas terkait.
 - Booking ruang/laboratorium dengan pemeriksaan ketersediaan, persetujuan Admin, anti-double-booking, check-in, dan penyelesaian.
 - Peminjaman alat per aset serial dengan persetujuan, checkout, kondisi pengembalian, dan laporan otomatis untuk alat rusak.
-- Pengingat batas pengembalian otomatis: peminjam diberi tahu dalam 48 jam sebelum jatuh tempo; pinjaman terlambat diberitahukan kepada peminjam dan Administrator.
+- Pengingat batas pengembalian otomatis: peminjam diberi tahu dalam 48 jam sebelum jatuh tempo; pinjaman terlambat diberitahukan kepada peminjam dan Administrator. Daftar dan dashboard Admin menyediakan badge, filter, serta kartu prioritas tenggat tanpa mengubah status workflow.
 - Helpdesk akun, Wi-Fi, LMS, software laboratorium, dan perangkat pembelajaran menggunakan workflow ticket yang sama.
 - Inbox privat dan Web Push per perangkat. Penugasan hanya dikirim kepada teknisi yang dipilih; event lain diarahkan kepada stakeholder terkait.
 - Profil mandiri untuk semua role: foto privat, nama tampilan, kata sandi, dan informasi akun.

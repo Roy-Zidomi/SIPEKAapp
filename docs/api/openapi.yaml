@@ -335,6 +335,9 @@ paths:
   /loans:
     get:
       tags: [Loans]
+      parameters:
+        - { in: query, name: status, schema: { $ref: "#/components/schemas/LoanStatus" } }
+        - { in: query, name: deadline, schema: { $ref: "#/components/schemas/LoanDeadlineState" } }
       responses: { "200": { description: Requester or Admin scoped equipment loan list } }
     post:
       tags: [Loans]
@@ -450,6 +453,13 @@ components:
     TicketStatus:
       type: string
       enum: [SUBMITTED, NEED_INFORMATION, TRIAGED, ASSIGNED, IN_PROGRESS, WAITING, RESOLVED, CLOSED, REJECTED, CANCELLED]
+    LoanStatus:
+      type: string
+      enum: [PENDING_APPROVAL, APPROVED, REJECTED, CANCELLED, ON_LOAN, RETURNED, RETURNED_WITH_ISSUE]
+    LoanDeadlineState:
+      type: string
+      description: Derived at request time and only applicable while the loan status is ON_LOAN.
+      enum: [NORMAL, DUE_SOON, OVERDUE]
     CreateTicket:
       type: object
       required: [room_id, title, description]

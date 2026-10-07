@@ -3,24 +3,141 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 
 import { LoanActions } from "@/components/loans/loan-actions";
+import { LoanDeadlineBadge } from "@/components/loans/loan-deadline-badge";
 import { LoanStatusBadge } from "@/components/loans/loan-status-badge";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { ApiError } from "@/lib/http/api-error";
 import { loanDetail } from "@/modules/loans/queries";
+import { loanDeadlineState } from "@/modules/loans/reminder-policy";
 
 function formatDate(value: unknown) {
-  return new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }).format(new Date(String(value)));
+  return new Intl.DateTimeFormat("id-ID", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date(String(value)));
 }
 
 export default async function LoanDetailPage({ params }: { params: Promise<{ loanId: string }> }) {
   const actor = await requirePageActor(["REPORTER", "ADMIN"]);
   const parsed = z.uuid().safeParse((await params).loanId);
   if (!parsed.success) notFound();
+
   const result = await withActorTransaction(actor, (tx) => loanDetail(tx, parsed.data)).catch((error) => {
     if (error instanceof ApiError && error.status === 404) notFound();
     throw error;
   });
   const loan = result.loan;
-  return <div><Link className="text-sm font-semibold text-[var(--accent-strong)]" href="/app/loans">← Kembali ke daftar</Link><div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_23rem]"><div className="grid gap-6"><section className="panel p-5 sm:p-6"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="eyebrow">Peminjaman alat</p><h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">{String(loan.purpose)}</h1></div><LoanStatusBadge status={String(loan.status)} /></div><dl className="mt-6 grid gap-4 sm:grid-cols-2"><div><dt className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--foreground-muted)]">Pemohon</dt><dd className="mt-1 font-medium">{String(loan.requester_name)}</dd></div><div><dt className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--foreground-muted)]">Periode</dt><dd className="mt-1 font-medium">{formatDate(loan.needed_from)} — {formatDate(loan.due_at)}</dd></div></dl></section><section className="panel overflow-hidden"><div className="border-b border-[var(--border)] p-5"><h2 className="text-xl font-semibold">Alat diminta</h2></div><ul className="divide-y divide-[var(--border)]">{result.items.map((item) => <li className="flex items-center justify-between gap-4 p-4" key={String(item.id)}><div><strong>{String(item.name)}</strong><p className="mt-1 font-mono text-xs text-[var(--foreground-muted)]">{String(item.code)}</p></div><span className="status-chip">{String(item.quantity)} unit</span></li>)}</ul></section>{result.allocations.length ? <section className="panel overflow-hidden"><div className="border-b border-[var(--border)] p-5"><h2 className="text-xl font-semibold">Aset dialokasikan</h2></div><ul className="divide-y divide-[var(--border)]">{result.allocations.map((item) => <li className="p-4" key={String(item.id)}><strong>{String(item.asset_code)} — {String(item.asset_name)}</strong><p className="mt-1 text-sm text-[var(--foreground-muted)]">{String(item.equipment_type_name)}, {String(item.building_name)} / {String(item.room_name)} · kondisi {String(item.current_condition)}</p>{item.return_condition ? <p className="mt-2 text-sm">Dikembalikan: {String(item.return_condition)}{item.return_notes ? ` — ${String(item.return_notes)}` : ""}</p> : null}</li>)}</ul></section> : null}<section className="panel overflow-hidden"><div className="border-b border-[var(--border)] p-5"><h2 className="text-xl font-semibold">Riwayat</h2></div><ol className="divide-y divide-[var(--border)]">{result.events.map((event) => <li className="p-4" key={String(event.id)}><strong>{String(event.event_type).replaceAll("_", " ")}</strong><p className="mt-1 text-sm text-[var(--foreground-muted)]">{formatDate(event.created_at)} · {String(event.actor_name)}</p></li>)}</ol></section>{result.issues.map((issue) => <Link className="panel block p-5 hover:bg-[var(--surface-muted)]" href={`/app/tickets/${issue.ticket_id}`} key={String(issue.ticket_id)}><p className="eyebrow">Laporan kerusakan terkait</p><strong className="mt-2 block">{String(issue.ticket_number)} — {String(issue.title)}</strong></Link>)}</div><div><LoanActions allocations={result.allocations as never} availableAssets={result.availableAssets as never} loanId={String(loan.id)} role={actor.role} status={String(loan.status)} version={Number(loan.version)} /></div></div></div>;
+  const deadlineState = loanDeadlineState(
+    String(loan.status),
+    new Date(String(loan.due_at)),
+    new Date(),
+  );
+
+  return (
+    <div>
+      <Link className="text-sm font-semibold text-[var(--accent-strong)]" href="/app/loans">
+        Kembali ke daftar
+      </Link>
+      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_23rem]">
+        <div className="grid gap-6">
+          <section className="panel p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="eyebrow">Peminjaman alat</p>
+                <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">{String(loan.purpose)}</h1>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <LoanDeadlineBadge state={deadlineState} />
+                <LoanStatusBadge status={String(loan.status)} />
+              </div>
+            </div>
+            <dl className="mt-6 grid gap-4 sm:grid-cols-2">
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--foreground-muted)]">Pemohon</dt>
+                <dd className="mt-1 font-medium">{String(loan.requester_name)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--foreground-muted)]">Periode</dt>
+                <dd className="mt-1 font-medium">{formatDate(loan.needed_from)} sampai {formatDate(loan.due_at)}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section className="panel overflow-hidden">
+            <div className="border-b border-[var(--border)] p-5"><h2 className="text-xl font-semibold">Alat diminta</h2></div>
+            <ul className="divide-y divide-[var(--border)]">
+              {result.items.map((item) => (
+                <li className="flex items-center justify-between gap-4 p-4" key={String(item.id)}>
+                  <div>
+                    <strong>{String(item.name)}</strong>
+                    <p className="mt-1 font-mono text-xs text-[var(--foreground-muted)]">{String(item.code)}</p>
+                  </div>
+                  <span className="status-chip">{String(item.quantity)} unit</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {result.allocations.length ? (
+            <section className="panel overflow-hidden">
+              <div className="border-b border-[var(--border)] p-5"><h2 className="text-xl font-semibold">Aset dialokasikan</h2></div>
+              <ul className="divide-y divide-[var(--border)]">
+                {result.allocations.map((item) => (
+                  <li className="p-4" key={String(item.id)}>
+                    <strong>{String(item.asset_code)}: {String(item.asset_name)}</strong>
+                    <p className="mt-1 text-sm text-[var(--foreground-muted)]">
+                      {String(item.equipment_type_name)}, {String(item.building_name)} / {String(item.room_name)}, kondisi {String(item.current_condition)}
+                    </p>
+                    {item.return_condition ? (
+                      <p className="mt-2 text-sm">
+                        Dikembalikan: {String(item.return_condition)}
+                        {item.return_notes ? `. Catatan: ${String(item.return_notes)}` : ""}
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          <section className="panel overflow-hidden">
+            <div className="border-b border-[var(--border)] p-5"><h2 className="text-xl font-semibold">Riwayat</h2></div>
+            <ol className="divide-y divide-[var(--border)]">
+              {result.events.map((event) => (
+                <li className="p-4" key={String(event.id)}>
+                  <strong>{String(event.event_type).replaceAll("_", " ")}</strong>
+                  <p className="mt-1 text-sm text-[var(--foreground-muted)]">
+                    {formatDate(event.created_at)}, {String(event.actor_name)}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          {result.issues.map((issue) => (
+            <Link
+              className="panel block p-5 transition-colors hover:bg-[var(--surface-muted)]"
+              href={`/app/tickets/${issue.ticket_id}`}
+              key={String(issue.ticket_id)}
+            >
+              <p className="eyebrow">Laporan kerusakan terkait</p>
+              <strong className="mt-2 block">{String(issue.ticket_number)}: {String(issue.title)}</strong>
+            </Link>
+          ))}
+        </div>
+        <div>
+          <LoanActions
+            allocations={result.allocations as never}
+            availableAssets={result.availableAssets as never}
+            loanId={String(loan.id)}
+            role={actor.role}
+            status={String(loan.status)}
+            version={Number(loan.version)}
+          />
+        </div>
+      </div>
+    </div>
+  );
 }

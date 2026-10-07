@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  loanDeadlineState,
   loanDueSoonWindowHours,
   loanReminderEventKey,
   loanReminderStage,
@@ -19,6 +20,13 @@ describe("loan deadline reminders", () => {
   it("menganggap waktu yang tepat pada batas dan setelahnya sebagai terlambat", () => {
     expect(loanReminderStage(new Date("2026-10-07T00:00:00.000Z"), evaluatedAt)).toBe("OVERDUE");
     expect(loanReminderStage(new Date("2026-10-06T23:59:59.000Z"), evaluatedAt)).toBe("OVERDUE");
+  });
+
+  it("menurunkan kondisi tenggat hanya untuk pinjaman yang sedang berjalan", () => {
+    expect(loanDeadlineState("ON_LOAN", new Date("2026-10-10T00:00:00.000Z"), evaluatedAt)).toBe("NORMAL");
+    expect(loanDeadlineState("ON_LOAN", new Date("2026-10-08T00:00:00.000Z"), evaluatedAt)).toBe("DUE_SOON");
+    expect(loanDeadlineState("ON_LOAN", new Date("2026-10-06T00:00:00.000Z"), evaluatedAt)).toBe("OVERDUE");
+    expect(loanDeadlineState("RETURNED", new Date("2026-10-06T00:00:00.000Z"), evaluatedAt)).toBeNull();
   });
 
   it("membuat event key stabil agar eksekusi ulang tidak menggandakan notifikasi", () => {

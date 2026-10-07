@@ -1,5 +1,8 @@
 export const loanDueSoonWindowHours = 48;
 
+export const loanDeadlineStates = ["NORMAL", "DUE_SOON", "OVERDUE"] as const;
+
+export type LoanDeadlineState = (typeof loanDeadlineStates)[number];
 export type LoanReminderStage = "DUE_SOON" | "OVERDUE";
 
 type LoanReminderCandidate = {
@@ -23,10 +26,22 @@ export function loanReminderStage(
   evaluatedAt: Date,
   dueSoonWindowHours = loanDueSoonWindowHours,
 ): LoanReminderStage | null {
+  const state = loanDeadlineState("ON_LOAN", dueAt, evaluatedAt, dueSoonWindowHours);
+  return state === "NORMAL" ? null : state;
+}
+
+export function loanDeadlineState(
+  status: string,
+  dueAt: Date,
+  evaluatedAt: Date,
+  dueSoonWindowHours = loanDueSoonWindowHours,
+): LoanDeadlineState | null {
+  if (status !== "ON_LOAN") return null;
+
   const millisecondsUntilDue = dueAt.getTime() - evaluatedAt.getTime();
   if (millisecondsUntilDue <= 0) return "OVERDUE";
   if (millisecondsUntilDue <= dueSoonWindowHours * 60 * 60 * 1000) return "DUE_SOON";
-  return null;
+  return "NORMAL";
 }
 
 export function loanReminderEventKey(loanId: string, stage: LoanReminderStage) {

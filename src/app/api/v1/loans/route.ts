@@ -5,16 +5,21 @@ import { apiSuccess } from "@/lib/http/response";
 import { idempotencyKey, runIdempotent } from "@/lib/security/idempotency";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { createLoanRequest } from "@/modules/loans/commands";
-import { loanStatuses } from "@/modules/loans/domain";
+import { loanStatuses, type LoanStatus } from "@/modules/loans/domain";
 import { listLoans } from "@/modules/loans/queries";
+import { loanDeadlineStates, type LoanDeadlineState } from "@/modules/loans/reminder-policy";
 import { createLoanSchema } from "@/modules/loans/schemas";
 
 export async function GET(request: Request) {
   return handleApi(request, async (requestId) => {
     const actor = await requireActor(["REPORTER", "ADMIN"]);
     const rawStatus = new URL(request.url).searchParams.get("status") ?? undefined;
-    const status = rawStatus && loanStatuses.includes(rawStatus as never) ? rawStatus : undefined;
-    const items = await withActorTransaction(actor, (tx) => listLoans(tx, status));
+    const rawDeadline = new URL(request.url).searchParams.get("deadline") ?? undefined;
+    const status = rawStatus && loanStatuses.includes(rawStatus as LoanStatus) ? rawStatus as LoanStatus : undefined;
+    const deadline = rawDeadline && loanDeadlineStates.includes(rawDeadline as LoanDeadlineState)
+      ? rawDeadline as LoanDeadlineState
+      : undefined;
+    const items = await withActorTransaction(actor, (tx) => listLoans(tx, { status, deadline }));
     return apiSuccess({ items }, 200, requestId);
   });
 }

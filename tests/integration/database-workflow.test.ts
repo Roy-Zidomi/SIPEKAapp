@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient, type User } from "@supabase/supabase
 import postgres, { type Sql, type TransactionSql } from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { listLoans } from "@/modules/loans/queries";
 import { enqueueLoanReminderNotifications } from "@/modules/loans/reminders";
 import { createNotification } from "@/modules/notifications/service";
 
@@ -370,6 +371,19 @@ suite("PostgreSQL workflow and RLS", () => {
         select id from app.notifications where resource_id = ${loans[1].id}
       `);
       expect(hiddenFromOtherReporter).toHaveLength(0);
+
+      const dueSoonLoans = await actorTransaction(ids.admin, (tx) => listLoans(tx, {
+        deadline: "DUE_SOON",
+        evaluatedAt,
+      }));
+      const overdueLoans = await actorTransaction(ids.admin, (tx) => listLoans(tx, {
+        deadline: "OVERDUE",
+        evaluatedAt,
+      }));
+      expect(dueSoonLoans.map((loan) => String(loan.id))).toContain(loans[0].id);
+      expect(dueSoonLoans.map((loan) => String(loan.deadline_state))).toContain("DUE_SOON");
+      expect(overdueLoans.map((loan) => String(loan.id))).toContain(loans[1].id);
+      expect(overdueLoans.map((loan) => String(loan.deadline_state))).toContain("OVERDUE");
     } finally {
       await sql`delete from app.notifications where resource_id in ${sql(loans.map((loan) => loan.id))}`;
       await sql`delete from app.push_subscriptions where id = ${subscriptions[0].id}`;

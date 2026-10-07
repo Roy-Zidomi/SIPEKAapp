@@ -2,6 +2,23 @@ import "server-only";
 
 import type { TransactionSql } from "@/lib/db/transaction";
 import { ApiError } from "@/lib/http/api-error";
+import type { LoanStatus } from "@/modules/loans/domain";
+import {
+  loanDueSoonWindowHours,
+  type LoanDeadlineState,
+} from "@/modules/loans/reminder-policy";
+
+export type LoanListFilters = {
+  status?: LoanStatus;
+  deadline?: LoanDeadlineState;
+  evaluatedAt?: Date;
+};
+
+export type LoanDeadlineSummary = {
+  normal: number;
+  dueSoon: number;
+  overdue: number;
+};
 
 export async function listEquipmentTypes(tx: TransactionSql) {
   return tx`
@@ -14,10 +31,20 @@ export async function listEquipmentTypes(tx: TransactionSql) {
   `;
 }
 
-export async function listLoans(tx: TransactionSql, status?: string) {
+export async function listLoans(tx: TransactionSql, filters: LoanListFilters = {}) {
+  const evaluatedAt = filters.evaluatedAt ?? new Date();
+  const windowEndsAt = new Date(evaluatedAt.getTime() + loanDueSoonWindowHours * 60 * 60 * 1000);
+  const deadline = filters.deadline ?? null;
+
   return tx`
     select loan.id, loan.purpose, loan.needed_from, loan.due_at, loan.status,
       loan.version, loan.created_at, app.display_name(loan.requester_id) as requester_name,
+      case
+        when loan.status <> 'ON_LOAN' then null
+        when loan.due_at <= ${evaluatedAt} then 'OVERDUE'
+        when loan.due_at <= ${windowEndsAt} then 'DUE_SOON'
+        else 'NORMAL'
+      end as deadline_state,
       coalesce((
         select string_agg(item.quantity::text || 'x ' || equipment_type.name, ', ' order by equipment_type.name)
         from app.loan_request_items item
@@ -25,10 +52,50 @@ export async function listLoans(tx: TransactionSql, status?: string) {
         where item.loan_request_id = loan.id
       ), '') as item_summary
     from app.loan_requests loan
-    where (${status ?? null}::text is null or loan.status = ${status ?? null})
-    order by loan.created_at desc, loan.id desc
+    where (${filters.status ?? null}::text is null or loan.status = ${filters.status ?? null})
+      and (
+        ${deadline}::text is null
+        or (${deadline} = 'NORMAL' and loan.status = 'ON_LOAN' and loan.due_at > ${windowEndsAt})
+        or (
+          ${deadline} = 'DUE_SOON'
+          and loan.status = 'ON_LOAN'
+          and loan.due_at > ${evaluatedAt}
+          and loan.due_at <= ${windowEndsAt}
+        )
+        or (${deadline} = 'OVERDUE' and loan.status = 'ON_LOAN' and loan.due_at <= ${evaluatedAt})
+      )
+    order by
+      case
+        when loan.status = 'ON_LOAN' and loan.due_at <= ${evaluatedAt} then 0
+        when loan.status = 'ON_LOAN' and loan.due_at <= ${windowEndsAt} then 1
+        else 2
+      end,
+      case when loan.status = 'ON_LOAN' and loan.due_at <= ${windowEndsAt} then loan.due_at end,
+      loan.created_at desc,
+      loan.id desc
     limit 100
   `;
+}
+
+export async function loanDeadlineSummary(
+  tx: TransactionSql,
+  evaluatedAt = new Date(),
+): Promise<LoanDeadlineSummary> {
+  const windowEndsAt = new Date(evaluatedAt.getTime() + loanDueSoonWindowHours * 60 * 60 * 1000);
+  const rows = await tx<Array<{ normal: number; due_soon: number; overdue: number }>>`
+    select
+      count(*) filter (where due_at > ${windowEndsAt})::int as normal,
+      count(*) filter (where due_at > ${evaluatedAt} and due_at <= ${windowEndsAt})::int as due_soon,
+      count(*) filter (where due_at <= ${evaluatedAt})::int as overdue
+    from app.loan_requests
+    where status = 'ON_LOAN'
+  `;
+  const summary = rows[0];
+  return {
+    normal: Number(summary?.normal ?? 0),
+    dueSoon: Number(summary?.due_soon ?? 0),
+    overdue: Number(summary?.overdue ?? 0),
+  };
 }
 
 export async function loanDetail(tx: TransactionSql, loanId: string) {

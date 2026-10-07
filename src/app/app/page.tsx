@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
+import { loanDeadlineSummary } from "@/modules/loans/queries";
 
 const guidance = {
   REPORTER: {
@@ -93,10 +94,13 @@ export default async function WorkspacePage() {
         (select count(*)::int from app.bookable_resources where is_active) as resources,
         (select count(*)::int from app.equipment_assets where is_active) as assets
     `;
+    const deadlines = await loanDeadlineSummary(tx);
     const value = rows[0];
     return [
       { label: "Booking menunggu", value: value.bookings, href: "/app/bookings?status=PENDING_APPROVAL" },
       { label: "Pinjaman menunggu", value: value.loans, href: "/app/loans?status=PENDING_APPROVAL" },
+      { label: "Jatuh tempo 48 jam", value: deadlines.dueSoon, href: "/app/loans?deadline=DUE_SOON" },
+      { label: "Pinjaman terlambat", value: deadlines.overdue, href: "/app/loans?deadline=OVERDUE" },
       { label: "Resource aktif", value: value.resources, href: "/app/admin/services" },
       { label: "Aset pinjaman", value: value.assets, href: "/app/admin/services" },
     ];
@@ -110,7 +114,7 @@ export default async function WorkspacePage() {
           <p className="mt-3 max-w-2xl leading-7 text-[var(--foreground-muted)]">{content.body}</p>
           <Link className="button button-primary mt-6" href={content.action.href}>{content.action.label}</Link>
         </div>
-        <div className="grid gap-px bg-[var(--border)] sm:grid-cols-2 xl:grid-cols-4">
+        <div className={`grid gap-px bg-[var(--border)] sm:grid-cols-2 ${actor.role === "ADMIN" ? "lg:grid-cols-3" : "xl:grid-cols-4"}`}>
           {metrics.map((metric) => <Link className="bg-[var(--surface)] p-5 transition-colors hover:bg-[var(--surface-muted)]" href={metric.href} key={metric.label}><p className="metric-label">{metric.label}</p><p className="mt-2 text-2xl font-semibold tracking-[-0.03em]">{metric.value}</p></Link>)}
         </div>
       </section>

@@ -210,6 +210,8 @@ Aset rusak masuk status pemeliharaan dan sistem membuat laporan fasilitas terkai
 
 Peminjam sebaiknya mengembalikan alat sebelum waktu yang tercantum. Sistem mengirim pengingat maksimal 48 jam menjelang batas dan peringatan bila batas terlewati; notifikasi bukan pengganti prosedur serah-terima fisik dengan Administrator.
 
+Pada daftar peminjaman, kondisi tenggat ditampilkan sebagai **Tenggat aman**, **Jatuh tempo 48 jam**, atau **Terlambat**. Kondisi ini hanya berlaku saat status proses masih **Sedang dipinjam**. Pelapor dan Administrator dapat memfilter daftar berdasarkan kondisi tenggat, sedangkan Administrator juga melihat jumlah jatuh tempo dan terlambat pada halaman ringkasan serta pusat tindakan peminjaman.
+
 ### 7.4 Helpdesk pembelajaran dan teknologi
 
 Pelapor menggunakan menu **Helpdesk** untuk masalah akun kampus, Wi-Fi, LMS, software laboratorium, atau perangkat pembelajaran. Lokasi wajib untuk kategori yang terkait jaringan/perangkat fisik dan opsional untuk layanan jarak jauh seperti akun atau LMS.
