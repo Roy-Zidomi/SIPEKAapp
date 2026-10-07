@@ -17,6 +17,15 @@ type PendingDelivery = {
   action_url: string;
 };
 
+export type PushDispatchResult = {
+  configured: boolean;
+  processed: number;
+  delivered: number;
+  failed: number;
+  retry_scheduled: number;
+  subscriptions_revoked: number;
+};
+
 export function pushConfiguration() {
   const env = serverEnv();
   if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT) return null;
@@ -38,9 +47,18 @@ function safeError(error: unknown) {
   return message.replace(/[\r\n]+/g, " ").slice(0, 500);
 }
 
-export async function dispatchPendingPushes(limit = 25) {
+export async function dispatchPendingPushes(limit = 25): Promise<PushDispatchResult> {
   const config = pushConfiguration();
-  if (!config) return { configured: false, processed: 0, delivered: 0 };
+  if (!config) {
+    return {
+      configured: false,
+      processed: 0,
+      delivered: 0,
+      failed: 0,
+      retry_scheduled: 0,
+      subscriptions_revoked: 0,
+    };
+  }
   webPush.setVapidDetails(config.subject, config.publicKey, config.privateKey);
   const sql = database();
   const deliveries = await sql.begin(async (tx) => {
@@ -72,6 +90,9 @@ export async function dispatchPendingPushes(limit = 25) {
   });
 
   let delivered = 0;
+  let failed = 0;
+  let retryScheduled = 0;
+  let subscriptionsRevoked = 0;
   for (const item of deliveries) {
     try {
       await webPush.sendNotification(
@@ -101,12 +122,15 @@ export async function dispatchPendingPushes(limit = 25) {
           set status = 'FAILED', claimed_at = null, last_error = ${safeError(error)}
           where id = ${item.id}
         `;
+        failed += 1;
+        subscriptionsRevoked += 1;
       } else if (attempts >= 5) {
         await sql`
           update app.push_deliveries
           set status = 'FAILED', claimed_at = null, last_error = ${safeError(error)}
           where id = ${item.id}
         `;
+        failed += 1;
       } else {
         const retryAt = new Date(Date.now() + Math.min(60, 2 ** attempts) * 60_000);
         await sql`
@@ -114,8 +138,16 @@ export async function dispatchPendingPushes(limit = 25) {
           set status = 'PENDING', claimed_at = null, available_at = ${retryAt}, last_error = ${safeError(error)}
           where id = ${item.id}
         `;
+        retryScheduled += 1;
       }
     }
   }
-  return { configured: true, processed: deliveries.length, delivered };
+  return {
+    configured: true,
+    processed: deliveries.length,
+    delivered,
+    failed,
+    retry_scheduled: retryScheduled,
+    subscriptions_revoked: subscriptionsRevoked,
+  };
 }

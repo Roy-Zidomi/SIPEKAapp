@@ -212,6 +212,8 @@ Peminjam sebaiknya mengembalikan alat sebelum waktu yang tercantum. Sistem mengi
 
 Pada daftar peminjaman, kondisi tenggat ditampilkan sebagai **Tenggat aman**, **Jatuh tempo 48 jam**, atau **Terlambat**. Kondisi ini hanya berlaku saat status proses masih **Sedang dipinjam**. Pelapor dan Administrator dapat memfilter daftar berdasarkan kondisi tenggat, sedangkan Administrator juga melihat jumlah jatuh tempo dan terlambat pada halaman ringkasan serta pusat tindakan peminjaman.
 
+Bagian **Otomasi pengingat** hanya terlihat oleh Administrator. Bagian ini menunjukkan kesehatan job harian, waktu dan durasi eksekusi terakhir, jumlah notifikasi, serta ringkasan outbox Web Push. Status **Perlu diperiksa** berarti Administrator perlu memeriksa Vercel Cron, `CRON_SECRET`, atau log fungsi. Detail penerima dan kunci perangkat tidak pernah ditampilkan pada panel ini.
+
 ### 7.4 Helpdesk pembelajaran dan teknologi
 
 Pelapor menggunakan menu **Helpdesk** untuk masalah akun kampus, Wi-Fi, LMS, software laboratorium, atau perangkat pembelajaran. Lokasi wajib untuk kategori yang terkait jaringan/perangkat fisik dan opsional untuk layanan jarak jauh seperti akun atau LMS.

@@ -2,7 +2,7 @@
 
 Pemetaan implementasi dan test yang otoritatif berada di [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md), bagian H dan I.
 
-Status saat ini: modul MVP utama dan ekspansi Campus Learning Services sudah ditulis. Baseline migration `006-012` dan public E2E lulus pada 30 September 2026. Pada 7 Oktober 2026, migration `013`, DB lint, 15 database/Auth integration tests, 57 unit/contract tests, HTTP smoke job, dan production build lulus untuk fitur loan reminder. Clean database reset tidak dijalankan karena bersifat destruktif; authenticated browser E2E khusus fitur ekspansi masih perlu ditambahkan.
+Status saat ini: modul MVP utama dan ekspansi Campus Learning Services sudah ditulis. Baseline migration `006-012` dan public E2E lulus pada 30 September 2026. Pada 7 Oktober 2026, migration `013-014`, DB lint, 16 database/Auth integration tests, 59 unit/contract tests, HTTP smoke job baseline, dan production build lulus untuk fitur loan reminder serta monitoring. Clean database reset tidak dijalankan karena bersifat destruktif; authenticated browser E2E khusus fitur ekspansi masih perlu ditambahkan.
 
 | Requirement group | Implementation | Evidence | Status |
 | --- | --- | --- | --- |
@@ -14,8 +14,8 @@ Status saat ini: modul MVP utama dan ekspansi Campus Learning Services sudah dit
 | Profil mandiri | Menu profil semua role, nama, password, avatar privat 1 MB, metadata akun, audit | Schema/contract test, DB integration function, build, dan local Storage smoke test | Implemented; cloud smoke pending |
 | Kesiapan ruang | Checklist terversi, ringkasan masa berlaku, temuan kritis menjadi ticket | Domain + migration contract tests, forward migration, DB lint, production build | Implemented; authenticated feature E2E pending |
 | Booking ruang/lab | Katalog, availability, approval, exclusion constraint, check-in, completion/no-show | Domain/contract + live exclusion-conflict integration test | Implemented; workflow E2E pending |
-| Peminjaman alat | Jenis/aset serial, approval/allocation, checkout/return, issue-to-ticket | Domain/contract + live allocation-conflict integration test | Implemented; damaged-return E2E pending |
-| Pengingat jatuh tempo pinjaman | Deadline derived dari `ON_LOAN` + `due_at`, job Bearer-protected, inbox/outbox push, event-key dedupe, reminder 48 jam, overdue untuk peminjam + Admin | Policy unit tests + live DB integration untuk recipient, RLS, push queue, dan retry tanpa duplikat | Implemented; cloud Cron/VAPID smoke pending |
+| Peminjaman alat | Jenis/aset serial, approval/allocation, checkout/return, issue-to-ticket, status tenggat turunan, filter, dan kartu prioritas Admin | Domain/contract + live allocation-conflict dan deadline-filter integration test | Implemented; damaged-return E2E pending |
+| Pengingat jatuh tempo pinjaman | Deadline derived dari `ON_LOAN` + `due_at`, job Bearer-protected, inbox/outbox push, event-key dedupe, reminder 48 jam, overdue untuk peminjam + Admin, audit job, serta monitoring outbox khusus Admin | Policy unit tests + live DB integration untuk recipient, RLS, push queue, dedupe, dan isolasi monitoring | Implemented; cloud Cron/VAPID smoke pending |
 | Helpdesk pembelajaran/teknologi | Kategori lokasi bersyarat, antrean terpisah, reuse ticket/assignment/verification | Schema + live location-policy/RLS/push-outbox integration test | Implemented; authenticated workflow E2E pending |
 | NFR deployment | Exact lockfile, CI, CSP/security headers, Vercel/Supabase runbook | `npm run verify`, local Supabase reset/lint, local E2E | Locally deploy-ready; cloud smoke pending |
 | NFR recovery/performance/accessibility | Runbook, pagination/indexes, responsive states | Public responsive E2E dan static checks; restore/load/screen-reader test belum dijalankan | Implemented foundation; operational tests pending |

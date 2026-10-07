@@ -76,6 +76,8 @@ npm run bootstrap:admin
 
 File `vercel.json` mendaftarkan `GET /api/v1/jobs/loan-reminders` pada `0 0 * * *` (sekali sehari pukul 00.00 UTC, sekitar 07.00-07.59 WIB pada presisi Hobby). Job memilih hanya pinjaman `ON_LOAN`, membuat satu notifikasi `DUE_SOON` dalam jendela 48 jam kepada peminjam, dan satu notifikasi `OVERDUE` kepada peminjam serta setiap Admin aktif. Jendela 48 jam mencegah reminder mendekati batas terlewat akibat interval harian dan pergeseran waktu eksekusi. Kunci event unik membuat invocation ulang aman dan tidak menggandakan pesan.
 
+Setiap eksekusi terotorisasi mencatat status, durasi, dan counter aman ke activity log append-only. Administrator dapat memeriksa eksekusi terakhir, riwayat lima job, serta jumlah outbox push dari halaman **Peminjaman**. Panel ditandai perlu diperiksa bila eksekusi terakhir gagal, dispatch push ditunda, atau belum ada job berhasil dalam 26 jam. Migration `202610070014_push_delivery_admin_monitoring.sql` memberi akses ringkasan delivery hanya kepada role `ADMIN`; endpoint dan kunci subscription tidak ditampilkan.
+
 Pada target Hobby, peringatan overdue diproses pada eksekusi harian berikutnya, bukan tepat pada detik `due_at`. Bila pilot membutuhkan interval yang lebih rapat, endpoint yang sama aman dipanggil oleh scheduler eksternal tepercaya (misalnya [Supabase Cron](https://supabase.com/docs/guides/cron)) menggunakan Bearer secret yang sama; jangan menyimpan secret tersebut di migration atau repository.
 
 Job tetap membuat inbox ketika VAPID belum tersedia. Agar pemberitahuan muncul di luar aplikasi, konfigurasi tiga variable VAPID dan minta pengguna mengaktifkan push pada perangkatnya. Kegagalan pengiriman push tidak membatalkan inbox; delivery yang transient tetap berada dalam antrean retry.
@@ -95,6 +97,7 @@ Job tetap membuat inbox ketika VAPID belum tersedia. Agar pemberitahuan muncul d
 - Reporter A tidak dapat membaca ticket/foto Reporter B.
 - Pinjaman uji dalam 48 jam menghasilkan satu reminder untuk peminjam; pinjaman lewat waktu menghasilkan satu reminder untuk peminjam dan Admin; eksekusi job kedua tidak menambah duplikat.
 - Request tanpa `Authorization: Bearer <CRON_SECRET>` ke endpoint job ditolak.
+- Panel otomasi di halaman Peminjaman Admin mencatat eksekusi sukses, tidak menampilkan data penerima, dan berubah menjadi perlu diperiksa ketika riwayat job kedaluwarsa atau gagal.
 - Admin tidak dapat triage atau memverifikasi.
 - Backup logical database serta manifest object Storage berhasil dibuat dan diuji restore di lingkungan terpisah.
 - Data demo tidak memakai nama, email, nomor telepon, foto, atau lokasi orang/institusi nyata tanpa izin.

@@ -1,11 +1,13 @@
 import Link from "next/link";
 
 import { LoanDeadlineBadge } from "@/components/loans/loan-deadline-badge";
+import { LoanReminderMonitor } from "@/components/loans/loan-reminder-monitor";
 import { LoanStatusBadge } from "@/components/loans/loan-status-badge";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { loanStatuses, type LoanStatus } from "@/modules/loans/domain";
 import { listLoans, loanDeadlineSummary } from "@/modules/loans/queries";
+import { loanReminderMonitoring } from "@/modules/loans/reminder-monitoring";
 import {
   loanDeadlineStates,
   type LoanDeadlineState,
@@ -55,6 +57,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
   const result = await withActorTransaction(actor, async (tx) => ({
     loans: await listLoans(tx, { status, deadline, evaluatedAt }),
     summary: actor.role === "ADMIN" ? await loanDeadlineSummary(tx, evaluatedAt) : null,
+    monitoring: actor.role === "ADMIN" ? await loanReminderMonitoring(tx, evaluatedAt) : null,
   }));
   const hasFilters = Boolean(status || deadline);
 
@@ -167,6 +170,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
           </div>
         )}
       </div>
+      {result.monitoring ? <LoanReminderMonitor data={result.monitoring} /> : null}
     </div>
   );
 }

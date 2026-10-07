@@ -293,7 +293,7 @@ paths:
       security:
         - cronBearer: []
       responses:
-        "200": { description: Due-soon and overdue loan notifications enqueued idempotently; pending browser pushes dispatched }
+        "200": { description: Due-soon and overdue loan notifications enqueued idempotently; pending browser pushes dispatched and safe execution counters audited }
         "401": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
   /readiness/rooms:

@@ -1,7 +1,11 @@
 import { serverEnv } from "@/lib/config/env";
-import { ApiError } from "@/lib/http/api-error";
+import { ApiError, normalizeError } from "@/lib/http/api-error";
 import { apiFailure, apiSuccess, requestId } from "@/lib/http/response";
 import { matchesBearerSecret } from "@/lib/security/bearer-secret";
+import {
+  recordLoanReminderJobRun,
+  type LoanReminderPushOutcome,
+} from "@/modules/loans/reminder-monitoring";
 import { runLoanReminderJob } from "@/modules/loans/reminders";
 import { dispatchPendingPushes } from "@/modules/notifications/push-service";
 
@@ -11,6 +15,7 @@ export const maxDuration = 60;
 
 export async function GET(request: Request) {
   const id = requestId(request);
+  let startedAt: Date | null = null;
   try {
     const secret = serverEnv().CRON_SECRET;
     if (!secret) {
@@ -20,17 +25,54 @@ export async function GET(request: Request) {
       throw new ApiError(401, "INVALID_CRON_AUTHORIZATION", "Kredensial job tidak valid.");
     }
 
+    startedAt = new Date();
     const reminders = await runLoanReminderJob();
-    let push: Awaited<ReturnType<typeof dispatchPendingPushes>> | { configured: boolean; processed: number; delivered: number; deferred: true };
+    let push: LoanReminderPushOutcome;
     try {
       push = await dispatchPendingPushes();
     } catch (error) {
       console.warn("Scheduled push dispatch deferred", { requestId: id, error });
-      push = { configured: true, processed: 0, delivered: 0, deferred: true };
+      push = {
+        configured: true,
+        processed: 0,
+        delivered: 0,
+        failed: 0,
+        retry_scheduled: 0,
+        subscriptions_revoked: 0,
+        deferred: true,
+      };
+    }
+    const completedAt = new Date();
+    try {
+      await recordLoanReminderJobRun({
+        requestId: id,
+        status: "SUCCEEDED",
+        startedAt,
+        completedAt,
+        reminders,
+        push,
+      });
+    } catch (monitoringError) {
+      console.error("Loan reminder job monitoring failed", { requestId: id, error: monitoringError });
     }
     console.info("Loan reminder job completed", { requestId: id, ...reminders, push });
     return apiSuccess({ reminders, push }, 200, id);
   } catch (error) {
+    if (startedAt) {
+      const normalized = normalizeError(error);
+      try {
+        await recordLoanReminderJobRun({
+          requestId: id,
+          status: "FAILED",
+          startedAt,
+          completedAt: new Date(),
+          errorCode: normalized.code,
+          errorMessage: normalized.message,
+        });
+      } catch (monitoringError) {
+        console.error("Loan reminder job monitoring failed", { requestId: id, error: monitoringError });
+      }
+    }
     console.error("Loan reminder job failed", { requestId: id, error });
     return apiFailure(error, id);
   }

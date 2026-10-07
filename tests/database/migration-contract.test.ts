@@ -16,6 +16,7 @@ const pushMigration = readFileSync(resolve("supabase/migrations/202609300010_bro
 const notificationCompatibilityMigration = readFileSync(resolve("supabase/migrations/202609300011_notification_insert_compatibility.sql"), "utf8");
 const notificationPolicyFixMigration = readFileSync(resolve("supabase/migrations/202609300012_ticket_notification_policy_fix.sql"), "utf8");
 const notificationIdempotencyMigration = readFileSync(resolve("supabase/migrations/202610070013_notification_idempotency_function.sql"), "utf8");
+const pushMonitoringMigration = readFileSync(resolve("supabase/migrations/202610070014_push_delivery_admin_monitoring.sql"), "utf8");
 
 describe("database migration contract", () => {
   it("menyimpan domain pada schema privat dan menutup akses browser langsung", () => {
@@ -125,5 +126,11 @@ describe("database migration contract", () => {
     expect(notificationIdempotencyMigration).toContain("create function app.create_notification_if_absent");
     expect(notificationIdempotencyMigration).toContain("security invoker");
     expect(notificationIdempotencyMigration).toContain("violated_constraint = 'notifications_event_key_key'");
+  });
+
+  it("membatasi monitoring outbox push hanya untuk Administrator", () => {
+    expect(pushMonitoringMigration).toContain("create policy push_deliveries_admin_read");
+    expect(pushMonitoringMigration).toContain("app.current_actor_role() = 'ADMIN'");
+    expect(pushMonitoringMigration).toContain("grant select on app.push_deliveries to fixflow_runtime");
   });
 });

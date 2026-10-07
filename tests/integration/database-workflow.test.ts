@@ -3,6 +3,10 @@ import postgres, { type Sql, type TransactionSql } from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { listLoans } from "@/modules/loans/queries";
+import {
+  insertLoanReminderJobRun,
+  loanReminderMonitoring,
+} from "@/modules/loans/reminder-monitoring";
 import { enqueueLoanReminderNotifications } from "@/modules/loans/reminders";
 import { createNotification } from "@/modules/notifications/service";
 
@@ -389,5 +393,92 @@ suite("PostgreSQL workflow and RLS", () => {
       await sql`delete from app.push_subscriptions where id = ${subscriptions[0].id}`;
       await sql`delete from app.loan_requests where id in ${sql(loans.map((loan) => loan.id))}`;
     }
+  });
+
+  it("monitoring job dan outbox hanya menampilkan ringkasan kepada Admin", async () => {
+    class IntentionalRollback extends Error {}
+
+    const requestId = crypto.randomUUID();
+    const evaluatedAt = new Date();
+    let assertionsCompleted = false;
+    try {
+      await sql.begin(async (tx) => {
+        await insertLoanReminderJobRun(tx, {
+          requestId,
+          status: "SUCCEEDED",
+          startedAt: evaluatedAt,
+          completedAt: new Date(evaluatedAt.getTime() + 250),
+          reminders: {
+            evaluated_at: evaluatedAt.toISOString(),
+            due_soon_window_hours: 48,
+            candidates: 2,
+            due_soon_loans: 1,
+            overdue_loans: 1,
+            notifications_created: 3,
+          },
+          push: {
+            configured: true,
+            processed: 1,
+            delivered: 1,
+            failed: 0,
+            retry_scheduled: 0,
+            subscriptions_revoked: 0,
+          },
+        });
+
+        const subscriptions = await tx<Array<{ id: string }>>`
+          insert into app.push_subscriptions (user_id, endpoint, p256dh, auth_secret)
+          values (
+            ${ids.reporterA},
+            ${`https://push.example.test/monitor-${crypto.randomUUID()}`},
+            ${"C".repeat(65)},
+            ${"D".repeat(24)}
+          )
+          returning id
+        `;
+        const notifications = await tx<Array<{ id: string }>>`
+          insert into app.notifications
+            (recipient_id, ticket_id, type, title, body, resource_type, resource_id, event_key, action_url)
+          values (
+            ${ids.reporterA},
+            ${ticketWithAssignment},
+            'TICKET_UPDATE',
+            'Fixture monitoring push',
+            'Fixture privat untuk menguji ringkasan outbox.',
+            'TICKET',
+            ${ticketWithAssignment},
+            ${`MONITOR:${requestId}`},
+            ${`/app/tickets/${ticketWithAssignment}`}
+          )
+          returning id
+        `;
+
+        await tx`set local role fixflow_runtime`;
+        await tx`select set_config('app.actor_id', ${ids.admin}, true)`;
+        const adminView = await loanReminderMonitoring(tx, new Date(evaluatedAt.getTime() + 1_000));
+        expect(adminView.health).toBe("HEALTHY");
+        expect(adminView.recentRuns[0]).toMatchObject({ requestId, status: "SUCCEEDED", durationMs: 250 });
+        expect(adminView.deliveries.pending).toBeGreaterThanOrEqual(1);
+
+        await tx`reset role`;
+        await tx`set local role fixflow_runtime`;
+        await tx`select set_config('app.actor_id', ${ids.reporterA}, true)`;
+        const reporterView = await loanReminderMonitoring(tx, new Date(evaluatedAt.getTime() + 1_000));
+        expect(reporterView.recentRuns).toHaveLength(0);
+        expect(reporterView.deliveries.pending).toBe(0);
+
+        const reporterDeliveries = await tx`
+          select id from app.push_deliveries
+          where notification_id = ${notifications[0].id}
+            and subscription_id = ${subscriptions[0].id}
+        `;
+        expect(reporterDeliveries).toHaveLength(0);
+        assertionsCompleted = true;
+        throw new IntentionalRollback();
+      });
+    } catch (error) {
+      if (!(error instanceof IntentionalRollback)) throw error;
+    }
+    expect(assertionsCompleted).toBe(true);
   });
 });
