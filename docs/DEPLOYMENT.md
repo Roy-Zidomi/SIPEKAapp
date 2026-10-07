@@ -1,12 +1,13 @@
 # Runbook deployment demo: Vercel + Supabase Free
 
-Terakhir diverifikasi: 23 September 2026. Periksa kembali pricing dan limit sebelum deployment karena kebijakan penyedia dapat berubah.
+Terakhir diverifikasi: 7 Oktober 2026. Periksa kembali pricing dan limit sebelum deployment karena kebijakan penyedia dapat berubah.
 
 ## 1. Kelayakan free tier
 
 Arsitektur tidak memerlukan layanan berbayar untuk demo kecil:
 
 - Vercel dapat membangun Next.js langsung dari repository. Hobby ditujukan untuk penggunaan personal/nonkomersial; deployment resmi institusi perlu mengecek kelayakan plan dan kebijakan penggunaan terbaru di [Vercel Hobby plan](https://vercel.com/docs/plans/hobby).
+- Vercel Cron tersedia pada Hobby tanpa biaya tambahan, tetapi setiap job hanya dapat berjalan sekali sehari dan invocation dapat bergeser sampai 59 menit dalam jam yang dipilih. Rujuk [usage and pricing Cron](https://vercel.com/docs/cron-jobs/usage-and-pricing) dan [pengelolaan Cron](https://vercel.com/docs/cron-jobs/manage-cron-jobs).
 - Supabase Free menyediakan Auth, PostgreSQL, dan private Storage, tetapi project tidak aktif dapat dijeda dan backup harian terkelola tidak termasuk Free. Rujuk [Supabase billing](https://supabase.com/docs/guides/platform/billing-on-supabase), [pricing](https://supabase.com/pricing), dan [database backups](https://supabase.com/docs/guides/platform/backups).
 - Email bawaan Supabase bukan jalur produksi umum. OTP pemulihan kata sandi membutuhkan custom SMTP. Brevo Free menyediakan 300 email per hari dan Resend Free menyediakan 100 email per hari; periksa kembali limit sebelum peluncuran. Rujuk [SMTP Supabase](https://supabase.com/docs/guides/auth/auth-smtp), [Brevo Free](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan), dan [Resend pricing](https://resend.com/pricing).
 
@@ -65,6 +66,7 @@ npm run bootstrap:admin
 | `CSRF_SECRET` | Server only | Acak, minimal 32 karakter. |
 | `IDEMPOTENCY_HASH_SECRET` | Server only | Acak dan berbeda dari secret lain. |
 | `RATE_LIMIT_HASH_SECRET` | Server only | Acak dan berbeda dari secret lain. |
+| `CRON_SECRET` | Server only | Acak minimal 32 karakter; Vercel mengirimkannya sebagai Bearer token ke job terjadwal. |
 | `DB_POOL_MAX` | Server only | `3` untuk awal free tier. |
 | `VAPID_PUBLIC_KEY` | Server only | Public key Web Push; buat dengan `npm run push:keys`. |
 | `VAPID_PRIVATE_KEY` | Server only | Private key Web Push; jangan pernah diekspos ke browser/repository. |
@@ -72,7 +74,13 @@ npm run bootstrap:admin
 
 `DATABASE_MIGRATION_URL`, bootstrap credentials, dan migration secret tidak perlu disimpan di Vercel runtime.
 
-5. Deploy. Setelah berhasil, periksa `/api/v1/health`, login, satu alur laporan penuh, akses role yang dilarang, signed URL lampiran, aktivasi push pada HTTPS, dan satu pengiriman push end-to-end.
+File `vercel.json` mendaftarkan `GET /api/v1/jobs/loan-reminders` pada `0 0 * * *` (sekali sehari pukul 00.00 UTC, sekitar 07.00-07.59 WIB pada presisi Hobby). Job memilih hanya pinjaman `ON_LOAN`, membuat satu notifikasi `DUE_SOON` dalam jendela 48 jam kepada peminjam, dan satu notifikasi `OVERDUE` kepada peminjam serta setiap Admin aktif. Jendela 48 jam mencegah reminder mendekati batas terlewat akibat interval harian dan pergeseran waktu eksekusi. Kunci event unik membuat invocation ulang aman dan tidak menggandakan pesan.
+
+Pada target Hobby, peringatan overdue diproses pada eksekusi harian berikutnya, bukan tepat pada detik `due_at`. Bila pilot membutuhkan interval yang lebih rapat, endpoint yang sama aman dipanggil oleh scheduler eksternal tepercaya (misalnya [Supabase Cron](https://supabase.com/docs/guides/cron)) menggunakan Bearer secret yang sama; jangan menyimpan secret tersebut di migration atau repository.
+
+Job tetap membuat inbox ketika VAPID belum tersedia. Agar pemberitahuan muncul di luar aplikasi, konfigurasi tiga variable VAPID dan minta pengguna mengaktifkan push pada perangkatnya. Kegagalan pengiriman push tidak membatalkan inbox; delivery yang transient tetap berada dalam antrean retry.
+
+5. Deploy. Setelah berhasil, periksa `/api/v1/health`, login, satu alur laporan penuh, akses role yang dilarang, signed URL lampiran, aktivasi push pada HTTPS, satu pengiriman push end-to-end, serta satu eksekusi job reminder dari halaman Cron Jobs atau request Bearer terkontrol.
 
 ## 5. Preflight sebelum membagikan URL
 
@@ -85,6 +93,8 @@ npm run bootstrap:admin
 - Bucket `ticket-attachments` dan `profile-avatars` tetap private.
 - Penggantian nama, kata sandi, pemasangan foto profil maksimal 1 MB, dan penghapusan foto berhasil untuk satu akun uji.
 - Reporter A tidak dapat membaca ticket/foto Reporter B.
+- Pinjaman uji dalam 48 jam menghasilkan satu reminder untuk peminjam; pinjaman lewat waktu menghasilkan satu reminder untuk peminjam dan Admin; eksekusi job kedua tidak menambah duplikat.
+- Request tanpa `Authorization: Bearer <CRON_SECRET>` ke endpoint job ditolak.
 - Admin tidak dapat triage atau memverifikasi.
 - Backup logical database serta manifest object Storage berhasil dibuat dan diuji restore di lingkungan terpisah.
 - Data demo tidak memakai nama, email, nomor telepon, foto, atau lokasi orang/institusi nyata tanpa izin.

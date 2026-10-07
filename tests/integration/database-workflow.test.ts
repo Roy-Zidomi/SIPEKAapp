@@ -2,6 +2,9 @@ import { createClient, type SupabaseClient, type User } from "@supabase/supabase
 import postgres, { type Sql, type TransactionSql } from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { enqueueLoanReminderNotifications } from "@/modules/loans/reminders";
+import { createNotification } from "@/modules/notifications/service";
+
 const run = process.env.RUN_DB_INTEGRATION === "1";
 const suite = run ? describe : describe.skip;
 
@@ -247,14 +250,19 @@ suite("PostgreSQL workflow and RLS", () => {
       `);
       expect(policyCheck[0]?.allowed).toBe(true);
 
-      await actorTransaction(ids.reporterA, (tx) => tx`
-        insert into app.notifications
-          (recipient_id, ticket_id, type, resource_type, resource_id, event_key, title, body, action_url)
-        values
-          (${ids.coordinator}, ${tickets[0].id}, 'TICKET_UPDATE', 'TICKET', ${tickets[0].id},
-           ${`INTEGRATION:${tickets[0].id}`}, 'Permintaan helpdesk baru',
-           'Pelapor mengirim permintaan bantuan.', ${`/app/tickets/${tickets[0].id}`})
-      `);
+      const notificationInput = {
+        recipientId: ids.coordinator,
+        ticketId: tickets[0].id,
+        type: "TICKET_UPDATE" as const,
+        resourceType: "TICKET" as const,
+        resourceId: tickets[0].id,
+        eventKey: `INTEGRATION:${tickets[0].id}`,
+        title: "Permintaan helpdesk baru",
+        body: "Pelapor mengirim permintaan bantuan.",
+        actionUrl: `/app/tickets/${tickets[0].id}`,
+      };
+      expect(await actorTransaction(ids.reporterA, (tx) => createNotification(tx, notificationInput))).toBe(true);
+      expect(await actorTransaction(ids.reporterA, (tx) => createNotification(tx, notificationInput))).toBe(false);
       const notifications = await sql<Array<{ id: string }>>`
         select id from app.notifications where recipient_id = ${ids.coordinator}
           and event_key = ${`INTEGRATION:${tickets[0].id}`}
@@ -297,6 +305,74 @@ suite("PostgreSQL workflow and RLS", () => {
       `)).rejects.toMatchObject({ code: "23P01" });
     } finally {
       await sql`delete from app.loan_allocations where loan_request_id in ${sql(loans.map((loan) => loan.id))}`;
+      await sql`delete from app.loan_requests where id in ${sql(loans.map((loan) => loan.id))}`;
+    }
+  });
+
+  it("job deadline membuat reminder privat, mengantrikan push, dan aman dieksekusi ulang", async () => {
+    const evaluatedAt = new Date("2030-01-15T00:00:00.000Z");
+    const dueSoonAt = new Date("2030-01-16T00:00:00.000Z");
+    const overdueAt = new Date("2030-01-14T12:00:00.000Z");
+    const neededFrom = new Date("2030-01-12T00:00:00.000Z");
+    const loans = await sql<Array<{ id: string }>>`
+      insert into app.loan_requests
+        (requester_id, purpose, needed_from, due_at, status, decided_by, decided_at,
+         checked_out_by, checked_out_at)
+      values
+        (${ids.reporterA}, 'Reminder integration mendekati batas', ${neededFrom}, ${dueSoonAt},
+         'ON_LOAN', ${ids.admin}, ${neededFrom}, ${ids.admin}, ${neededFrom}),
+        (${ids.reporterB}, 'Reminder integration melewati batas', ${neededFrom}, ${overdueAt},
+         'ON_LOAN', ${ids.admin}, ${neededFrom}, ${ids.admin}, ${neededFrom})
+      returning id
+    `;
+    const endpoint = `https://push.example.test/reminder-${crypto.randomUUID()}`;
+    const subscriptions = await actorTransaction(ids.reporterA, (tx) => tx<Array<{ id: string }>>`
+      insert into app.push_subscriptions (user_id, endpoint, p256dh, auth_secret)
+      values (${ids.reporterA}, ${endpoint}, ${"A".repeat(65)}, ${"B".repeat(24)})
+      returning id
+    `);
+
+    try {
+      const admins = await sql<Array<{ id: string }>>`
+        select user_id as id from app.active_user_ids_for_role('ADMIN')
+      `;
+      const first = await sql.begin((tx) => enqueueLoanReminderNotifications(tx, evaluatedAt));
+      expect(first).toMatchObject({
+        candidates: 2,
+        due_soon_loans: 1,
+        overdue_loans: 1,
+        notifications_created: 2 + admins.length,
+      });
+
+      const second = await sql.begin((tx) => enqueueLoanReminderNotifications(tx, evaluatedAt));
+      expect(second.notifications_created).toBe(0);
+
+      const notifications = await sql<Array<{ id: string; recipient_id: string; resource_id: string; event_key: string }>>`
+        select id, recipient_id, resource_id, event_key
+        from app.notifications
+        where resource_id in ${sql(loans.map((loan) => loan.id))}
+        order by recipient_id, event_key
+      `;
+      expect(notifications).toHaveLength(2 + admins.length);
+      expect(notifications.filter((item) => item.resource_id === loans[0].id)).toHaveLength(1);
+      expect(notifications.filter((item) => item.resource_id === loans[1].id)).toHaveLength(1 + admins.length);
+
+      const delivery = await sql`
+        select delivery.id
+        from app.push_deliveries delivery
+        join app.notifications notification on notification.id = delivery.notification_id
+        where delivery.subscription_id = ${subscriptions[0].id}
+          and notification.resource_id = ${loans[0].id}
+      `;
+      expect(delivery).toHaveLength(1);
+
+      const hiddenFromOtherReporter = await actorTransaction(ids.reporterA, (tx) => tx`
+        select id from app.notifications where resource_id = ${loans[1].id}
+      `);
+      expect(hiddenFromOtherReporter).toHaveLength(0);
+    } finally {
+      await sql`delete from app.notifications where resource_id in ${sql(loans.map((loan) => loan.id))}`;
+      await sql`delete from app.push_subscriptions where id = ${subscriptions[0].id}`;
       await sql`delete from app.loan_requests where id in ${sql(loans.map((loan) => loan.id))}`;
     }
   });

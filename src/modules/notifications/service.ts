@@ -28,16 +28,14 @@ type NotificationInput = {
 };
 
 export async function createNotification(tx: TransactionSql, input: NotificationInput) {
-  await tx`
-    insert into app.notifications
-      (recipient_id, ticket_id, assignment_id, type, resource_type, resource_id,
-       event_key, title, body, action_url)
-    values
-      (${input.recipientId}, ${input.ticketId ?? null}, ${input.assignmentId ?? null},
-       ${input.type}, ${input.resourceType}, ${input.resourceId}, ${input.eventKey},
-       ${input.title}, ${input.body}, ${input.actionUrl})
-    on conflict (recipient_id, event_key) do nothing
+  const rows = await tx<Array<{ created: boolean }>>`
+    select app.create_notification_if_absent(
+      ${input.recipientId}, ${input.ticketId ?? null}, ${input.assignmentId ?? null},
+      ${input.type}, ${input.resourceType}, ${input.resourceId}, ${input.eventKey},
+      ${input.title}, ${input.body}, ${input.actionUrl}
+    ) as created
   `;
+  return rows[0]?.created ?? false;
 }
 
 export async function notifyTicketStakeholders(

@@ -74,6 +74,14 @@ Push hanya aktif pada browser/perangkat tersebut dan dapat dinonaktifkan dari ha
 
 Pemberitahuan tidak disebarkan ke semua akun. Contohnya, laporan baru dikirim ke Koordinator, penugasan hanya ke Teknisi terpilih, dan keputusan booking/peminjaman dikirim kembali kepada pemohon.
 
+Untuk peminjaman yang sudah di-checkout, sistem juga membuat pengingat otomatis:
+
+- dalam 48 jam sebelum batas pengembalian, peminjam menerima pengingat;
+- setelah batas terlewati, peminjam dan Administrator menerima peringatan keterlambatan;
+- setiap tahap hanya dibuat satu kali meskipun job sistem dijalankan ulang.
+
+Pesan selalu tersedia di inbox **Notifikasi**. Agar pesan juga muncul ketika SIPEKA tidak sedang dibuka, aktifkan push pada setiap browser/perangkat yang ingin digunakan.
+
 ## 4. Panduan Pelapor
 
 ### 4.1 Membuat akun
@@ -199,6 +207,8 @@ Database menolak dua booking aktif yang bertabrakan pada resource sama. Pembatal
 4. Saat alat kembali, Administrator mencatat kondisi setiap aset.
 
 Aset rusak masuk status pemeliharaan dan sistem membuat laporan fasilitas terkait secara otomatis.
+
+Peminjam sebaiknya mengembalikan alat sebelum waktu yang tercantum. Sistem mengirim pengingat maksimal 48 jam menjelang batas dan peringatan bila batas terlewati; notifikasi bukan pengganti prosedur serah-terima fisik dengan Administrator.
 
 ### 7.4 Helpdesk pembelajaran dan teknologi
 

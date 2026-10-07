@@ -18,6 +18,7 @@ tags:
   - name: Helpdesk
   - name: Attachments
   - name: Admin
+  - name: Internal
 paths:
   /health:
     get:
@@ -286,6 +287,15 @@ paths:
       tags: [Notifications]
       responses:
         "200": { description: Browser subscription revoked for the current account }
+  /jobs/loan-reminders:
+    get:
+      tags: [Internal]
+      security:
+        - cronBearer: []
+      responses:
+        "200": { description: Due-soon and overdue loan notifications enqueued idempotently; pending browser pushes dispatched }
+        "401": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
   /readiness/rooms:
     get:
       tags: [Readiness]
@@ -416,6 +426,9 @@ components:
       type: apiKey
       in: cookie
       name: sb-access-token
+    cronBearer:
+      type: http
+      scheme: bearer
   parameters:
     TicketId:
       in: path

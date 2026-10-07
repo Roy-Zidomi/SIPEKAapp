@@ -15,6 +15,7 @@ const loanMigration = readFileSync(resolve("supabase/migrations/202609290009_equ
 const pushMigration = readFileSync(resolve("supabase/migrations/202609300010_browser_push_notifications.sql"), "utf8");
 const notificationCompatibilityMigration = readFileSync(resolve("supabase/migrations/202609300011_notification_insert_compatibility.sql"), "utf8");
 const notificationPolicyFixMigration = readFileSync(resolve("supabase/migrations/202609300012_ticket_notification_policy_fix.sql"), "utf8");
+const notificationIdempotencyMigration = readFileSync(resolve("supabase/migrations/202610070013_notification_idempotency_function.sql"), "utf8");
 
 describe("database migration contract", () => {
   it("menyimpan domain pada schema privat dan menutup akses browser langsung", () => {
@@ -121,5 +122,8 @@ describe("database migration contract", () => {
     expect(notificationCompatibilityMigration).toContain("new.resource_id := coalesce(new.resource_id, new.ticket_id)");
     expect(notificationPolicyFixMigration).toContain("create function app.can_create_ticket_notification");
     expect(notificationPolicyFixMigration).toContain("app.can_create_ticket_notification(resource_id, recipient_id)");
+    expect(notificationIdempotencyMigration).toContain("create function app.create_notification_if_absent");
+    expect(notificationIdempotencyMigration).toContain("security invoker");
+    expect(notificationIdempotencyMigration).toContain("violated_constraint = 'notifications_event_key_key'");
   });
 });

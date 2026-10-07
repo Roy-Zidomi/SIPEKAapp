@@ -14,6 +14,7 @@ Pusat layanan operasional pembelajaran kampus: pelaporan fasilitas, kesiapan rua
 - Kesiapan ruang berbasis checklist; temuan kritis otomatis membuat laporan fasilitas terkait.
 - Booking ruang/laboratorium dengan pemeriksaan ketersediaan, persetujuan Admin, anti-double-booking, check-in, dan penyelesaian.
 - Peminjaman alat per aset serial dengan persetujuan, checkout, kondisi pengembalian, dan laporan otomatis untuk alat rusak.
+- Pengingat batas pengembalian otomatis: peminjam diberi tahu dalam 48 jam sebelum jatuh tempo; pinjaman terlambat diberitahukan kepada peminjam dan Administrator.
 - Helpdesk akun, Wi-Fi, LMS, software laboratorium, dan perangkat pembelajaran menggunakan workflow ticket yang sama.
 - Inbox privat dan Web Push per perangkat. Penugasan hanya dikirim kepada teknisi yang dipilih; event lain diarahkan kepada stakeholder terkait.
 - Profil mandiri untuk semua role: foto privat, nama tampilan, kata sandi, dan informasi akun.
@@ -40,6 +41,13 @@ npm run dev
 Setelah `npx supabase start`, salin URL serta publishable/secret key lokal ke `.env.local`. Isi secret aplikasi dengan nilai acak minimal 32 karakter. Jangan commit `.env.local`.
 
 Web Push bersifat opsional. Jalankan `npm run push:keys`, lalu salin `publicKey` dan `privateKey` ke `VAPID_PUBLIC_KEY` dan `VAPID_PRIVATE_KEY`; isi `VAPID_SUBJECT` dengan alamat `mailto:` pengelola. Tanpa ketiga nilai ini, inbox notifikasi tetap berfungsi tetapi tombol aktivasi push memberi tahu bahwa server belum dikonfigurasi.
+
+Pengingat jatuh tempo memakai job terautentikasi. Isi `CRON_SECRET` dengan nilai acak minimal 32 karakter. Pada Vercel, [vercel.json](vercel.json) menjalankan job sekali sehari sekitar pukul 07.00 WIB; inbox tetap dibuat tanpa VAPID, sedangkan pemberitahuan di luar aplikasi memerlukan Web Push aktif pada perangkat pengguna. Untuk menguji job secara lokal saat aplikasi berjalan:
+
+```powershell
+$headers = @{ Authorization = "Bearer nilai-CRON_SECRET-yang-sama" }
+Invoke-RestMethod -Headers $headers http://localhost:3000/api/v1/jobs/loan-reminders
+```
 
 Registrasi pelapor tersedia di `http://localhost:3000/register` dan langsung membuat sesi tanpa OTP. Pemulihan kata sandi tersedia di `http://localhost:3000/forgot-password`; pada lingkungan lokal, email OTP recovery tidak dikirim ke internet dan dapat dibuka gratis melalui inbox Supabase di `http://127.0.0.1:54324`. Setelah mengubah `supabase/config.toml` atau template email, restart layanan Supabase agar konfigurasi diterapkan.
 

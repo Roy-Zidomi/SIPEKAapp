@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ApiError, normalizeError } from "@/lib/http/api-error";
 import { parsePagination } from "@/lib/http/pagination";
+import { matchesBearerSecret } from "@/lib/security/bearer-secret";
 import { assertTrustedOrigin } from "@/lib/security/origin";
 
 describe("HTTP contracts", () => {
@@ -63,5 +64,13 @@ describe("HTTP contracts", () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+
+  it("hanya menerima bearer secret job yang sama persis", () => {
+    const secret = "cron-secret-yang-panjang-dan-acak-1234567890";
+    expect(matchesBearerSecret(`Bearer ${secret}`, secret)).toBe(true);
+    expect(matchesBearerSecret(`Bearer ${secret}-salah`, secret)).toBe(false);
+    expect(matchesBearerSecret(secret, secret)).toBe(false);
+    expect(matchesBearerSecret(null, secret)).toBe(false);
   });
 });
