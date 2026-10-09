@@ -14,6 +14,7 @@ import {
   loanDeadlineStates,
   type LoanDeadlineState,
 } from "@/modules/loans/reminder-policy";
+import { formatDateTime } from "@/lib/format/datetime";
 
 export const metadata: Metadata = { title: "Peminjaman alat" };
 
@@ -30,14 +31,6 @@ const deadlineFilterLabels: Record<LoanDeadlineState, string> = {
 
 function firstValue(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
-}
-
-function formatDate(value: unknown) {
-  return new Intl.DateTimeFormat("id-ID", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Asia/Jakarta",
-  }).format(new Date(String(value)));
 }
 
 function normalizedDeadline(value: unknown): LoanDeadlineState | null {
@@ -147,8 +140,8 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                     href={`/app/loans/${loan.id}`}
                   >
                     <div>
-                      <p className="font-mono text-xs font-semibold text-[var(--accent-strong)]">{formatDate(loan.needed_from)}</p>
-                      <p className="mt-1 text-xs text-[var(--foreground-muted)]">Kembali {formatDate(loan.due_at)}</p>
+                      <p className="font-mono text-xs font-semibold text-[var(--accent-strong)]">{formatDateTime(loan.needed_from)}</p>
+                      <p className="mt-1 text-xs text-[var(--foreground-muted)]">Kembali {formatDateTime(loan.due_at)}</p>
                     </div>
                     <div className="min-w-0">
                       <h2 className="font-semibold">{String(loan.item_summary)}</h2>

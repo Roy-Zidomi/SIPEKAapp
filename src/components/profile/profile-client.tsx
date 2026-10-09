@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ClientApiError, mutateApi } from "@/lib/http/client";
 import { roleLabels } from "@/lib/labels";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { formatLongDate } from "@/lib/format/datetime";
 
 export type ProfileView = {
   id: string;
@@ -22,13 +23,6 @@ export type ProfileView = {
 
 function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "U";
-}
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("id-ID", {
-    dateStyle: "long",
-    timeZone: "Asia/Jakarta",
-  }).format(new Date(value));
 }
 
 function errorText(caught: unknown, fallback: string) {
@@ -247,8 +241,8 @@ export function ProfileClient({ initialProfile }: Readonly<{ initialProfile: Pro
         <dl className="detail-grid p-5 sm:p-6">
           <div><dt>Role</dt><dd>{roleLabels[profile.role]}</dd></div>
           <div><dt>Status akun</dt><dd><span className={`badge ${profile.is_active ? "badge-success" : "badge-danger"}`}>{profile.is_active ? "Aktif" : "Nonaktif"}</span></dd></div>
-          <div><dt>Terdaftar sejak</dt><dd>{formatDate(profile.created_at)}</dd></div>
-          <div><dt>Terakhir diperbarui</dt><dd>{formatDate(profile.updated_at)}</dd></div>
+          <div><dt>Terdaftar sejak</dt><dd>{formatLongDate(profile.created_at)}</dd></div>
+          <div><dt>Terakhir diperbarui</dt><dd>{formatLongDate(profile.updated_at)}</dd></div>
           <div><dt>ID pengguna</dt><dd className="break-all font-mono text-xs">{profile.id}</dd></div>
         </dl>
         <p className="border-t border-[var(--border)] p-5 text-xs leading-5 text-[var(--foreground-muted)] sm:p-6">Email, role, dan status akun hanya dapat diubah melalui pengelola sistem.</p>

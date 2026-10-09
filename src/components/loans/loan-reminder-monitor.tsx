@@ -1,18 +1,11 @@
 import type { LoanReminderMonitoring } from "@/modules/loans/reminder-monitoring";
+import { formatDateTime } from "@/lib/format/datetime";
 
 const healthPresentation = {
   HEALTHY: { label: "Sehat", className: "badge-success" },
   DEGRADED: { label: "Perlu diperiksa", className: "badge-danger" },
   WAITING: { label: "Menunggu eksekusi", className: "badge-warning" },
 } as const;
-
-function formatDate(value: Date) {
-  return new Intl.DateTimeFormat("id-ID", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Asia/Jakarta",
-  }).format(value);
-}
 
 function formatDuration(milliseconds: number) {
   if (milliseconds < 1_000) return `${milliseconds} ms`;
@@ -49,7 +42,7 @@ export function LoanReminderMonitor({ data }: { data: LoanReminderMonitoring }) 
       <dl className="grid gap-px bg-[var(--border)] sm:grid-cols-2 lg:grid-cols-4">
         <div className="bg-[var(--surface)] p-4">
           <dt className="metric-label">Eksekusi terakhir</dt>
-          <dd className="mt-2 font-semibold">{lastRun ? formatDate(lastRun.completedAt) : "Belum tersedia"}</dd>
+          <dd className="mt-2 font-semibold">{lastRun ? formatDateTime(lastRun.completedAt) : "Belum tersedia"}</dd>
         </div>
         <div className="bg-[var(--surface)] p-4">
           <dt className="metric-label">Durasi</dt>
@@ -89,7 +82,7 @@ export function LoanReminderMonitor({ data }: { data: LoanReminderMonitoring }) 
               <tbody>
                 {data.recentRuns.slice(0, 5).map((run) => (
                   <tr key={run.requestId}>
-                    <td>{formatDate(run.completedAt)}</td>
+                    <td>{formatDateTime(run.completedAt)}</td>
                     <td>
                       <span className={`badge ${run.status === "SUCCEEDED" ? "badge-success" : "badge-danger"}`}>
                         {run.status === "SUCCEEDED" ? "Berhasil" : "Gagal"}

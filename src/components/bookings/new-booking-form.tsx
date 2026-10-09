@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
+import { campusLocalToIso } from "@/lib/format/datetime";
 import { getApi, mutateApi } from "@/lib/http/client";
 
 type Resource = {
@@ -20,10 +21,6 @@ type Resource = {
   features: Array<{ id: string; name: string }>;
 };
 
-function asIso(value: FormDataEntryValue | null) {
-  return value ? new Date(String(value)).toISOString() : "";
-}
-
 export function NewBookingForm({ initialResources }: { initialResources: Resource[] }) {
   const router = useRouter();
   const [resources, setResources] = useState(initialResources);
@@ -33,8 +30,8 @@ export function NewBookingForm({ initialResources }: { initialResources: Resourc
   const [error, setError] = useState<string>();
 
   async function checkAvailability(form: FormData) {
-    const startsAt = asIso(form.get("starts_at"));
-    const endsAt = asIso(form.get("ends_at"));
+    const startsAt = campusLocalToIso(form.get("starts_at"));
+    const endsAt = campusLocalToIso(form.get("ends_at"));
     const capacity = Number(form.get("participant_count"));
     if (!startsAt || !endsAt || !capacity) {
       setError("Isi waktu dan jumlah peserta sebelum memeriksa ketersediaan.");
@@ -66,8 +63,8 @@ export function NewBookingForm({ initialResources }: { initialResources: Resourc
         resource_id: selectedId,
         purpose: form.get("purpose"),
         participant_count: Number(form.get("participant_count")),
-        starts_at: asIso(form.get("starts_at")),
-        ends_at: asIso(form.get("ends_at")),
+        starts_at: campusLocalToIso(form.get("starts_at")),
+        ends_at: campusLocalToIso(form.get("ends_at")),
       });
       router.push(`/app/bookings/${result.id}?created=1`);
       router.refresh();
@@ -93,7 +90,7 @@ export function NewBookingForm({ initialResources }: { initialResources: Resourc
       </label>)}</div>
     </fieldset>
     <div><label className="form-label" htmlFor="booking-purpose">Tujuan penggunaan</label><textarea className="form-control min-h-28" id="booking-purpose" maxLength={500} minLength={5} name="purpose" required placeholder="Jelaskan kegiatan dan kebutuhan ruang" /></div>
-    <p className="text-sm leading-6 text-[var(--foreground-muted)]">Waktu menggunakan zona Asia/Jakarta. Ketersediaan diperiksa kembali saat Admin menyetujui.</p>
+    <p className="text-sm leading-6 text-[var(--foreground-muted)]">Waktu dalam WIB (Asia/Jakarta), apa pun zona waktu perangkat Anda. Ketersediaan diperiksa kembali saat Admin menyetujui.</p>
     <button className="button button-primary justify-self-start" disabled={pending || !selectedId} type="submit">{pending ? "Mengajukan..." : "Ajukan booking"}</button>
   </form>;
 }

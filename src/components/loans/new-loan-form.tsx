@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
+import { campusLocalToIso } from "@/lib/format/datetime";
 import { mutateApi } from "@/lib/http/client";
 
 type EquipmentType = {
@@ -13,10 +14,6 @@ type EquipmentType = {
   max_loan_days: number;
   available_count: number;
 };
-
-function asIso(value: FormDataEntryValue | null) {
-  return value ? new Date(String(value)).toISOString() : "";
-}
 
 export function NewLoanForm({ equipmentTypes }: { equipmentTypes: EquipmentType[] }) {
   const router = useRouter();
@@ -39,8 +36,8 @@ export function NewLoanForm({ equipmentTypes }: { equipmentTypes: EquipmentType[
     try {
       const result = await mutateApi<{ id: string }>("/api/v1/loans", {
         purpose: form.get("purpose"),
-        needed_from: asIso(form.get("needed_from")),
-        due_at: asIso(form.get("due_at")),
+        needed_from: campusLocalToIso(form.get("needed_from")),
+        due_at: campusLocalToIso(form.get("due_at")),
         items,
       });
       router.push(`/app/loans/${result.id}?created=1`);
@@ -57,6 +54,7 @@ export function NewLoanForm({ equipmentTypes }: { equipmentTypes: EquipmentType[
     <div className="grid gap-4 sm:grid-cols-2">
       <div><label className="form-label" htmlFor="loan-start">Mulai digunakan</label><input className="form-control" id="loan-start" name="needed_from" required type="datetime-local" /></div>
       <div><label className="form-label" htmlFor="loan-due">Batas pengembalian</label><input className="form-control" id="loan-due" name="due_at" required type="datetime-local" /></div>
+      <p className="text-sm text-[var(--foreground-muted)] sm:col-span-2">Waktu dalam WIB (Asia/Jakarta), apa pun zona waktu perangkat Anda.</p>
     </div>
     <fieldset>
       <legend className="text-lg font-semibold">Alat yang dibutuhkan</legend>

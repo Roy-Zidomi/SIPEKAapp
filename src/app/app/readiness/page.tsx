@@ -5,6 +5,7 @@ import { ReadinessStatusBadge } from "@/components/readiness/readiness-status-ba
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { listReadinessRooms } from "@/modules/readiness/queries";
+import { formatDateTime } from "@/lib/format/datetime";
 
 export const metadata: Metadata = { title: "Kesiapan ruang" };
 
@@ -33,7 +34,7 @@ export default async function ReadinessPage({ searchParams }: { searchParams: Pr
       {rooms.length === 0 ? <div className="p-10 text-center"><h2 className="font-semibold">Ruangan tidak ditemukan</h2><p className="mt-2 text-sm text-[var(--foreground-muted)]">Ubah pencarian atau filter gedung.</p></div> : <ul className="divide-y divide-[var(--border)]">
         {rooms.map((room) => <li key={String(room.room_id)}><Link className="grid gap-3 p-4 hover:bg-[var(--surface-muted)] sm:grid-cols-[10rem_1fr_auto] sm:items-center" href={`/app/readiness/${room.room_id}`}>
           <div><p className="font-mono text-xs font-semibold text-[var(--accent-strong)]">{String(room.room_code)}</p><p className="mt-1 text-xs text-[var(--foreground-muted)]">{String(room.building_name)}</p></div>
-          <div><h2 className="font-semibold">{String(room.room_name)}</h2><p className="mt-1 text-sm text-[var(--foreground-muted)]">{room.valid_until ? `Berlaku sampai ${new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }).format(new Date(String(room.valid_until)))}` : "Belum memiliki pemeriksaan aktif"}</p></div>
+          <div><h2 className="font-semibold">{String(room.room_name)}</h2><p className="mt-1 text-sm text-[var(--foreground-muted)]">{room.valid_until ? `Berlaku sampai ${formatDateTime(room.valid_until)}` : "Belum memiliki pemeriksaan aktif"}</p></div>
           <ReadinessStatusBadge status={String(room.status)} />
         </Link></li>)}
       </ul>}

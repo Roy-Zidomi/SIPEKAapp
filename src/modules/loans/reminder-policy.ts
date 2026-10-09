@@ -1,3 +1,5 @@
+import { campusTimeZone } from "@/lib/format/datetime";
+
 export const loanDueSoonWindowHours = 48;
 
 export const loanDeadlineStates = ["NORMAL", "DUE_SOON", "OVERDUE"] as const;
@@ -52,7 +54,7 @@ export function formatLoanDeadline(value: Date) {
   return new Intl.DateTimeFormat("id-ID", {
     dateStyle: "long",
     timeStyle: "short",
-    timeZone: "Asia/Jakarta",
+    timeZone: campusTimeZone,
   }).format(value);
 }
 

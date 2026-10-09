@@ -4,6 +4,7 @@ import Link from "next/link";
 import { StatusBadge } from "@/components/tickets/status-badge";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
+import { formatDate } from "@/lib/format/datetime";
 
 export const metadata: Metadata = { title: "Laporan fasilitas" };
 
@@ -45,7 +46,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
             {tickets.map((ticket) => (
               <li key={String(ticket.id)}>
                 <Link className="grid gap-3 p-4 hover:bg-[var(--surface-muted)] sm:grid-cols-[9rem_1fr_auto] sm:items-center" href={`/app/tickets/${ticket.id}`}>
-                  <div><p className="font-mono text-xs font-semibold text-[var(--accent-strong)]">{String(ticket.ticket_number)}</p><p className="mt-1 text-xs text-[var(--foreground-muted)]">{new Date(String(ticket.submitted_at)).toLocaleDateString("id-ID")}</p></div>
+                  <div><p className="font-mono text-xs font-semibold text-[var(--accent-strong)]">{String(ticket.ticket_number)}</p><p className="mt-1 text-xs text-[var(--foreground-muted)]">{formatDate(ticket.submitted_at)}</p></div>
                   <div><h2 className="font-semibold">{String(ticket.title)}</h2><p className="mt-1 text-sm text-[var(--foreground-muted)]">{String((ticket.location_snapshot as { room?: { name?: string } }).room?.name ?? "Lokasi")}</p></div>
                   <StatusBadge status={String(ticket.status)} />
                 </Link>

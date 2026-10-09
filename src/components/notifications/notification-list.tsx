@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { mutateApi } from "@/lib/http/client";
+import { formatDateTime } from "@/lib/format/datetime";
 
 type NotificationItem = {
   id: string;
@@ -14,14 +15,6 @@ type NotificationItem = {
   is_read: boolean;
   created_at: string;
 };
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("id-ID", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Asia/Jakarta",
-  }).format(new Date(value));
-}
 
 export function NotificationList({ initialItems }: { initialItems: NotificationItem[] }) {
   const [items, setItems] = useState(initialItems);
@@ -52,7 +45,7 @@ export function NotificationList({ initialItems }: { initialItems: NotificationI
         <div>
           <div className="flex flex-wrap items-center gap-2"><h2 className="font-semibold">{item.title}</h2>{!item.is_read ? <span className="badge badge-warning">Baru</span> : null}</div>
           <p className="mt-2 text-sm leading-6">{item.body}</p>
-          <p className="mt-2 text-xs text-[var(--foreground-muted)]">{formatDate(item.created_at)}</p>
+          <p className="mt-2 text-xs text-[var(--foreground-muted)]">{formatDateTime(item.created_at)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {!item.is_read ? <button className="button button-secondary" disabled={pendingId === item.id} type="button" onClick={() => markRead(item.id)}>{pendingId === item.id ? "Memproses…" : "Tandai dibaca"}</button> : null}

@@ -12,16 +12,9 @@ import { ApiError } from "@/lib/http/api-error";
 import { assetConditionLabels, labelOf, loanEventLabels } from "@/lib/labels";
 import { loanDetail } from "@/modules/loans/queries";
 import { loanDeadlineState } from "@/modules/loans/reminder-policy";
+import { formatDateTime } from "@/lib/format/datetime";
 
 export const metadata: Metadata = { title: "Detail peminjaman" };
-
-function formatDate(value: unknown) {
-  return new Intl.DateTimeFormat("id-ID", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Asia/Jakarta",
-  }).format(new Date(String(value)));
-}
 
 export default async function LoanDetailPage({ params, searchParams }: { params: Promise<{ loanId: string }>; searchParams: Promise<{ created?: string }> }) {
   const actor = await requirePageActor(["REPORTER", "ADMIN"]);
@@ -66,7 +59,7 @@ export default async function LoanDetailPage({ params, searchParams }: { params:
               </div>
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--foreground-muted)]">Periode</dt>
-                <dd className="mt-1 font-medium">{formatDate(loan.needed_from)} sampai {formatDate(loan.due_at)}</dd>
+                <dd className="mt-1 font-medium">{formatDateTime(loan.needed_from)} sampai {formatDateTime(loan.due_at)}</dd>
               </div>
             </dl>
           </section>
@@ -115,7 +108,7 @@ export default async function LoanDetailPage({ params, searchParams }: { params:
                 <li className="p-4" key={String(event.id)}>
                   <strong>{labelOf(loanEventLabels, event.event_type)}</strong>
                   <p className="mt-1 text-sm text-[var(--foreground-muted)]">
-                    {formatDate(event.created_at)}, {String(event.actor_name)}
+                    {formatDateTime(event.created_at)}, {String(event.actor_name)}
                   </p>
                 </li>
               ))}
