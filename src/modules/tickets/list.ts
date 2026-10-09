@@ -56,6 +56,8 @@ export type TicketListRow = {
   category_name: string | null;
   service_domain_code: string;
   service_domain_name: string;
+  /** People following the ticket; only coordinators can see other people's follows, so others get 0. */
+  follower_count: number;
 };
 
 export async function listTickets(tx: TransactionSql, scope: TicketScope, filters: TicketFilters, page: PageRequest) {
@@ -64,6 +66,7 @@ export async function listTickets(tx: TransactionSql, scope: TicketScope, filter
       ticket.submitted_at, ticket.closed_at, ticket.location_snapshot,
       category.name as category_name, domain.code as service_domain_code, domain.name as service_domain_name,
       app.ticket_target_at(ticket.submitted_at, ticket.priority) as target_at,
+      (select count(*)::int from app.ticket_followers follower where follower.ticket_id = ticket.id) as follower_count,
       count(*) over()::int as total_count
     from app.tickets ticket
     join app.service_domains domain on domain.id = ticket.service_domain_id

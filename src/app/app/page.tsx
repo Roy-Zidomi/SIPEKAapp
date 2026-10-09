@@ -12,6 +12,7 @@ import { assetStatusLabels, labelOf, priorityLabels, roleLabels, ticketStatusLab
 import { formatDurationHours, formatPercent, periodFromParam, type AnalyticsPeriod } from "@/modules/analytics/domain";
 import { serviceAnalytics, ticketAnalytics } from "@/modules/analytics/queries";
 import { lastHousekeepingRun } from "@/modules/housekeeping/monitoring";
+import { followedTickets } from "@/modules/tickets/followers";
 import { loanDeadlineSummary } from "@/modules/loans/queries";
 
 export const metadata: Metadata = { title: "Ringkasan" };
@@ -226,9 +227,10 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
   const { reason, period: rawPeriod } = await searchParams;
   const period = periodFromParam(rawPeriod);
   const content = guidance[actor.role];
-  const { metrics, tickets, analytics } = await withActorTransaction(actor, async (tx) => ({
+  const { metrics, tickets, followed, analytics } = await withActorTransaction(actor, async (tx) => ({
     metrics: await roleMetrics(tx, actor),
     tickets: await ticketList(tx, actor),
+    followed: actor.role === "REPORTER" ? await followedTickets(tx) : [],
     analytics: actor.role === "COORDINATOR"
       ? await coordinatorAnalytics({ tx, period })
       : actor.role === "ADMIN" ? await adminAnalytics({ tx, period }) : null,
@@ -258,6 +260,13 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
           <div className="min-w-0"><p className="font-mono text-xs font-semibold text-[var(--accent-strong)]">{ticket.ticket_number}</p><p className="mt-1 truncate font-semibold">{ticket.title}</p><p className="mt-1 text-sm text-[var(--foreground-muted)]">{[ticket.location, formatDateTime(ticket.submitted_at), ticket.priority ? `Prioritas ${labelOf(priorityLabels, ticket.priority).toLowerCase()}` : null].filter(Boolean).join(" · ")}</p></div>
           <StatusBadge status={ticket.status} />
         </Link></li>)}</ul> : <p className="p-6 text-sm text-[var(--foreground-muted)]">{actor.role === "REPORTER" ? "Anda belum membuat laporan." : "Tidak ada tugas aktif saat ini."}</p>}
+      </section> : null}
+      {followed.length ? <section className="panel overflow-hidden">
+        <div className="border-b border-[var(--border)] p-5"><h2 className="text-xl font-semibold">Laporan yang Anda ikuti</h2><p className="mt-1 text-sm text-[var(--foreground-muted)]">Masalah yang juga Anda alami dan sedang ditangani.</p></div>
+        <ul className="divide-y divide-[var(--border)]">{followed.map((ticket) => <li key={ticket.id}><Link className="grid gap-1 p-4 transition-colors hover:bg-[var(--surface-muted)] sm:grid-cols-[1fr_auto] sm:items-center" href={`/app/tickets/${ticket.id}`}>
+          <div className="min-w-0"><p className="font-mono text-xs font-semibold text-[var(--accent-strong)]">{ticket.ticket_number}</p><p className="mt-1 truncate font-semibold">{ticket.title}</p><p className="mt-1 text-sm text-[var(--foreground-muted)]">{[ticket.room_name, `${ticket.affected} orang terdampak`].filter(Boolean).join(" · ")}</p></div>
+          <StatusBadge status={ticket.status} />
+        </Link></li>)}</ul>
       </section> : null}
       {analytics}
     </div>

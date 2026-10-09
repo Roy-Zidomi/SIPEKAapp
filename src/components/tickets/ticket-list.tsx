@@ -58,6 +58,7 @@ export function TicketListItem({ ticket, extra }: { ticket: TicketListRow; extra
         <div className="mt-2 flex flex-wrap gap-2">
           {ticket.priority ? <span className="badge badge-info">Prioritas {labelOf(priorityLabels, ticket.priority).toLowerCase()}</span> : null}
           {state === "OVERDUE" || state === "DUE_SOON" ? <span className={`badge ${targetStateBadges[state]}`}>{targetStateLabels[state]}</span> : null}
+          {ticket.follower_count ? <span className="badge badge-warning">{ticket.follower_count + 1} orang terdampak</span> : null}
           {extra}
         </div>
       </div>

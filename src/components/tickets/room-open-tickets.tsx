@@ -1,0 +1,68 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+
+import { formatDate } from "@/lib/format/datetime";
+import { getApi, mutateApi } from "@/lib/http/client";
+import { labelOf, ticketStatusLabels } from "@/lib/labels";
+
+type OpenTicket = { id: string; ticket_number: string; title: string; status: string; submitted_at: string; affected: number; is_mine: boolean; is_following: boolean };
+
+/**
+ * Open reports in the chosen room, shown before a new report is written, so a
+ * reporter with the same problem can follow the existing one instead.
+ */
+export function RoomOpenTickets({ roomId }: { roomId: string }) {
+  const [result, setResult] = useState<{ roomId: string; items: OpenTicket[] }>();
+  const [pending, setPending] = useState<string>();
+  const [error, setError] = useState<string>();
+  const [followed, setFollowed] = useState<string>();
+
+  useEffect(() => {
+    if (!roomId) return;
+    let cancelled = false;
+    getApi<{ items: OpenTicket[] }>(`/api/v1/rooms/${roomId}/open-tickets`)
+      .then((data) => { if (!cancelled) setResult({ roomId, items: data.items }); })
+      // The check only helps avoid duplicates; a failure must not block the report.
+      .catch(() => { if (!cancelled) setResult({ roomId, items: [] }); });
+    return () => { cancelled = true; };
+  }, [roomId]);
+
+  async function follow(ticket: OpenTicket) {
+    setPending(ticket.id); setError(undefined);
+    try {
+      await mutateApi(`/api/v1/tickets/${ticket.id}/follow`, {});
+      setResult((current) => current && {
+        ...current,
+        items: current.items.map((item) => item.id === ticket.id ? { ...item, is_following: true, affected: item.affected + 1 } : item),
+      });
+      setFollowed(ticket.ticket_number);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Gagal mengikuti laporan.");
+    } finally {
+      setPending(undefined);
+    }
+  }
+
+  const items = result?.roomId === roomId ? result.items : [];
+  if (!items.length) return null;
+  return <section aria-labelledby="room-open-title" className="rounded-[var(--radius-control)] border border-[#e9c46a] bg-[var(--warning-soft)] p-4">
+    <h2 className="font-semibold text-[#6b4f00]" id="room-open-title">Sudah ada {items.length} laporan aktif di ruangan ini</h2>
+    <p className="mt-1 text-sm text-[#6b4f00]">Bila masalahnya sama, pilih <strong>Saya juga mengalami</strong>. Anda akan menerima kabar perkembangannya tanpa membuat laporan baru.</p>
+    <ul className="mt-3 grid gap-2">
+      {items.map((ticket) => <li className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] bg-[var(--surface)] p-3" key={ticket.id}>
+        <div className="min-w-0">
+          <p className="font-mono text-xs font-semibold text-[var(--accent-strong)]">{ticket.ticket_number}</p>
+          <p className="font-semibold">{ticket.title}</p>
+          <p className="text-xs text-[var(--foreground-muted)]">{labelOf(ticketStatusLabels, ticket.status)} · dikirim {formatDate(ticket.submitted_at)} · {ticket.affected} orang terdampak</p>
+        </div>
+        {ticket.is_mine ? <Link className="button button-secondary button-compact" href={`/app/tickets/${ticket.id}`}>Laporan Anda</Link>
+          : ticket.is_following ? <Link className="button button-secondary button-compact" href={`/app/tickets/${ticket.id}`}>Lihat progres</Link>
+          : <button className="button button-primary button-compact" disabled={pending === ticket.id} type="button" onClick={() => void follow(ticket)}>{pending === ticket.id ? "Memproses…" : "Saya juga mengalami"}</button>}
+      </li>)}
+    </ul>
+    {followed ? <p className="alert alert-info mt-3" role="status">Anda mengikuti {followed}. Tidak perlu membuat laporan baru bila masalahnya sama.</p> : null}
+    {error ? <p className="alert alert-error mt-3" role="alert">{error}</p> : null}
+  </section>;
+}

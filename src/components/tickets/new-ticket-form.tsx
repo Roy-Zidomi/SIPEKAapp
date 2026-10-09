@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { ClientApiError, getApi, mutateApi } from "@/lib/http/client";
 import { showFieldErrors } from "@/lib/http/field-errors";
+import { RoomOpenTickets } from "@/components/tickets/room-open-tickets";
 
 type Option = { id: string; code: string; name: string; room_id?: string; building_id?: string };
 type ReferenceResponse = { items: Option[] };
@@ -131,6 +132,7 @@ export function NewTicketForm({ related }: { related?: Related | null }) {
           </select>
         </div>
       </div>
+      {roomId && !related ? <RoomOpenTickets roomId={roomId} /> : null}
       <div>
         <label className="form-label" htmlFor="title">Ringkasan masalah *</label>
         <input className="form-control" defaultValue={related ? followUpTitle(related.title) : undefined} id="title" name="title" minLength={5} maxLength={160} required placeholder="Contoh: AC tidak mengeluarkan udara dingin" />

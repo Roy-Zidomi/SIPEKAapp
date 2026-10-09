@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 
 import { AttachmentGallery } from "@/components/tickets/attachment-gallery";
 import { CommentForm } from "@/components/tickets/comment-form";
@@ -7,11 +8,14 @@ import { StatusBadge } from "@/components/tickets/status-badge";
 import { TicketActions } from "@/components/tickets/ticket-actions";
 import { TicketFeedback } from "@/components/tickets/ticket-feedback";
 import { TicketProgress } from "@/components/tickets/ticket-progress";
+import { UnfollowButton } from "@/components/tickets/unfollow-button";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
+import { ApiError } from "@/lib/http/api-error";
 import { orNotFound } from "@/lib/http/page";
 import { labelOf, priorityLabels, resolutionStatusLabels, workLogTypeLabels } from "@/lib/labels";
 import { ticketFeedback, withinFeedbackWindow } from "@/modules/tickets/feedback";
+import { followedTicketSummary, type FollowedTicket } from "@/modules/tickets/followers";
 import { ticketDetail } from "@/modules/tickets/queries";
 import { formatDateTime } from "@/lib/format/datetime";
 
@@ -28,13 +32,57 @@ function assignmentLabel(value: unknown) {
   return snapshot.technician_name ?? "Teknisi internal";
 }
 
+function FollowedTicketView({ ticket }: { ticket: FollowedTicket }) {
+  return <div>
+    <Link className="text-sm font-semibold text-[var(--accent-strong)]" href="/app">← Kembali ke ringkasan</Link>
+    <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
+      <div><p className="font-mono text-sm font-semibold text-[var(--accent-strong)]">{ticket.ticket_number}</p><h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">{ticket.title}</h1><p className="mt-2 text-sm text-[var(--foreground-muted)]">{[ticket.building_name, ticket.room_name].filter(Boolean).join(" · ")}{ticket.building_name || ticket.room_name ? " · " : ""}{ticket.affected} orang terdampak</p></div>
+      <StatusBadge status={ticket.status} />
+    </div>
+    <p className="alert alert-info mt-6">Anda mengikuti laporan ini karena mengalami masalah yang sama, dan akan menerima kabar perkembangannya. Uraian, foto, dan percakapan hanya terlihat oleh pelapornya dan tim yang menangani.</p>
+    <div className="mt-6 grid gap-6">
+      <TicketProgress
+        assignedAt={ticket.first_assigned_at}
+        closedAt={ticket.closed_at}
+        priority={ticket.priority}
+        resolvedAt={ticket.latest_resolution_at}
+        startedAt={ticket.first_started_at}
+        status={ticket.status}
+        submittedAt={ticket.submitted_at}
+        targetAt={ticket.target_at}
+        terminatedAt={ticket.terminated_at}
+        triagedAt={ticket.first_triaged_at}
+      />
+      <UnfollowButton ticketId={ticket.id} />
+    </div>
+  </div>;
+}
+
 export default async function TicketDetailPage({ params, searchParams }: { params: Promise<{ ticketId: string }>; searchParams: Promise<{ created?: string }> }) {
   const actor = await requirePageActor(["REPORTER", "COORDINATOR", "TECHNICIAN"]);
   const { ticketId } = await params;
-  const { detail, feedback } = await orNotFound(withActorTransaction(actor, async (tx) => {
-    const loaded = await ticketDetail(tx, ticketId);
-    return { detail: loaded, feedback: actor.role === "TECHNICIAN" ? null : await ticketFeedback(tx, ticketId) };
+  if (!/^[0-9a-f-]{36}$/i.test(ticketId)) notFound();
+  const loaded = await orNotFound(withActorTransaction(actor, async (tx) => {
+    try {
+      const detail = await ticketDetail(tx, ticketId);
+      return {
+        detail,
+        feedback: actor.role === "TECHNICIAN" ? null : await ticketFeedback(tx, ticketId),
+        followers: actor.role === "COORDINATOR"
+          ? Number((await tx<Array<{ count: number }>>`select count(*)::int as count from app.ticket_followers where ticket_id = ${ticketId}`)[0]?.count ?? 0)
+          : 0,
+      };
+    } catch (error) {
+      // Someone who follows this report may not read it, but may see its progress.
+      if (error instanceof ApiError && error.status === 404 && actor.role === "REPORTER") {
+        const followed = await followedTicketSummary(tx, ticketId);
+        if (followed) return { followed };
+      }
+      throw error;
+    }
   }));
+  if ("followed" in loaded && loaded.followed) return <FollowedTicketView ticket={loaded.followed} />;
+  const { detail, feedback, followers } = loaded;
   const ticket = detail.ticket;
   const activeAssignment = detail.assignments.find((item) => item.status === "ACTIVE");
   const pendingResolution = detail.resolutions.find((item) => item.status === "PENDING");
@@ -55,7 +103,7 @@ export default async function TicketDetailPage({ params, searchParams }: { param
     </div>
     <div className="mt-7 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="grid gap-6">
-        <section className="panel p-5 sm:p-6"><h2 className="text-lg font-semibold">Detail masalah</h2><dl className="detail-grid mt-5"><div><dt>Domain layanan</dt><dd>{String(ticket.service_domain_name)}</dd></div><div><dt>Lokasi</dt><dd>{ticket.room_name ? `${String(ticket.building_name)} - ${String(ticket.room_name)}` : "Layanan jarak jauh"}</dd></div><div><dt>Fasilitas</dt><dd>{ticket.facility_name ? String(ticket.facility_name) : "Tidak ditentukan"}</dd></div><div><dt>Kategori</dt><dd>{ticket.category_name ? String(ticket.category_name) : "Belum ditriage"}</dd></div><div><dt>Prioritas</dt><dd>{ticket.priority ? labelOf(priorityLabels, ticket.priority) : "Belum ditentukan"}</dd></div><div><dt>Pelaksana aktif</dt><dd>{activeAssignment ? assignmentLabel(activeAssignment.handler_snapshot) : "Belum ditetapkan"}</dd></div></dl><p className="mt-5 whitespace-pre-wrap leading-7">{String(ticket.description)}</p></section>
+        <section className="panel p-5 sm:p-6"><h2 className="text-lg font-semibold">Detail masalah</h2><dl className="detail-grid mt-5"><div><dt>Domain layanan</dt><dd>{String(ticket.service_domain_name)}</dd></div><div><dt>Lokasi</dt><dd>{ticket.room_name ? `${String(ticket.building_name)} - ${String(ticket.room_name)}` : "Layanan jarak jauh"}</dd></div><div><dt>Fasilitas</dt><dd>{ticket.facility_name ? String(ticket.facility_name) : "Tidak ditentukan"}</dd></div><div><dt>Kategori</dt><dd>{ticket.category_name ? String(ticket.category_name) : "Belum ditriage"}</dd></div><div><dt>Prioritas</dt><dd>{ticket.priority ? labelOf(priorityLabels, ticket.priority) : "Belum ditentukan"}</dd></div><div><dt>Pelaksana aktif</dt><dd>{activeAssignment ? assignmentLabel(activeAssignment.handler_snapshot) : "Belum ditetapkan"}</dd></div>{followers ? <div><dt>Terdampak</dt><dd>{followers + 1} orang ({followers} mengikuti laporan ini)</dd></div> : null}</dl><p className="mt-5 whitespace-pre-wrap leading-7">{String(ticket.description)}</p></section>
         <TicketProgress
           assignedAt={firstAssignedAt}
           closedAt={ticket.closed_at as Date | null}

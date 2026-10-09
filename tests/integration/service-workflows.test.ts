@@ -18,6 +18,7 @@ import {
   assignTicket, createTicket, submitResolution, transitionTicket, triageTicket, verifyResolution,
 } from "@/modules/tickets/commands";
 import { submitTicketFeedback } from "@/modules/tickets/feedback";
+import { followedTicketSummary, followTicket, roomOpenTickets, unfollowTicket } from "@/modules/tickets/followers";
 import { listTickets, parseTicketFilters } from "@/modules/tickets/list";
 import { updatePriorityTargets } from "@/modules/tickets/target-settings";
 
@@ -755,6 +756,52 @@ suite("Service workflows through the runtime role", () => {
       room_id: tultRoomId, facility_id: null, title: "Rujukan yang tidak dikenal",
       description: "Mencoba merujuk laporan yang tidak terlihat.", urgent_flag: false, related_ticket_id: crypto.randomUUID(), attachment_ids: [],
     }, crypto.randomUUID()))).rejects.toMatchObject({ code: "INVALID_RELATED_TICKET" });
+  });
+
+  it("pelapor lain mengikuti laporan aktif di ruangan, menerima kabarnya, tetapi hanya melihat progres", async () => {
+    const email = `svc-reporter2.${crypto.randomUUID().slice(0, 8)}@example.test`;
+    const { data, error } = await supabase.auth.admin.createUser({ email, password: `Local-${crypto.randomUUID().slice(0, 8)}-aA1!`, email_confirm: true });
+    if (error || !data.user) throw error ?? new Error("Auth fixture failed");
+    authUsers.push(data.user);
+    await sql`
+      insert into app.users (id, role_id, display_name, email, is_active, must_change_password)
+      select ${data.user.id}, id, 'reporter2', ${email}, true, false from app.roles where code = 'REPORTER'
+    `;
+    const reporter2: Actor = { id: data.user.id, displayName: "reporter2", email, role: "REPORTER", mustChangePassword: false };
+
+    const ticket = await actorTransaction(actors.reporter, (tx) => createTicket(tx, actors.reporter, {
+      room_id: tultRoomId, facility_id: null, title: "AC ruang kelas tidak dingin",
+      description: "AC hanya mengeluarkan angin tanpa rasa dingin sejak pagi.", urgent_flag: false, attachment_ids: [],
+    }, crypto.randomUUID()));
+
+    const open = await actorTransaction(reporter2, (tx) => roomOpenTickets(tx, tultRoomId));
+    const listed = open.find((item) => item.id === ticket.id);
+    expect(listed).toMatchObject({ is_mine: false, is_following: false, affected: 1 });
+    expect(Object.keys(listed!).sort()).toEqual(["affected", "id", "is_following", "is_mine", "status", "submitted_at", "ticket_number", "title"]);
+
+    await actorTransaction(reporter2, (tx) => followTicket(tx, reporter2, ticket.id, crypto.randomUUID()));
+    await expect(actorTransaction(actors.reporter, (tx) => followTicket(tx, actors.reporter, ticket.id, crypto.randomUUID())))
+      .rejects.toMatchObject({ code: "FOLLOW_UNAVAILABLE" });
+
+    // Following grants progress, never the report itself.
+    const hidden = await actorTransaction(reporter2, (tx) => tx`select id from app.tickets where id = ${ticket.id}`);
+    expect(hidden).toHaveLength(0);
+    const summary = await actorTransaction(reporter2, (tx) => followedTicketSummary(tx, ticket.id));
+    expect(summary).toMatchObject({ ticket_number: ticket.ticket_number, status: "SUBMITTED", affected: 2 });
+    expect(summary).not.toHaveProperty("description");
+
+    await actorTransaction(actors.coordinator, (tx) => triageTicket(tx, actors.coordinator, ticket.id, {
+      action: "TRIAGE", category_id: electricalCategoryId, priority: "MEDIUM", expected_version: ticket.version,
+    }, crypto.randomUUID()));
+    const followerNotices = await sql`select id from app.notifications where recipient_id = ${reporter2.id} and ticket_id = ${ticket.id}`;
+    expect(followerNotices.length).toBeGreaterThan(0);
+
+    const coordinatorList = await actorTransaction(actors.coordinator, (tx) => listTickets(tx, "FACILITY",
+      parseTicketFilters({ q: ticket.ticket_number }), { page: 1, page_size: 10, offset: 0 }));
+    expect(coordinatorList.items[0].follower_count).toBe(1);
+
+    await actorTransaction(reporter2, (tx) => unfollowTicket(tx, reporter2, ticket.id));
+    expect(await actorTransaction(reporter2, (tx) => followedTicketSummary(tx, ticket.id))).toBeNull();
   });
 
   // Runs last: it deactivates the reporter fixture.
