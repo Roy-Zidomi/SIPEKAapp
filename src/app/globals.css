@@ -196,8 +196,11 @@ html:has(.mobile-drawer[open]) { overflow: hidden; }
   .detail-grid { grid-template-columns: 1fr; }
 }
 
-a {
-  color: inherit;
+/* In the base layer so colour utilities such as text-[var(--accent-strong)] on a link win. */
+@layer base {
+  a {
+    color: inherit;
+  }
 }
 
 button,
