@@ -14,15 +14,16 @@ type ItemDraft = {
   isCritical: boolean;
 };
 
-function blankItem(index: number): ItemDraft {
-  return { key: crypto.randomUUID(), code: `ITEM_${index}`, label: "", ticketCategoryId: "", isCritical: false };
+// The first item renders on the server too, so its key (used in element ids) must not be random.
+function blankItem(index: number, key: string = crypto.randomUUID()): ItemDraft {
+  return { key, code: `ITEM_${index}`, label: "", ticketCategoryId: "", isCritical: false };
 }
 
 export function ReadinessTemplateForm() {
   const router = useRouter();
   const [rooms, setRooms] = useState<Option[]>([]);
   const [categories, setCategories] = useState<Option[]>([]);
-  const [items, setItems] = useState<ItemDraft[]>([blankItem(1)]);
+  const [items, setItems] = useState<ItemDraft[]>(() => [blankItem(1, "first")]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const [success, setSuccess] = useState<string>();
