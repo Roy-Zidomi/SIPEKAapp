@@ -248,6 +248,22 @@ export async function transitionBooking(tx: TransactionSql, actor: Actor, bookin
   return { id: booking.id, status: next, version: booking.version + 1 };
 }
 
+export async function setBookableResourceActive(
+  tx: TransactionSql,
+  actor: Actor,
+  resourceId: string,
+  input: { is_active: boolean; reason: string },
+  requestId: string,
+) {
+  const rows = await tx<Array<{ id: string; is_active: boolean }>>`
+    update app.bookable_resources set is_active = ${input.is_active} where id = ${resourceId}
+    returning id, is_active
+  `;
+  if (!rows[0]) throw new ApiError(404, "RESOURCE_NOT_FOUND", "Resource tidak ditemukan.");
+  await audit(tx, actor, resourceId, "BOOKABLE_RESOURCE_UPDATED", { is_active: input.is_active, reason: input.reason }, requestId, "bookable_resource");
+  return rows[0];
+}
+
 export async function createBookableResource(tx: TransactionSql, actor: Actor, input: CreateResourceInput, requestId: string) {
   const rows = await tx<Array<{ id: string }>>`
     insert into app.bookable_resources

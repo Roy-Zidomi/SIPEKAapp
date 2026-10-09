@@ -4,8 +4,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { Actor } from "@/lib/auth/actor";
 import { createManagedUser, updateManagedUser } from "@/modules/admin/users";
-import { cancelBooking, createBooking, decideBooking } from "@/modules/bookings/commands";
-import { checkoutLoan, createLoanRequest, decideLoan, returnLoan } from "@/modules/loans/commands";
+import { cancelBooking, createBooking, decideBooking, setBookableResourceActive } from "@/modules/bookings/commands";
+import {
+  cancelLoan, changeEquipmentAssetStatus, checkoutLoan, createLoanRequest, decideLoan, returnLoan, setEquipmentTypeActive,
+} from "@/modules/loans/commands";
 import { failUndeliverablePushes } from "@/modules/notifications/push-service";
 import { cleanupAttachments } from "@/modules/attachments/cleanup";
 import { closeStaleBookings, closeStaleLoans, pruneExpiredRecords } from "@/modules/housekeeping/service";
@@ -167,6 +169,70 @@ suite("Service workflows through the runtime role", () => {
       where resource_id in ${sql(ticketIds)} and recipient_id = ${actors.coordinator.id}
     `;
     expect(coordinatorAlerts).toHaveLength(2);
+  });
+
+  it("Admin mengembalikan aset hasil perbaikan ke layanan, sedangkan aset yang dialokasikan tidak dapat diubah", async () => {
+    // The damaged return above left both fixture assets in MAINTENANCE with a linked repair ticket.
+    const issues = await sql<Array<{ asset_id: string }>>`
+      select asset_id from app.loan_issue_tickets where asset_id in ${sql(assetIds)}
+    `;
+    expect(issues.map((issue) => issue.asset_id).sort()).toEqual([...assetIds].sort());
+
+    const restored = await actorTransaction(actors.admin, (tx) => changeEquipmentAssetStatus(tx, actors.admin, assetIds[0], {
+      action: "MARK_AVAILABLE", condition: "GOOD", reason: "Lensa sudah diganti",
+    }, crypto.randomUUID()));
+    expect(restored).toMatchObject({ status: "AVAILABLE", condition: "GOOD" });
+
+    const loan = await actorTransaction(actors.reporter, (tx) => createLoanRequest(tx, actors.reporter, {
+      purpose: "Presentasi setelah perbaikan",
+      needed_from: "2031-03-03T08:00:00+07:00",
+      due_at: "2031-03-04T08:00:00+07:00",
+      items: [{ equipment_type_id: projectorTypeId, quantity: 1 }],
+    }, crypto.randomUUID()));
+    const approved = await actorTransaction(actors.admin, (tx) => decideLoan(tx, actors.admin, loan.id, {
+      decision: "APPROVE", expected_version: loan.version, asset_ids: [assetIds[0]],
+    }, crypto.randomUUID()));
+    await expect(actorTransaction(actors.admin, (tx) => changeEquipmentAssetStatus(tx, actors.admin, assetIds[0], {
+      action: "RETIRE", reason: "Uji aset yang sedang dialokasikan",
+    }, crypto.randomUUID()))).rejects.toMatchObject({ code: "ASSET_IN_USE" });
+    await actorTransaction(actors.admin, (tx) => cancelLoan(tx, actors.admin, loan.id, {
+      expected_version: approved.version, reason: "Pengujian selesai",
+    }, crypto.randomUUID()));
+
+    const retired = await actorTransaction(actors.admin, (tx) => changeEquipmentAssetStatus(tx, actors.admin, assetIds[1], {
+      action: "RETIRE", reason: "Engsel tidak dapat diperbaiki",
+    }, crypto.randomUUID()));
+    expect(retired.status).toBe("RETIRED");
+    const [row] = await sql<Array<{ is_active: boolean }>>`select is_active from app.equipment_assets where id = ${assetIds[1]}`;
+    expect(row.is_active).toBe(false);
+  });
+
+  it("Admin dapat menonaktifkan jenis alat dan ruang booking walau kategori kerusakannya sudah nonaktif", async () => {
+    const runId = crypto.randomUUID().slice(0, 8).toUpperCase();
+    const [category] = await sql<Array<{ id: string }>>`
+      insert into app.ticket_categories (code, name, service_domain_id)
+      values (${`IT-DMG-${runId}`}, 'Kerusakan sementara integration', 'd0000000-0000-4000-8000-000000000001')
+      returning id
+    `;
+    const [type] = await sql<Array<{ id: string }>>`
+      insert into app.equipment_types (ticket_category_id, code, name, max_loan_days)
+      values (${category.id}, ${`IT-TYPE-${runId}`}, 'Jenis sementara integration', 3)
+      returning id
+    `;
+    await sql`update app.ticket_categories set is_active = false where id = ${category.id}`;
+
+    const retiredType = await actorTransaction(actors.admin, (tx) => setEquipmentTypeActive(tx, actors.admin, type.id, {
+      is_active: false, reason: "Jenis alat tidak lagi dipinjamkan",
+    }, crypto.randomUUID()));
+    expect(retiredType.is_active).toBe(false);
+
+    const closedRoom = await actorTransaction(actors.admin, (tx) => setBookableResourceActive(tx, actors.admin, gkuResourceId, {
+      is_active: false, reason: "Renovasi ruang",
+    }, crypto.randomUUID()));
+    expect(closedRoom.is_active).toBe(false);
+    await actorTransaction(actors.admin, (tx) => setBookableResourceActive(tx, actors.admin, gkuResourceId, {
+      is_active: true, reason: "Renovasi selesai",
+    }, crypto.randomUUID()));
   });
 
   it("outbox push menggagalkan delivery yang tidak mungkin terkirim tanpa menyentuh yang masih dapat dicoba", async () => {

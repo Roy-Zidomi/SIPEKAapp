@@ -8,6 +8,7 @@ import { ApiError } from "@/lib/http/api-error";
 import { createNotification, notifyTicketStakeholders } from "@/modules/notifications/service";
 import type {
   cancelLoanSchema,
+  changeEquipmentAssetStatusSchema,
   checkoutLoanSchema,
   createEquipmentAssetSchema,
   createEquipmentTypeSchema,
@@ -23,6 +24,7 @@ type CheckoutLoanInput = z.infer<typeof checkoutLoanSchema>;
 type ReturnLoanInput = z.infer<typeof returnLoanSchema>;
 type CreateEquipmentTypeInput = z.infer<typeof createEquipmentTypeSchema>;
 type CreateEquipmentAssetInput = z.infer<typeof createEquipmentAssetSchema>;
+type ChangeEquipmentAssetStatusInput = z.infer<typeof changeEquipmentAssetStatusSchema>;
 
 type LockedLoan = {
   id: string;
@@ -70,10 +72,11 @@ async function audit(
   action: string,
   changes: Record<string, unknown>,
   requestId: string,
+  resourceType = "loan",
 ) {
   await tx`
     insert into app.activity_logs (actor_id, action, resource_type, resource_id, safe_changes, request_id)
-    values (${actor.id}, ${action}, 'loan', ${resourceId}, ${tx.json(changes as never)}, ${requestId})
+    values (${actor.id}, ${action}, ${resourceType}, ${resourceId}, ${tx.json(changes as never)}, ${requestId})
   `;
 }
 
@@ -378,7 +381,10 @@ export async function returnLoan(
       insert into app.ticket_status_histories (ticket_id, changed_by, from_status, to_status, reason, request_id)
       values (${issueTicket.id}, ${actor.id}, null, 'SUBMITTED', 'Dibuat otomatis dari pengembalian alat rusak', ${requestId})
     `;
-    await tx`insert into app.loan_issue_tickets (loan_event_id, ticket_id) values (${eventId}, ${issueTicket.id})`;
+    await tx`
+      insert into app.loan_issue_tickets (loan_event_id, ticket_id, asset_id)
+      values (${eventId}, ${issueTicket.id}, ${asset.asset_id})
+    `;
     await notifyTicketStakeholders(tx, {
       actorId: actor.id,
       ticketId: issueTicket.id,
@@ -410,7 +416,7 @@ export async function createEquipmentType(
     values (${input.ticket_category_id}, ${input.code.toUpperCase()}, ${input.name}, ${input.description ?? null}, ${input.max_loan_days})
     returning id
   `;
-  await audit(tx, actor, rows[0].id, "EQUIPMENT_TYPE_CREATED", { code: input.code.toUpperCase() }, requestId);
+  await audit(tx, actor, rows[0].id, "EQUIPMENT_TYPE_CREATED", { code: input.code.toUpperCase() }, requestId, "equipment_type");
   return rows[0];
 }
 
@@ -425,6 +431,63 @@ export async function createEquipmentAsset(
     values (${input.equipment_type_id}, ${input.home_room_id}, ${input.asset_code.toUpperCase()}, ${input.name}, ${input.condition})
     returning id
   `;
-  await audit(tx, actor, rows[0].id, "EQUIPMENT_ASSET_CREATED", { asset_code: input.asset_code.toUpperCase() }, requestId);
+  await audit(tx, actor, rows[0].id, "EQUIPMENT_ASSET_CREATED", { asset_code: input.asset_code.toUpperCase() }, requestId, "equipment_asset");
   return rows[0];
+}
+
+export async function setEquipmentTypeActive(
+  tx: TransactionSql,
+  actor: Actor,
+  typeId: string,
+  input: { is_active: boolean; reason: string },
+  requestId: string,
+) {
+  const rows = await tx<Array<{ id: string; is_active: boolean }>>`
+    update app.equipment_types set is_active = ${input.is_active} where id = ${typeId}
+    returning id, is_active
+  `;
+  if (!rows[0]) throw new ApiError(404, "EQUIPMENT_TYPE_NOT_FOUND", "Jenis alat tidak ditemukan.");
+  await audit(tx, actor, typeId, "EQUIPMENT_TYPE_UPDATED", { is_active: input.is_active, reason: input.reason }, requestId, "equipment_type");
+  return rows[0];
+}
+
+const assetTransitions = {
+  MARK_AVAILABLE: { from: ["MAINTENANCE"], to: "AVAILABLE" },
+  SEND_TO_MAINTENANCE: { from: ["AVAILABLE"], to: "MAINTENANCE" },
+  RETIRE: { from: ["AVAILABLE", "MAINTENANCE"], to: "RETIRED" },
+} as const;
+
+/**
+ * Moves an asset in or out of service. Reserved and loaned assets belong to a
+ * loan and change only through it; a repaired asset returns with its checked condition.
+ */
+export async function changeEquipmentAssetStatus(
+  tx: TransactionSql,
+  actor: Actor,
+  assetId: string,
+  input: ChangeEquipmentAssetStatusInput,
+  requestId: string,
+) {
+  const rows = await tx<Array<{ id: string; status: string; condition: string }>>`
+    select id, status, condition from app.equipment_assets where id = ${assetId} for update
+  `;
+  const asset = rows[0];
+  if (!asset) throw new ApiError(404, "ASSET_NOT_FOUND", "Aset tidak ditemukan.");
+  if (asset.status === "RESERVED" || asset.status === "ON_LOAN") {
+    throw new ApiError(409, "ASSET_IN_USE", "Aset sedang dialokasikan untuk peminjaman. Selesaikan atau batalkan peminjamannya terlebih dahulu.");
+  }
+  const transition = assetTransitions[input.action];
+  if (!(transition.from as readonly string[]).includes(asset.status)) {
+    throw new ApiError(409, "INVALID_ASSET_STATE", "Status aset sudah berubah. Muat ulang halaman lalu coba kembali.");
+  }
+  const condition = input.action === "MARK_AVAILABLE" ? input.condition : asset.condition;
+  await tx`
+    update app.equipment_assets
+    set status = ${transition.to}, condition = ${condition}, is_active = ${transition.to !== "RETIRED"}
+    where id = ${asset.id}
+  `;
+  await audit(tx, actor, asset.id, "EQUIPMENT_ASSET_STATUS_CHANGED", {
+    from: asset.status, to: transition.to, condition, reason: input.reason,
+  }, requestId, "equipment_asset");
+  return { id: asset.id, status: transition.to, condition };
 }

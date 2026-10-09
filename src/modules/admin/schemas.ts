@@ -32,3 +32,9 @@ export const updateUserSchema = z.object({
 });
 
 export const resetCredentialsSchema = z.object({ reason: z.string().trim().min(3).max(1000) });
+
+/** Takes a catalog item (bookable resource, equipment type) in or out of service. */
+export const catalogActivationSchema = z.object({
+  is_active: z.boolean(),
+  reason: z.string().trim().min(3).max(1000),
+});

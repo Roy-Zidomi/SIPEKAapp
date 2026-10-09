@@ -61,6 +61,18 @@ export const createEquipmentTypeSchema = z.object({
   max_loan_days: z.number().int().min(1).max(90),
 });
 
+const assetChangeReason = z.string().trim().min(3).max(1000);
+
+export const changeEquipmentAssetStatusSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("MARK_AVAILABLE"),
+    condition: z.enum(assetConditions).refine((value) => value !== "DAMAGED", { message: "Aset rusak tidak dapat dipinjamkan." }),
+    reason: assetChangeReason,
+  }),
+  z.object({ action: z.literal("SEND_TO_MAINTENANCE"), reason: assetChangeReason }),
+  z.object({ action: z.literal("RETIRE"), reason: assetChangeReason }),
+]);
+
 export const createEquipmentAssetSchema = z.object({
   equipment_type_id: z.uuid(),
   home_room_id: z.uuid(),
