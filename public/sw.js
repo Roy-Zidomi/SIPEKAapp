@@ -7,7 +7,8 @@ self.addEventListener("push", (event) => {
   }
   event.waitUntil(self.registration.showNotification(payload.title || "SIPEKA Campus", {
     body: payload.body || "Ada pembaruan layanan kampus.",
-    icon: "/fixflow-campus-maintenance.webp",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
     tag: payload.tag || "sipeka-update",
     data: { url: typeof payload.url === "string" && payload.url.startsWith("/") ? payload.url : "/app/notifications" },
   }));
