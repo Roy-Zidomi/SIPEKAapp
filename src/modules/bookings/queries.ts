@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { TransactionSql } from "@/lib/db/transaction";
+import { addCalendarDays, campusLocalToIso } from "@/lib/format/datetime";
 import { ApiError } from "@/lib/http/api-error";
 import { pageFromParam, toPage, type PageRequest } from "@/lib/http/pagination";
 
@@ -77,4 +78,30 @@ export async function bookingDetail(tx: TransactionSql, bookingId: string) {
     order by history.changed_at, history.id
   `;
   return { booking: bookings[0], history };
+}
+
+export type ScheduleSlot = { kind: "BOOKED" | "PENDING" | "BLACKOUT"; starts_at: Date; ends_at: Date; is_mine: boolean; note: string | null };
+
+/** One campus week (Monday to Sunday) of a resource: opening hours and busy ranges without requester details. */
+export async function resourceWeekSchedule(tx: TransactionSql, resourceId: string, weekStart: string) {
+  const resources = await tx<Array<{ id: string; name: string; min_duration_minutes: number; max_duration_minutes: number; lead_time_minutes: number }>>`
+    select id, name, min_duration_minutes, max_duration_minutes, lead_time_minutes
+    from app.bookable_resources where id = ${resourceId}
+  `;
+  if (!resources[0]) throw new ApiError(404, "RESOURCE_NOT_FOUND", "Resource tidak ditemukan.");
+  const rules = await tx<Array<{ day_of_week: number; opens_at: string; closes_at: string }>>`
+    select day_of_week, to_char(opens_at, 'HH24:MI') as opens_at, to_char(closes_at, 'HH24:MI') as closes_at
+    from app.resource_availability_rules
+    where resource_id = ${resourceId} and is_active
+    order by day_of_week
+  `;
+  const slots = await tx<ScheduleSlot[]>`
+    select kind, starts_at, ends_at, is_mine, note
+    from app.resource_schedule(
+      ${resourceId},
+      ${campusLocalToIso(`${weekStart}T00:00`)}::timestamptz,
+      ${campusLocalToIso(`${addCalendarDays(weekStart, 7)}T00:00`)}::timestamptz
+    )
+  `;
+  return { resource: resources[0], week_start: weekStart, rules, slots };
 }

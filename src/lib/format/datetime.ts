@@ -60,3 +60,38 @@ export function campusLocalToIso(value: FormDataEntryValue | string | null, time
   const firstGuess = wallClock - zoneOffsetMs(wallClock, timeZone);
   return new Date(wallClock - zoneOffsetMs(firstGuess, timeZone)).toISOString();
 }
+
+const partsFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: campusTimeZone,
+  hourCycle: "h23",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** The campus calendar day ("2026-10-09") and minutes after midnight of an instant. */
+export function campusDayAndMinutes(value: Date | string): { day: string; minutes: number } {
+  const parts = partsFormat.formatToParts(value instanceof Date ? value : new Date(value));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "00";
+  return { day: `${part("year")}-${part("month")}-${part("day")}`, minutes: Number(part("hour")) * 60 + Number(part("minute")) };
+}
+
+/** Adds whole days to a calendar day string ("2026-10-09" + 3 = "2026-10-12"). */
+export function addCalendarDays(day: string, days: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** Day of week of a calendar day string, 0 = Sunday as in PostgreSQL `extract(dow)`. */
+export function calendarWeekday(day: string): number {
+  return new Date(`${day}T00:00:00Z`).getUTCDay();
+}
+
+/** The Monday that starts the campus week containing the instant. */
+export function campusWeekStart(value: Date | string = new Date()): string {
+  const { day } = campusDayAndMinutes(value);
+  return addCalendarDays(day, -((calendarWeekday(day) + 6) % 7));
+}

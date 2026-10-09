@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
+import { ResourceWeekCalendar } from "@/components/bookings/resource-week-calendar";
 import { campusLocalToIso } from "@/lib/format/datetime";
 import { getApi, mutateApi } from "@/lib/http/client";
 
@@ -28,6 +29,18 @@ export function NewBookingForm({ initialResources }: { initialResources: Resourc
   const [pending, setPending] = useState(false);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string>();
+  const [notice, setNotice] = useState<string>();
+  const startRef = useRef<HTMLInputElement>(null);
+  const endRef = useRef<HTMLInputElement>(null);
+  const selected = resources.find((resource) => resource.id === selectedId);
+
+  function pickSlot(startsAt: string, endsAt: string, description: string) {
+    if (startRef.current) startRef.current.value = startsAt;
+    if (endRef.current) endRef.current.value = endsAt;
+    setError(undefined);
+    setNotice(`Waktu diisi ${description}. Sesuaikan bila perlu, lalu lengkapi tujuan penggunaan.`);
+    startRef.current?.focus();
+  }
 
   async function checkAvailability(form: FormData) {
     const startsAt = campusLocalToIso(form.get("starts_at"));
@@ -77,9 +90,10 @@ export function NewBookingForm({ initialResources }: { initialResources: Resourc
 
   return <form className="panel grid gap-5 p-5 sm:p-6" onSubmit={submit}>
     {error ? <p className="alert alert-error" role="alert">{error}</p> : null}
+    {notice ? <p className="alert alert-info" role="status">{notice}</p> : null}
     <div className="grid gap-4 sm:grid-cols-2">
-      <div><label className="form-label" htmlFor="booking-start">Mulai</label><input className="form-control" id="booking-start" name="starts_at" required type="datetime-local" /></div>
-      <div><label className="form-label" htmlFor="booking-end">Selesai</label><input className="form-control" id="booking-end" name="ends_at" required type="datetime-local" /></div>
+      <div><label className="form-label" htmlFor="booking-start">Mulai</label><input className="form-control" id="booking-start" name="starts_at" ref={startRef} required type="datetime-local" onChange={() => setNotice(undefined)} /></div>
+      <div><label className="form-label" htmlFor="booking-end">Selesai</label><input className="form-control" id="booking-end" name="ends_at" ref={endRef} required type="datetime-local" onChange={() => setNotice(undefined)} /></div>
       <div><label className="form-label" htmlFor="booking-participants">Jumlah peserta</label><input className="form-control" defaultValue="1" id="booking-participants" min="1" name="participant_count" required type="number" /></div>
       <div className="flex items-end"><button className="button button-secondary w-full" disabled={checking} type="button" onClick={(event) => checkAvailability(new FormData(event.currentTarget.form!))}>{checking ? "Memeriksa..." : "Cek ketersediaan"}</button></div>
     </div>
@@ -89,6 +103,7 @@ export function NewBookingForm({ initialResources }: { initialResources: Resourc
         <span className="flex items-start gap-3"><input checked={selectedId === resource.id} disabled={resource.available === false} name="resource_id" type="radio" value={resource.id} onChange={() => setSelectedId(resource.id)} /><span><strong>{resource.name}</strong><span className="mt-1 block text-sm text-[var(--foreground-muted)]">{resource.building_name} - kapasitas {resource.capacity}. {resource.min_duration_minutes}-{resource.max_duration_minutes} menit.</span>{resource.features.length ? <span className="mt-2 block text-xs text-[var(--foreground-muted)]">{resource.features.map((feature) => feature.name).join(", ")}</span> : null}</span></span>
       </label>)}</div>
     </fieldset>
+    {selected ? <ResourceWeekCalendar onPick={pickSlot} resourceId={selected.id} /> : null}
     <div><label className="form-label" htmlFor="booking-purpose">Tujuan penggunaan</label><textarea className="form-control min-h-28" id="booking-purpose" maxLength={500} minLength={5} name="purpose" required placeholder="Jelaskan kegiatan dan kebutuhan ruang" /></div>
     <p className="text-sm leading-6 text-[var(--foreground-muted)]">Waktu dalam WIB (Asia/Jakarta), apa pun zona waktu perangkat Anda. Ketersediaan diperiksa kembali saat Admin menyetujui.</p>
     <button className="button button-primary justify-self-start" disabled={pending || !selectedId} type="submit">{pending ? "Mengajukan..." : "Ajukan booking"}</button>

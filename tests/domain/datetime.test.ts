@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { campusLocalToIso, formatDate, formatDateTime } from "@/lib/format/datetime";
+import {
+  addCalendarDays, calendarWeekday, campusDayAndMinutes, campusLocalToIso, campusWeekStart, formatDate, formatDateTime,
+} from "@/lib/format/datetime";
 
 describe("campus time", () => {
   it("menafsirkan input datetime-local sebagai WIB, bukan zona perangkat", () => {
@@ -26,5 +28,18 @@ describe("campus time", () => {
     expect(formatDateTime("2026-10-08T23:30:00Z")).toMatch(/06[.:]30/);
     expect(formatDateTime(null)).toBe("-");
     expect(formatDateTime("bukan tanggal", "Belum ada")).toBe("Belum ada");
+  });
+
+  it("menempatkan instan pada hari dan menit kalender WIB", () => {
+    expect(campusDayAndMinutes("2026-10-08T23:30:00Z")).toEqual({ day: "2026-10-09", minutes: 6 * 60 + 30 });
+    expect(campusDayAndMinutes(new Date("2026-10-09T16:59:00Z"))).toEqual({ day: "2026-10-09", minutes: 23 * 60 + 59 });
+  });
+
+  it("menghitung awal minggu Senin dalam WIB", () => {
+    // Friday 9 Oct 2026 WIB; Sunday 11 Oct 20.00 UTC is already Monday 12 Oct in WIB.
+    expect(campusWeekStart("2026-10-09T03:00:00Z")).toBe("2026-10-05");
+    expect(campusWeekStart("2026-10-11T20:00:00Z")).toBe("2026-10-12");
+    expect(addCalendarDays("2026-12-30", 3)).toBe("2027-01-02");
+    expect(calendarWeekday("2026-10-11")).toBe(0);
   });
 });

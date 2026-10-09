@@ -12,6 +12,7 @@ import { failUndeliverablePushes } from "@/modules/notifications/push-service";
 import { serviceAnalytics, ticketAnalytics } from "@/modules/analytics/queries";
 import { cleanupAttachments } from "@/modules/attachments/cleanup";
 import { closeStaleBookings, closeStaleLoans, pruneExpiredRecords } from "@/modules/housekeeping/service";
+import { resourceWeekSchedule } from "@/modules/bookings/queries";
 import { createReadinessCheck } from "@/modules/readiness/commands";
 import { assignTicket, transitionTicket, triageTicket } from "@/modules/tickets/commands";
 
@@ -613,6 +614,36 @@ suite("Service workflows through the runtime role", () => {
     expect(services.bookings.submitted).toBeGreaterThan(0);
     expect(services.assets.map((item) => item.label)).toEqual(["AVAILABLE", "RESERVED", "ON_LOAN", "MAINTENANCE"]);
     expect(services.approvalRate === null || (services.approvalRate >= 0 && services.approvalRate <= 1)).toBe(true);
+  });
+
+  it("jadwal ruang menampilkan rentang waktu terisi tanpa membuka detail booking orang lain", async () => {
+    const booking = await actorTransaction(actors.reporter, (tx) => createBooking(tx, actors.reporter, {
+      resource_id: gkuResourceId,
+      purpose: "Rapat jadwal integration",
+      participant_count: 8,
+      starts_at: "2036-03-11T13:00:00+07:00",
+      ends_at: "2036-03-11T15:00:00+07:00",
+    }, crypto.randomUUID()));
+    await sql`
+      insert into app.resource_blackouts (resource_id, starts_at, ends_at, reason, created_by)
+      values (${gkuResourceId}, '2036-03-12T07:00:00+07:00', '2036-03-12T12:00:00+07:00', 'Perawatan pendingin ruangan', ${actors.admin.id})
+    `;
+
+    const own = await actorTransaction(actors.reporter, (tx) => resourceWeekSchedule(tx, gkuResourceId, "2036-03-10"));
+    expect(own.rules.length).toBeGreaterThan(0);
+    expect(own.slots).toContainEqual(expect.objectContaining({ kind: "PENDING", is_mine: true, note: null }));
+    expect(own.slots).toContainEqual(expect.objectContaining({ kind: "BLACKOUT", note: "Perawatan pendingin ruangan" }));
+
+    const other = await actorTransaction(actors.technician, (tx) => resourceWeekSchedule(tx, gkuResourceId, "2036-03-10"));
+    const pending = other.slots.find((slot) => slot.kind === "PENDING" && slot.starts_at.getTime() === Date.parse("2036-03-11T13:00:00+07:00"));
+    expect(pending).toMatchObject({ is_mine: false, note: null });
+    expect(Object.keys(pending!).sort()).toEqual(["ends_at", "is_mine", "kind", "note", "starts_at"]);
+    const hidden = await actorTransaction(actors.technician, (tx) => tx`select id from app.bookings where id = ${booking.id}`);
+    expect(hidden).toHaveLength(0);
+
+    await expect(actorTransaction(actors.reporter, (tx) => tx`
+      select * from app.resource_schedule(${gkuResourceId}, '2036-01-01T00:00:00Z', '2036-06-01T00:00:00Z')
+    `)).rejects.toThrow(/between 0 and 31 days/);
   });
 
   // Runs last: it deactivates the reporter fixture.

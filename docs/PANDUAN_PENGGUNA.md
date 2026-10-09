@@ -214,10 +214,12 @@ Administrator tidak melihat antrean laporan, tidak melakukan triage, tidak menug
 
 ### 7.2 Booking ruang atau laboratorium
 
-1. Pelapor memilih **Booking**, memeriksa slot, lalu mengajukan waktu, jumlah peserta, dan tujuan.
+1. Pelapor memilih **Booking**, memeriksa slot, lalu mengajukan waktu, jumlah peserta, dan tujuan. Di bawah daftar ruang tersedia jadwal mingguan ruang terpilih. Klik jam kosong untuk mengisi waktu mulai dan selesai secara otomatis; jam yang sudah terisi, sedang diajukan, atau ditutup tidak dapat dipilih.
 2. Administrator meninjau permintaan dan menyetujui atau menolak.
 3. Pelapor melakukan check-in pada jendela waktu yang ditetapkan.
 4. Administrator menyelesaikan booking atau menandainya tidak hadir.
+
+Menu **Booking** → **Lihat jadwal ruang** menampilkan jadwal mingguan setiap ruang untuk Pelapor dan Administrator: slot terisi, slot yang menunggu persetujuan, waktu ruang ditutup beserta alasannya, dan jam operasional. Nama pemesan dan tujuan booking orang lain tidak ditampilkan; booking milik sendiri ditandai **Anda**.
 
 Database menolak dua booking aktif yang bertabrakan pada resource sama. Pembatalan mandiri Pelapor mengikuti batas waktu; setelah batas itu, hubungi Administrator.
 
