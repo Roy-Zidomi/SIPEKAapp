@@ -20,7 +20,9 @@ const contentSecurityPolicy = [
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
   `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
-  "upgrade-insecure-requests",
+  // Only when Supabase is served over HTTPS: against local http Storage the
+  // browser would rewrite signed image URLs to https and every photo would fail.
+  ...(supabaseOrigin.startsWith("https://") ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
 const securityHeaders = [
