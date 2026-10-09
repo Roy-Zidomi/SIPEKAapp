@@ -48,9 +48,33 @@ test("halaman profil tersedia dan responsif untuk akun terautentikasi", async ({
   expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.width);
 });
 
+test("navigasi mobile membuka menu, menandai halaman aktif, dan menyediakan tombol keluar", async ({ page }, testInfo) => {
+  test.skip(!adminEmail || !adminPassword, "Kredensial admin E2E tidak tersedia.");
+  test.skip(!testInfo.project.name.includes("mobile"), "Menu drawer hanya tampil pada viewport mobile.");
+  await login(page, adminEmail!, adminPassword!);
+  await page.goto("/app");
+  const menu = page.getByRole("dialog", { name: "Menu navigasi" });
+  await expect(menu).toBeHidden();
+
+  await page.getByRole("button", { name: "Buka menu navigasi" }).click();
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Ringkasan" })).toHaveAttribute("aria-current", "page");
+  await expect(menu.getByRole("button", { name: "Keluar" })).toBeVisible();
+
+  await menu.getByRole("link", { name: "Peminjaman" }).click();
+  await expect(page).toHaveURL(/\/app\/loans$/);
+  await expect(menu).toBeHidden();
+
+  await page.getByRole("button", { name: "Buka menu navigasi" }).click();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+});
+
 test("alur terautentikasi laporan sampai CLOSED", async ({ page }, testInfo) => {
   test.skip(!adminEmail || !adminPassword, "Kredensial admin E2E tidak tersedia.");
   test.skip(testInfo.project.name.includes("mobile"), "Workflow mutasi dijalankan satu kali pada project desktop.");
+  // Around twenty requests and four logins; on a cold `next dev` each route compiles on first use.
+  test.setTimeout(90_000);
   await page.goto("/");
   await login(page, adminEmail!, adminPassword!);
   const run = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;

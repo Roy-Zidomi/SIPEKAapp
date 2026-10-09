@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { MobileNav, NavLinks, type NavItem } from "@/components/app/app-navigation";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
@@ -34,7 +35,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
       return Number(rows[0]?.count ?? 0);
     }),
   ]);
-  const navigation = [
+  const navigation: NavItem[] = [
     { href: "/app", label: "Ringkasan" },
     ...(actor.role !== "ADMIN" ? [{ href: "/app/tickets", label: "Laporan" }] : []),
     ...(actor.role === "REPORTER" ? [{ href: "/app/tickets/new", label: "Buat laporan" }] : []),
@@ -47,6 +48,33 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     ...(actor.role === "ADMIN" ? [{ href: "/app/admin/services", label: "Layanan" }] : []),
   ];
 
+  const accountActions = (
+    <>
+      <Link
+        className="sidebar-user-card"
+        href="/app/profile"
+        title="Lihat detail profil"
+      >
+        <div className="sidebar-avatar">
+          {avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={avatarUrl}
+              alt={`Foto profil ${actor.displayName}`}
+            />
+          ) : (
+            <span>{initials(actor.displayName)}</span>
+          )}
+        </div>
+        <div className="sidebar-user-info">
+          <p className="sidebar-user-name">{actor.displayName}</p>
+          <p className="sidebar-user-role">{roleLabels[actor.role]}</p>
+        </div>
+      </Link>
+      <LogoutButton />
+    </>
+  );
+
   return (
     <div className="app-shell">
       <aside className="app-sidebar">
@@ -54,37 +82,17 @@ export default async function AppLayout({ children }: Readonly<{ children: React
           <Link className="brand" href="/app">SIPEKA <span>Campus</span></Link>
           <p className="mt-7 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--foreground-muted)]">Navigasi</p>
           <nav className="mt-3 grid gap-1" aria-label="Navigasi utama">
-            {navigation.map((item) => <Link className="nav-link" href={item.href} key={item.href}>{item.label}</Link>)}
+            <NavLinks items={navigation} />
           </nav>
         </div>
-        <div className="sidebar-bottom">
-          <Link
-            className="sidebar-user-card"
-            href="/app/profile"
-            title="Lihat detail profil"
-          >
-            <div className="sidebar-avatar">
-              {avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={avatarUrl}
-                  alt={`Foto profil ${actor.displayName}`}
-                />
-              ) : (
-                <span>{initials(actor.displayName)}</span>
-              )}
-            </div>
-            <div className="sidebar-user-info">
-              <p className="sidebar-user-name">{actor.displayName}</p>
-              <p className="sidebar-user-role">{roleLabels[actor.role]}</p>
-            </div>
-          </Link>
-          <LogoutButton />
-        </div>
+        <div className="sidebar-bottom">{accountActions}</div>
       </aside>
       <div className="min-w-0">
         <header className="mobile-header">
-          <Link className="brand" href="/app">SIPEKA</Link>
+          <div className="flex items-center gap-1">
+            <MobileNav items={navigation} footer={accountActions} />
+            <Link className="brand" href="/app">SIPEKA</Link>
+          </div>
           <div className="flex items-center gap-3">
             <Link
               className="flex items-center gap-2 text-sm font-semibold hover:text-[var(--accent-strong)]"
