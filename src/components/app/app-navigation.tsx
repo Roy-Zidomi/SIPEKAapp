@@ -25,7 +25,7 @@ export function NavLinks({ items }: { items: NavItem[] }) {
   ));
 }
 
-export function MobileNav({ items, footer }: { items: NavItem[]; footer: ReactNode }) {
+export function MobileNav({ items, footer, search }: { items: NavItem[]; footer: ReactNode; search?: ReactNode }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
 
@@ -63,6 +63,7 @@ export function MobileNav({ items, footer }: { items: NavItem[]; footer: ReactNo
               <X size={22} weight="bold" aria-hidden="true" />
             </button>
           </div>
+          {search}
           <nav aria-label="Navigasi utama" className="grid gap-1">
             <NavLinks items={items} />
           </nav>

@@ -15,6 +15,8 @@ import { closeStaleBookings, closeStaleLoans, pruneExpiredRecords } from "@/modu
 import { resourceWeekSchedule } from "@/modules/bookings/queries";
 import { createReadinessCheck } from "@/modules/readiness/commands";
 import { assignTicket, transitionTicket, triageTicket } from "@/modules/tickets/commands";
+import { listTickets, parseTicketFilters } from "@/modules/tickets/list";
+import { updatePriorityTargets } from "@/modules/tickets/target-settings";
 
 const run = process.env.RUN_DB_INTEGRATION === "1";
 const suite = run ? describe : describe.skip;
@@ -647,6 +649,54 @@ suite("Service workflows through the runtime role", () => {
     await expect(actorTransaction(actors.reporter, (tx) => tx`
       select * from app.resource_schedule(${gkuResourceId}, '2036-01-01T00:00:00Z', '2036-06-01T00:00:00Z')
     `)).rejects.toThrow(/between 0 and 31 days/);
+  });
+
+  it("target waktu mengikuti prioritas dan filter daftar menemukan laporan yang melewati target", async () => {
+    const runId = crypto.randomUUID().slice(0, 8);
+    const insert = (title: string, priority: string, hoursAgo: number) => sql<Array<{ id: string }>>`
+      insert into app.tickets (reporter_id, room_id, category_id, title, description, priority, status, location_snapshot, submitted_at)
+      values (${actors.reporter.id}, ${tultRoomId}, ${electricalCategoryId}, ${`${title} ${runId}`},
+        'Uraian laporan untuk pengujian target waktu.', ${priority}, 'TRIAGED', ${sql.json({ room: { name: "TULT" } })},
+        clock_timestamp() - ${hoursAgo} * interval '1 hour')
+      returning id
+    `;
+    const [overdue] = await insert("Kritis terlambat", "CRITICAL", 5);
+    const [dueSoon] = await insert("Kritis hampir batas", "CRITICAL", 3.5);
+    const [onTrack] = await insert("Kritis baru", "CRITICAL", 0.5);
+
+    const page = { page: 1, page_size: 100, offset: 0 };
+    const titles = async (target: "OVERDUE" | "DUE_SOON") => {
+      const list = await actorTransaction(actors.coordinator, (tx) => listTickets(tx, "FACILITY", parseTicketFilters({ q: runId, target }), page));
+      return list.items.map((item) => item.id);
+    };
+    expect(await titles("OVERDUE")).toEqual([overdue.id]);
+    expect(await titles("DUE_SOON")).toEqual([dueSoon.id]);
+
+    const sorted = await actorTransaction(actors.coordinator, (tx) => listTickets(tx, "FACILITY", parseTicketFilters({ q: runId, sort: "target" }), page));
+    expect(sorted.items.map((item) => item.id)).toEqual([overdue.id, dueSoon.id, onTrack.id]);
+    const target = sorted.items[0].target_at!.getTime() - (await sql<Array<{ submitted_at: Date }>>`select submitted_at from app.tickets where id = ${overdue.id}`)[0].submitted_at.getTime();
+    expect(target).toBe(4 * 3_600_000);
+
+    const otherBuilding = await actorTransaction(actors.coordinator, (tx) => listTickets(tx, "FACILITY", parseTicketFilters({ q: runId, building: "10000000-0000-4000-8000-000000000004" }), page));
+    expect(otherBuilding.items).toEqual([]);
+    const invalid = parseTicketFilters({ q: runId, status: "BOGUS", from: "kemarin", sort: "random" });
+    expect(invalid).toMatchObject({ status: undefined, from: undefined, sort: "newest" });
+
+    // The Admin can change the targets; a High ticket then counts hours instead of working days.
+    const updated = await actorTransaction(actors.admin, (tx) => updatePriorityTargets(tx, actors.admin, {
+      targets: [
+        { priority: "CRITICAL", target_hours: 4, target_working_days: null },
+        { priority: "HIGH", target_hours: 8, target_working_days: null },
+        { priority: "MEDIUM", target_hours: null, target_working_days: 3 },
+        { priority: "LOW", target_hours: null, target_working_days: 7 },
+      ],
+    }, crypto.randomUUID()));
+    expect(updated.find((item) => item.priority === "HIGH")).toMatchObject({ target_hours: 8, target_working_days: null });
+    const coordinatorUpdate = await actorTransaction(actors.coordinator, (tx) => tx`
+      update app.priority_targets set target_hours = 1, target_working_days = null, updated_by = ${actors.coordinator.id} where priority = 'LOW' returning priority
+    `);
+    expect(coordinatorUpdate).toHaveLength(0);
+    await sql`update app.priority_targets set target_hours = null, target_working_days = 1 where priority = 'HIGH'`;
   });
 
   // Runs last: it deactivates the reporter fixture.
