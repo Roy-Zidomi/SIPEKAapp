@@ -65,7 +65,7 @@ export async function listTickets(tx: TransactionSql, scope: TicketScope, filter
     select ticket.id, ticket.ticket_number, ticket.title, ticket.status, ticket.priority, ticket.urgent_flag,
       ticket.submitted_at, ticket.closed_at, ticket.location_snapshot,
       category.name as category_name, domain.code as service_domain_code, domain.name as service_domain_name,
-      app.ticket_target_at(ticket.submitted_at, ticket.priority) as target_at,
+      ticket.target_due_at as target_at,
       (select count(*)::int from app.ticket_followers follower where follower.ticket_id = ticket.id) as follower_count,
       count(*) over()::int as total_count
     from app.tickets ticket
@@ -85,18 +85,18 @@ export async function listTickets(tx: TransactionSql, scope: TicketScope, filter
         ${filters.target ?? null}::text is null
         or (
           ticket.status in ${tx([...openTicketStatuses])}
-          and app.ticket_target_at(ticket.submitted_at, ticket.priority) is not null
+          and ticket.target_due_at is not null
           and case ${filters.target ?? null}::text
-            when 'OVERDUE' then app.ticket_target_at(ticket.submitted_at, ticket.priority) < clock_timestamp()
-            else app.ticket_target_at(ticket.submitted_at, ticket.priority) >= clock_timestamp()
-              and app.ticket_target_at(ticket.submitted_at, ticket.priority) - clock_timestamp()
-                <= (app.ticket_target_at(ticket.submitted_at, ticket.priority) - ticket.submitted_at) * 0.25
+            when 'OVERDUE' then ticket.target_due_at < clock_timestamp()
+            else ticket.target_due_at >= clock_timestamp()
+              and ticket.target_due_at - clock_timestamp()
+                <= (ticket.target_due_at - ticket.submitted_at) * 0.25
           end
         )
       )
     order by
       case when ${filters.sort} = 'target' and ticket.status in ${tx([...openTicketStatuses])} then 0 else 1 end,
-      case when ${filters.sort} = 'target' then app.ticket_target_at(ticket.submitted_at, ticket.priority) end nulls last,
+      case when ${filters.sort} = 'target' then ticket.target_due_at end nulls last,
       ticket.submitted_at desc, ticket.id desc
     limit ${page.page_size} offset ${page.offset}
   `;

@@ -84,7 +84,7 @@ as $$
     'latest_resolution_at', (select max(resolution.recorded_at) from app.resolutions resolution where resolution.ticket_id = ticket.id),
     'closed_at', ticket.closed_at,
     'terminated_at', ticket.terminated_at,
-    'target_at', app.ticket_target_at(ticket.submitted_at, ticket.priority),
+    'target_at', ticket.target_due_at,
     'affected', 1 + (select count(*) from app.ticket_followers follower where follower.ticket_id = ticket.id),
     'followed_at', own.created_at
   )

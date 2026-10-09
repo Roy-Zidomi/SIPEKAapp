@@ -107,8 +107,8 @@ export async function ticketAnalytics(tx: TransactionSql, days: AnalyticsPeriod,
   const [targets] = await tx<Array<{ closed_with_target: number; closed_on_time: number; overdue_open: number }>>`
     select
       count(*) filter (where closed_at >= ${from} and priority is not null)::int as closed_with_target,
-      count(*) filter (where closed_at >= ${from} and priority is not null and closed_at <= app.ticket_target_at(submitted_at, priority))::int as closed_on_time,
-      count(*) filter (where status in ${tx(openStatuses)} and app.ticket_target_at(submitted_at, priority) < clock_timestamp())::int as overdue_open
+      count(*) filter (where closed_at >= ${from} and priority is not null and closed_at <= target_due_at)::int as closed_on_time,
+      count(*) filter (where status in ${tx(openStatuses)} and target_due_at < clock_timestamp())::int as overdue_open
     from app.tickets
   `;
   const ratings = await tx<Array<{ rating: number; total: number }>>`

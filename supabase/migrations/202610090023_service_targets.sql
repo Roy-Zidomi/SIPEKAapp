@@ -2,8 +2,10 @@ begin;
 
 -- Target resolution time per priority, counted from submission. Critical work
 -- runs on the clock; the others count campus working days (Monday to Friday,
--- public holidays not excluded). The Admin can change the targets; tickets are
--- measured against the current targets, so a change also re-rates open work.
+-- public holidays not excluded; waiting does not pause the clock). As the PRD
+-- requires (FR-021, BR-023), the due time is copied onto the ticket when it gets
+-- a priority, so a later rule change never moves an existing deadline; only a
+-- coordinator's revision with a reason does.
 create table app.priority_targets (
   priority varchar(16) primary key,
   target_hours integer check (target_hours between 1 and 720),
@@ -69,6 +71,54 @@ as $$
   where target.priority = p_priority
 $$;
 
+alter table app.tickets
+  add column target_due_at timestamptz,
+  add column target_basis varchar(60);
+create index tickets_open_target_idx on app.tickets (target_due_at)
+  where status in ('SUBMITTED', 'NEED_INFORMATION', 'TRIAGED', 'ASSIGNED', 'IN_PROGRESS', 'WAITING', 'RESOLVED');
+
+create function app.describe_priority_target(p_priority text) returns text
+language sql
+stable
+security definer
+set search_path = pg_catalog, app
+as $$
+  select case when target.target_hours is not null then target.target_hours || ' jam' else target.target_working_days || ' hari kerja' end
+  from app.priority_targets target
+  where target.priority = p_priority
+$$;
+
+-- Fills the snapshot the first time a ticket has a priority, and again when the
+-- priority itself changes without an explicit target revision.
+create function app.snapshot_ticket_target() returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, app
+as $$
+begin
+  if new.priority is not null and (
+    new.target_due_at is null
+    or (tg_op = 'UPDATE' and new.priority is distinct from old.priority and new.target_due_at is not distinct from old.target_due_at)
+  ) then
+    new.target_due_at := app.ticket_target_at(new.submitted_at, new.priority);
+    new.target_basis := app.describe_priority_target(new.priority);
+  end if;
+  return new;
+end
+$$;
+create trigger tickets_snapshot_target before insert or update on app.tickets
+  for each row execute function app.snapshot_ticket_target();
+
+-- Tickets already triaged get their snapshot from the targets in force today.
+alter table app.tickets disable trigger user;
+update app.tickets
+set target_due_at = app.ticket_target_at(submitted_at, priority),
+  target_basis = app.describe_priority_target(priority)
+where priority is not null and target_due_at is null;
+alter table app.tickets enable trigger user;
+
+revoke all on function app.describe_priority_target(text) from public, anon, authenticated;
+grant execute on function app.describe_priority_target(text) to fixflow_runtime;
 revoke all on function app.add_working_days(timestamptz, integer) from public, anon, authenticated;
 revoke all on function app.ticket_target_at(timestamptz, text) from public, anon, authenticated;
 grant execute on function app.add_working_days(timestamptz, integer) to fixflow_runtime;

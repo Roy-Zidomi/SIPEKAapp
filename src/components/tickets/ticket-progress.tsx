@@ -15,6 +15,8 @@ type Milestones = {
   closedAt?: Date | string | null;
   terminatedAt?: Date | string | null;
   targetAt?: Date | string | null;
+  /** How the target was set, such as "3 hari kerja" or "Direvisi Koordinator". */
+  targetBasis?: string | null;
 };
 
 const steps = ["Dikirim", "Ditriage", "Ditugaskan", "Dikerjakan", "Verifikasi", "Selesai"] as const;
@@ -67,6 +69,7 @@ export function TicketProgress(props: Milestones) {
       {props.targetAt ? <span>
         Target selesai <strong>{formatDateTime(props.targetAt)} WIB</strong>
         {props.priority ? ` · prioritas ${labelOf(priorityLabels, props.priority).toLowerCase()}` : ""}
+        {props.targetBasis ? ` (${props.targetBasis.toLowerCase()})` : ""}
         {open ? ` · ${targetDistance(props.targetAt)}` : ""}
       </span> : <span className="text-[var(--foreground-muted)]">Target waktu muncul setelah Koordinator menentukan prioritas.</span>}
     </div> : null}

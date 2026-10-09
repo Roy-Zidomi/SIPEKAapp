@@ -103,3 +103,9 @@ export function formatShortDateTime(value: unknown, empty = "-"): string {
   const date = toDate(value);
   return date ? shortDateTimeFormat.format(date) : empty;
 }
+
+/** The `datetime-local` value ("2026-10-09T14:30") of an instant in campus time. */
+export function campusLocalValue(value: Date | string): string {
+  const { day, minutes } = campusDayAndMinutes(value);
+  return `${day}T${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}

@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 import { useConfirm, type ConfirmOptions } from "@/components/ui/confirm-dialog";
+import { campusLocalToIso, campusLocalValue } from "@/lib/format/datetime";
 import { getApi, mutateApi } from "@/lib/http/client";
 import type { Role } from "@/modules/tickets/domain";
 
@@ -28,8 +29,8 @@ function ActionForm({ title, children, onSubmit, pending, tone = "secondary" }: 
 }
 
 export function TicketActions({
-  role, ticketId, status, version, buildingId, categoryId, serviceDomainId, pendingResolutionId, originType,
-}: { role: Role; ticketId: string; status: string; version: number; buildingId?: string; categoryId?: string; serviceDomainId?: string; pendingResolutionId?: string; originType?: string }) {
+  role, ticketId, status, version, buildingId, categoryId, serviceDomainId, pendingResolutionId, originType, targetAt,
+}: { role: Role; ticketId: string; status: string; version: number; buildingId?: string; categoryId?: string; serviceDomainId?: string; pendingResolutionId?: string; originType?: string; targetAt?: string }) {
   const router = useRouter();
   const [confirm, confirmDialog] = useConfirm();
   const [categories, setCategories] = useState<Option[]>([]);
@@ -150,6 +151,12 @@ export function TicketActions({
       }}>
         <select aria-label="Keputusan verifikasi" className="form-control" name="decision"><option value="ACCEPTED">Terima dan tutup ticket</option><option value="RETURNED">Kembalikan untuk dikerjakan</option></select>
         <textarea aria-label="Dasar pemeriksaan" className="form-control min-h-24" name="notes" required placeholder="Dasar pemeriksaan" />
+      </ActionForm> : null}
+
+      {role === "COORDINATOR" && targetAt && !["CLOSED", "REJECTED", "CANCELLED"].includes(status) ? <ActionForm title="Ubah target selesai" pending={pending} onSubmit={(data, form) => void run(form, () => mutateApi(`/api/v1/tickets/${ticketId}/service-target`, { target_due_at: campusLocalToIso(data.get("target_due_at")), reason: data.get("reason"), expected_version: version }), "Target selesai diperbarui dan pihak terkait diberi tahu.")}>
+        <label className="sr-only" htmlFor="target-due-at">Target selesai baru (WIB)</label>
+        <input className="form-control" defaultValue={campusLocalValue(targetAt)} id="target-due-at" name="target_due_at" required type="datetime-local" />
+        <textarea aria-label="Alasan perubahan target" className="form-control min-h-20" minLength={5} name="reason" required placeholder="Alasan perubahan target, misalnya menunggu suku cadang dari vendor" />
       </ActionForm> : null}
 
       {(role === "REPORTER" && ["SUBMITTED", "NEED_INFORMATION"].includes(status)) || (role === "COORDINATOR" && !["CLOSED", "REJECTED", "CANCELLED", "RESOLVED"].includes(status)) ? <ActionForm title="Batalkan laporan" tone="danger" pending={pending} onSubmit={(data, form) => void transition(form, "CANCEL", { reason: data.get("reason") }, {

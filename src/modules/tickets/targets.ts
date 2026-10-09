@@ -1,7 +1,8 @@
 import { formatDurationHours } from "@/modules/analytics/domain";
 
 // Where a ticket stands against the target resolution time of its priority.
-// The target itself is computed by app.ticket_target_at in the database.
+// The due time is a snapshot on the ticket (tickets.target_due_at), taken when
+// it gets a priority, so later rule changes never move it.
 
 export type TargetState = "NONE" | "UNSET" | "ON_TRACK" | "DUE_SOON" | "OVERDUE" | "MET" | "MISSED";
 

@@ -21,7 +21,7 @@ import {
 import { submitTicketFeedback } from "@/modules/tickets/feedback";
 import { followedTicketSummary, followTicket, roomOpenTickets, unfollowTicket } from "@/modules/tickets/followers";
 import { listTickets, parseTicketFilters } from "@/modules/tickets/list";
-import { updatePriorityTargets } from "@/modules/tickets/target-settings";
+import { reviseTicketTarget, updatePriorityTargets } from "@/modules/tickets/target-settings";
 
 const run = process.env.RUN_DB_INTEGRATION === "1";
 const suite = run ? describe : describe.skip;
@@ -687,21 +687,43 @@ suite("Service workflows through the runtime role", () => {
     const invalid = parseTicketFilters({ q: runId, status: "BOGUS", from: "kemarin", sort: "random" });
     expect(invalid).toMatchObject({ status: undefined, from: undefined, sort: "newest" });
 
-    // The Admin can change the targets; a High ticket then counts hours instead of working days.
+    // The Admin changes the targets. Existing deadlines stay put (PRD FR-021, BR-023); new tickets use the new rule.
     const updated = await actorTransaction(actors.admin, (tx) => updatePriorityTargets(tx, actors.admin, {
       targets: [
-        { priority: "CRITICAL", target_hours: 4, target_working_days: null },
+        { priority: "CRITICAL", target_hours: 6, target_working_days: null },
         { priority: "HIGH", target_hours: 8, target_working_days: null },
         { priority: "MEDIUM", target_hours: null, target_working_days: 3 },
         { priority: "LOW", target_hours: null, target_working_days: 7 },
       ],
     }, crypto.randomUUID()));
     expect(updated.find((item) => item.priority === "HIGH")).toMatchObject({ target_hours: 8, target_working_days: null });
+    const kept = await sql<Array<{ submitted_at: Date; target_due_at: Date; target_basis: string }>>`select submitted_at, target_due_at, target_basis from app.tickets where id = ${overdue.id}`;
+    expect(kept[0].target_due_at.getTime() - kept[0].submitted_at.getTime()).toBe(4 * 3_600_000);
+    expect(kept[0].target_basis).toBe("4 jam");
+    const [fresh] = await insert("Kritis setelah aturan baru", "CRITICAL", 0);
+    const freshRow = await sql<Array<{ submitted_at: Date; target_due_at: Date }>>`select submitted_at, target_due_at from app.tickets where id = ${fresh.id}`;
+    expect(freshRow[0].target_due_at.getTime() - freshRow[0].submitted_at.getTime()).toBe(6 * 3_600_000);
+
+    // A coordinator may move one deadline, with a reason that reaches the reporter.
+    const current = await sql<Array<{ version: number }>>`select version from app.tickets where id = ${dueSoon.id}`;
+    const newDue = new Date(Date.now() + 2 * 86_400_000);
+    const revised = await actorTransaction(actors.coordinator, (tx) => reviseTicketTarget(tx, actors.coordinator, dueSoon.id, {
+      target_due_at: newDue.toISOString(), reason: "Menunggu suku cadang dari vendor", expected_version: current[0].version,
+    }, crypto.randomUUID()));
+    expect(revised.target_due_at.getTime()).toBe(newDue.getTime());
+    const [revisedRow] = await sql<Array<{ target_basis: string }>>`select target_basis from app.tickets where id = ${dueSoon.id}`;
+    expect(revisedRow.target_basis).toBe("Direvisi Koordinator");
+    const notice = await sql`select id from app.notifications where recipient_id = ${actors.reporter.id} and ticket_id = ${dueSoon.id} and title like 'Target penyelesaian%'`;
+    expect(notice).toHaveLength(1);
+    await expect(actorTransaction(actors.coordinator, (tx) => reviseTicketTarget(tx, actors.coordinator, onTrack.id, {
+      target_due_at: "2000-01-01T00:00:00Z", reason: "Tanggal tidak masuk akal", expected_version: 1,
+    }, crypto.randomUUID()))).rejects.toMatchObject({ code: "INVALID_TARGET" });
     const coordinatorUpdate = await actorTransaction(actors.coordinator, (tx) => tx`
       update app.priority_targets set target_hours = 1, target_working_days = null, updated_by = ${actors.coordinator.id} where priority = 'LOW' returning priority
     `);
     expect(coordinatorUpdate).toHaveLength(0);
     await sql`update app.priority_targets set target_hours = null, target_working_days = 1 where priority = 'HIGH'`;
+    await sql`update app.priority_targets set target_hours = 4 where priority = 'CRITICAL'`;
   });
 
   it("pelapor menilai laporan yang ditutup sekali saja dan dapat membuat laporan lanjutan", async () => {
