@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { campusLocalToIso } from "@/lib/format/datetime";
 import { mutateApi } from "@/lib/http/client";
+import { showFieldErrors } from "@/lib/http/field-errors";
 
 type EquipmentType = {
   id: string;
@@ -22,7 +23,8 @@ export function NewLoanForm({ equipmentTypes }: { equipmentTypes: EquipmentType[
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const items = equipmentTypes.map((item) => ({
       equipment_type_id: item.id,
       quantity: Number(form.get(`quantity_${item.id}`) ?? 0),
@@ -44,6 +46,7 @@ export function NewLoanForm({ equipmentTypes }: { equipmentTypes: EquipmentType[
       router.refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Permintaan peminjaman gagal diajukan.");
+      showFieldErrors(formElement, caught);
     } finally {
       setPending(false);
     }

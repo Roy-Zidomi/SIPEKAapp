@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { ClientApiError, getApi, mutateApi } from "@/lib/http/client";
+import { showFieldErrors } from "@/lib/http/field-errors";
 
 type Option = { id: string; code: string; name: string; room_id?: string; building_id?: string };
 type ReferenceResponse = { items: Option[] };
@@ -56,7 +57,8 @@ export function NewTicketForm() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPending(true); setError(undefined);
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     try {
       const attachmentIds: string[] = [];
       for (let index = 0; index < files.length; index += 1) {
@@ -76,6 +78,7 @@ export function NewTicketForm() {
       router.refresh();
     } catch (caught) {
       setError(caught instanceof ClientApiError || caught instanceof Error ? caught.message : "Laporan gagal disimpan.");
+      showFieldErrors(formElement, caught);
     } finally {
       setPending(false); setProgress("");
     }

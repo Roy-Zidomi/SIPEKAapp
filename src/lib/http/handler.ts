@@ -1,6 +1,7 @@
 import { after } from "next/server";
 
 import { apiFailure, requestId } from "@/lib/http/response";
+import "@/lib/validation/messages";
 import { assertTrustedOrigin } from "@/lib/security/origin";
 
 export async function handleApi(

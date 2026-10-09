@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 import { ClientApiError, mutateApi } from "@/lib/http/client";
+import { showFieldErrors } from "@/lib/http/field-errors";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
 type Category = { id: string; name: string; requires_location: boolean; domain_name: string };
@@ -34,7 +35,8 @@ export function NewHelpdeskForm({ categories, rooms }: { categories: Category[];
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     setPending(true); setError(undefined);
     try {
       const attachmentIds: string[] = [];
@@ -55,6 +57,7 @@ export function NewHelpdeskForm({ categories, rooms }: { categories: Category[];
       router.refresh();
     } catch (caught) {
       setError(caught instanceof ClientApiError || caught instanceof Error ? caught.message : "Permintaan helpdesk gagal disimpan.");
+      showFieldErrors(formElement, caught);
     } finally { setPending(false); setProgress(""); }
   }
 

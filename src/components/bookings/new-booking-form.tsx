@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ResourceWeekCalendar } from "@/components/bookings/resource-week-calendar";
 import { campusLocalToIso } from "@/lib/format/datetime";
 import { getApi, mutateApi } from "@/lib/http/client";
+import { showFieldErrors } from "@/lib/http/field-errors";
 
 type Resource = {
   id: string;
@@ -68,7 +69,8 @@ export function NewBookingForm({ initialResources }: { initialResources: Resourc
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     setPending(true);
     setError(undefined);
     try {
@@ -83,6 +85,7 @@ export function NewBookingForm({ initialResources }: { initialResources: Resourc
       router.refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Booking gagal diajukan.");
+      showFieldErrors(formElement, caught);
     } finally {
       setPending(false);
     }

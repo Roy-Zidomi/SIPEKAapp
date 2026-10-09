@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { getApi, mutateApi } from "@/lib/http/client";
+import { showFieldErrors } from "@/lib/http/field-errors";
 
 type ScopeOption = { id: string; name: string };
 type ReferenceOption = { id: string; code: string; name: string };
@@ -175,7 +176,7 @@ export function MasterDataManager({ buildings, categories, revision }: {
     return rows.filter((item) => [item.name, item.code, item.asset_code, detailOf(item)].some((value) => value?.toLowerCase().includes(needle)));
   }, [rows, query]);
 
-  async function act(run: () => Promise<unknown>, success: string) {
+  async function act(run: () => Promise<unknown>, success: string, form?: HTMLFormElement) {
     setPending(true); setError(undefined); setNotice(undefined);
     try {
       await run();
@@ -184,6 +185,7 @@ export function MasterDataManager({ buildings, categories, revision }: {
       return true;
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Perubahan data induk gagal disimpan.");
+      showFieldErrors(form, caught);
       return false;
     } finally {
       setPending(false);
@@ -195,7 +197,7 @@ export function MasterDataManager({ buildings, categories, revision }: {
     const formElement = event.currentTarget;
     const body = bodyFrom(new FormData(formElement), spec.fields);
     if (entity === "technicians") body.type = "EXTERNAL";
-    if (await act(() => mutateApi(`/api/v1/admin/master-data/${entity}`, body), `${spec.label} berhasil ditambahkan.`)) formElement.reset();
+    if (await act(() => mutateApi(`/api/v1/admin/master-data/${entity}`, body), `${spec.label} berhasil ditambahkan.`, formElement)) formElement.reset();
   }
 
   async function rename(event: FormEvent<HTMLFormElement>, item: MasterRow) {
