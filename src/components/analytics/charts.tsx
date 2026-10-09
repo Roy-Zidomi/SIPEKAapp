@@ -45,7 +45,7 @@ export function BarList({ items, labels, unit, empty = "Belum ada data pada peri
         <span className="font-semibold tabular-nums">{item.value.toLocaleString("id-ID")}{unit ? ` ${unit}` : ""}</span>
       </div>
       <div aria-hidden className="mt-1.5 h-2 overflow-hidden rounded-full bg-[var(--surface-muted)]">
-        <div className="h-full rounded-full bg-[var(--accent)]" style={{ width: `${Math.max(2, (item.value / max) * 100)}%` }} />
+        <div className="h-full rounded-full bg-[var(--accent)]" style={{ width: item.value ? `${Math.max(2, (item.value / max) * 100)}%` : 0 }} />
       </div>
     </li>)}
   </ul>;

@@ -23,6 +23,7 @@ as $$
     select 1 from app.tickets ticket
     where ticket.id = p_ticket_id
       and ticket.reporter_id <> app.current_actor_id()
+      and ticket.origin_type <> 'LOAN'
       and ticket.status in ('SUBMITTED', 'NEED_INFORMATION', 'TRIAGED', 'ASSIGNED', 'IN_PROGRESS', 'WAITING', 'RESOLVED')
   )
 $$;
@@ -38,6 +39,8 @@ grant select, insert, delete on app.ticket_followers to fixflow_runtime;
 
 -- Open reports in a room, shown while someone writes a new report there. Only
 -- the number, title, status and how many people are affected are revealed.
+-- Repairs of damaged loan equipment are about an asset, not the room, so they
+-- are neither listed nor followable.
 create function app.room_open_tickets(p_room_id uuid)
 returns table (id uuid, ticket_number text, title text, status text, submitted_at timestamptz, affected integer, is_mine boolean, is_following boolean)
 language sql
@@ -52,6 +55,7 @@ as $$
   from app.tickets ticket
   where app.current_actor_role() is not null
     and ticket.room_id = p_room_id
+    and ticket.origin_type <> 'LOAN'
     and ticket.status in ('SUBMITTED', 'NEED_INFORMATION', 'TRIAGED', 'ASSIGNED', 'IN_PROGRESS', 'WAITING', 'RESOLVED')
   order by ticket.submitted_at desc
   limit 10

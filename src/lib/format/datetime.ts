@@ -95,3 +95,11 @@ export function campusWeekStart(value: Date | string = new Date()): string {
   const { day } = campusDayAndMinutes(value);
   return addCalendarDays(day, -((calendarWeekday(day) + 6) % 7));
 }
+
+const shortDateTimeFormat = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: campusTimeZone });
+
+/** "9 Okt, 14.41" in campus time, for compact timelines. */
+export function formatShortDateTime(value: unknown, empty = "-"): string {
+  const date = toDate(value);
+  return date ? shortDateTimeFormat.format(date) : empty;
+}

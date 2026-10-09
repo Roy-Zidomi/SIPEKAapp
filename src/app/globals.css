@@ -1230,11 +1230,11 @@ textarea {
 .calendar-free:hover, .calendar-free:focus-visible { background: var(--accent-soft); outline: 2px solid var(--accent); outline-offset: -2px; }
 .form-control[aria-invalid="true"] { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
 
-.ticket-steps { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); }
+.ticket-steps { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); }
 .ticket-steps li { display: grid; grid-template-columns: auto 1fr; column-gap: 0.6rem; align-items: center; color: var(--foreground-muted); }
 .ticket-step-dot { display: inline-flex; width: 1.75rem; height: 1.75rem; grid-row: span 2; align-items: center; justify-content: center; border: 2px solid var(--border); border-radius: 999px; background: var(--surface); font-size: 0.75rem; font-weight: 700; }
 .ticket-step-label { font-size: 0.875rem; font-weight: 650; }
-.ticket-step-time { min-height: 1rem; font-size: 0.7rem; }
+.ticket-step-time { min-height: 1rem; font-size: 0.7rem; white-space: nowrap; }
 .ticket-steps .is-done { color: var(--foreground); }
 .ticket-steps .is-done .ticket-step-dot { border-color: var(--accent); background: var(--accent); color: white; }
 .ticket-steps .is-current { color: var(--accent-strong); }

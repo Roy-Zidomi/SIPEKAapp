@@ -1,4 +1,4 @@
-import { formatDateTime } from "@/lib/format/datetime";
+import { formatDateTime, formatShortDateTime } from "@/lib/format/datetime";
 import { labelOf, priorityLabels } from "@/lib/labels";
 import {
   targetDistance, targetState, targetStateBadges, targetStateLabels, type TargetState,
@@ -52,13 +52,13 @@ export function TicketProgress(props: Milestones) {
         return <li aria-current={current ? "step" : undefined} className={done ? "is-done" : current ? "is-current" : ""} key={label}>
           <span aria-hidden className="ticket-step-dot">{done ? "✓" : index + 1}</span>
           <span className="ticket-step-label">{label}</span>
-          <span className="ticket-step-time">{done && times[index] ? formatDateTime(times[index]) : current ? "Sedang berjalan" : ""}</span>
+          <span className="ticket-step-time">{done && times[index] ? formatShortDateTime(times[index]) : current ? "Sedang berjalan" : ""}</span>
         </li>;
       })}
       {terminal ? <li className="is-ended">
         <span aria-hidden className="ticket-step-dot">✕</span>
         <span className="ticket-step-label">{props.status === "REJECTED" ? "Ditolak" : "Dibatalkan"}</span>
-        <span className="ticket-step-time">{formatDateTime(props.terminatedAt)}</span>
+        <span className="ticket-step-time">{formatShortDateTime(props.terminatedAt)}</span>
       </li> : null}
     </ol>
     {open && notes[props.status] ? <p className="mt-4 text-sm text-[var(--foreground-muted)]">{notes[props.status]}</p> : null}
