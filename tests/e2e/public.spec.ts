@@ -36,9 +36,13 @@ test("landing theme toggle persists across reloads", async ({ page, isMobile }) 
   if (isMobile) {
     await page.getByRole("button", { name: "Buka menu navigasi" }).click();
   }
-  await page.getByRole("button", { name: "Ganti tema terang atau gelap" }).filter({ visible: true }).first().click();
+  const toggle = page.getByRole("button", { name: "Ganti tema terang atau gelap" }).filter({ visible: true }).first();
+  // On a cold dev server a click can land before hydration and be lost, so retry until the theme changes.
+  await expect(async () => {
+    await toggle.click();
+    await expect(landing).toHaveAttribute("data-theme", /^(light|dark)$/, { timeout: 1_000 });
+  }).toPass();
   const selectedTheme = await landing.getAttribute("data-theme");
-  expect(selectedTheme).toMatch(/^(light|dark)$/);
   await page.reload();
   await expect(landing).toHaveAttribute("data-theme", selectedTheme!);
 });
