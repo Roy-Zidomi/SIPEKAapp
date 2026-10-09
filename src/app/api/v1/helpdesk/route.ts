@@ -1,6 +1,7 @@
 import { requireActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { handleApi } from "@/lib/http/handler";
+import { parsePagination } from "@/lib/http/pagination";
 import { apiSuccess } from "@/lib/http/response";
 import { idempotencyKey, runIdempotent } from "@/lib/security/idempotency";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
@@ -17,8 +18,9 @@ export async function GET(request: Request) {
     const q = (url.searchParams.get("q") ?? "").trim().slice(0, 100);
     const parsedStatus = ticketStatusSchema.optional().safeParse(url.searchParams.get("status") || undefined);
     const status = parsedStatus.success ? parsedStatus.data : undefined;
-    const items = await withActorTransaction(actor, (tx) => listHelpdeskTickets(tx, { q, status }));
-    return apiSuccess({ items }, 200, requestId);
+    const page = parsePagination(url.searchParams);
+    const result = await withActorTransaction(actor, (tx) => listHelpdeskTickets(tx, { q, status, page }));
+    return apiSuccess(result, 200, requestId);
   });
 }
 

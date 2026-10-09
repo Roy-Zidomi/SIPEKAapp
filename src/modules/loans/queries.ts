@@ -2,6 +2,7 @@ import "server-only";
 
 import type { TransactionSql } from "@/lib/db/transaction";
 import { ApiError } from "@/lib/http/api-error";
+import { pageFromParam, toPage, type PageRequest } from "@/lib/http/pagination";
 import type { LoanStatus } from "@/modules/loans/domain";
 import {
   loanDueSoonWindowHours,
@@ -12,6 +13,7 @@ export type LoanListFilters = {
   status?: LoanStatus;
   deadline?: LoanDeadlineState;
   evaluatedAt?: Date;
+  page?: PageRequest;
 };
 
 export type LoanDeadlineSummary = {
@@ -35,8 +37,9 @@ export async function listLoans(tx: TransactionSql, filters: LoanListFilters = {
   const evaluatedAt = filters.evaluatedAt ?? new Date();
   const windowEndsAt = new Date(evaluatedAt.getTime() + loanDueSoonWindowHours * 60 * 60 * 1000);
   const deadline = filters.deadline ?? null;
+  const page = filters.page ?? pageFromParam(undefined);
 
-  return tx`
+  const rows = await tx<Array<Record<string, unknown> & { total_count: number }>>`
     select loan.id, loan.purpose, loan.needed_from, loan.due_at, loan.status,
       loan.version, loan.created_at, app.display_name(loan.requester_id) as requester_name,
       case
@@ -50,7 +53,8 @@ export async function listLoans(tx: TransactionSql, filters: LoanListFilters = {
         from app.loan_request_items item
         join app.equipment_types equipment_type on equipment_type.id = item.equipment_type_id
         where item.loan_request_id = loan.id
-      ), '') as item_summary
+      ), '') as item_summary,
+      count(*) over()::int as total_count
     from app.loan_requests loan
     where (${filters.status ?? null}::text is null or loan.status = ${filters.status ?? null})
       and (
@@ -73,8 +77,9 @@ export async function listLoans(tx: TransactionSql, filters: LoanListFilters = {
       case when loan.status = 'ON_LOAN' and loan.due_at <= ${windowEndsAt} then loan.due_at end,
       loan.created_at desc,
       loan.id desc
-    limit 100
+    limit ${page.page_size} offset ${page.offset}
   `;
+  return toPage(rows, page);
 }
 
 export async function loanDeadlineSummary(

@@ -1,6 +1,7 @@
 import { requireActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { handleApi } from "@/lib/http/handler";
+import { parsePagination } from "@/lib/http/pagination";
 import { apiSuccess } from "@/lib/http/response";
 import { idempotencyKey, runIdempotent } from "@/lib/security/idempotency";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
@@ -12,10 +13,12 @@ import { createBookingSchema } from "@/modules/bookings/schemas";
 export async function GET(request: Request) {
   return handleApi(request, async (requestId) => {
     const actor = await requireActor(["REPORTER", "ADMIN"]);
-    const rawStatus = new URL(request.url).searchParams.get("status") ?? undefined;
+    const url = new URL(request.url);
+    const rawStatus = url.searchParams.get("status") ?? undefined;
     const status = rawStatus && bookingStatuses.includes(rawStatus as never) ? rawStatus : undefined;
-    const items = await withActorTransaction(actor, (tx) => listBookings(tx, status));
-    return apiSuccess({ items }, 200, requestId);
+    const page = parsePagination(url.searchParams);
+    const result = await withActorTransaction(actor, (tx) => listBookings(tx, { status, page }));
+    return apiSuccess(result, 200, requestId);
   });
 }
 

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { getApi, mutateApi } from "@/lib/http/client";
 import { labelOf, roleLabels } from "@/lib/labels";
 
@@ -80,6 +81,7 @@ function TechnicianScopeEditor({ item, buildings, categories, onSaved, onError }
 }
 
 export function AdminPanel() {
+  const [confirm, confirmDialog] = useConfirm();
   const [users, setUsers] = useState<UserRow[]>([]);
   const [entity, setEntity] = useState("buildings");
   const [master, setMaster] = useState<MasterRow[]>([]);
@@ -134,6 +136,12 @@ export function AdminPanel() {
   }
 
   async function toggleUser(user: UserRow) {
+    if (user.is_active && !(await confirm({
+      title: `Nonaktifkan ${user.display_name}?`,
+      body: "Akun tidak dapat masuk sampai diaktifkan kembali. Riwayat pekerjaannya tetap tersimpan.",
+      confirmLabel: "Nonaktifkan",
+      tone: "danger",
+    }))) return;
     setPending(true); setError(undefined);
     try {
       await mutateApi(`/api/v1/admin/users/${user.id}`, { is_active: !user.is_active, reason: user.is_active ? "Dinonaktifkan melalui panel admin" : "Diaktifkan melalui panel admin" }, "PATCH");
@@ -177,5 +185,6 @@ export function AdminPanel() {
         {entity === "technicians" && item.type === "INTERNAL" ? <TechnicianScopeEditor item={item} buildings={buildings} categories={categories} onSaved={() => loadMaster("technicians")} onError={(message) => setError(message || undefined)} /> : null}
       </li>)}</ul>
     </section>
+    {confirmDialog}
   </div>;
 }

@@ -1,6 +1,7 @@
 import { requireActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { handleApi } from "@/lib/http/handler";
+import { parsePagination } from "@/lib/http/pagination";
 import { apiSuccess } from "@/lib/http/response";
 import { idempotencyKey, runIdempotent } from "@/lib/security/idempotency";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
@@ -19,8 +20,9 @@ export async function GET(request: Request) {
     const deadline = rawDeadline && loanDeadlineStates.includes(rawDeadline as LoanDeadlineState)
       ? rawDeadline as LoanDeadlineState
       : undefined;
-    const items = await withActorTransaction(actor, (tx) => listLoans(tx, { status, deadline }));
-    return apiSuccess({ items }, 200, requestId);
+    const page = parsePagination(new URL(request.url).searchParams);
+    const result = await withActorTransaction(actor, (tx) => listLoans(tx, { status, deadline, page }));
+    return apiSuccess(result, 200, requestId);
   });
 }
 

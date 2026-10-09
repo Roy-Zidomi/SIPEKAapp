@@ -88,6 +88,10 @@ code {
 .button-primary:hover:not(:disabled) { background: var(--accent-strong); }
 .button-secondary { border-color: var(--border); background: var(--surface); color: var(--foreground); }
 .button-secondary:hover:not(:disabled) { background: var(--surface-muted); }
+.button-danger { background: var(--danger); color: white; }
+.button-danger:hover:not(:disabled) { background: #912018; }
+.confirm-dialog { width: min(28rem, calc(100vw - 2rem)); margin: auto; border: 1px solid var(--border); border-radius: var(--radius-panel); padding: 1.5rem; background: var(--surface); color: var(--foreground); box-shadow: var(--shadow-panel); }
+.confirm-dialog::backdrop { background: rgb(23 33 43 / 0.45); }
 
 .alert {
   border: 1px solid;

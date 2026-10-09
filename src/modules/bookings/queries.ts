@@ -2,6 +2,7 @@ import "server-only";
 
 import type { TransactionSql } from "@/lib/db/transaction";
 import { ApiError } from "@/lib/http/api-error";
+import { pageFromParam, toPage, type PageRequest } from "@/lib/http/pagination";
 
 export async function listBookableResources(
   tx: TransactionSql,
@@ -32,21 +33,25 @@ export async function listBookableResources(
   `;
 }
 
-export async function listBookings(tx: TransactionSql, status?: string) {
-  return tx`
+export async function listBookings(tx: TransactionSql, filters: { status?: string; page?: PageRequest } = {}) {
+  const status = filters.status;
+  const page = filters.page ?? pageFromParam(undefined);
+  const rows = await tx<Array<Record<string, unknown> & { total_count: number }>>`
     select booking.id, booking.purpose, booking.participant_count, booking.starts_at, booking.ends_at,
       booking.status, booking.version, booking.created_at, booking.decision_reason,
       resource.name as resource_name, resource.code as resource_code,
       room.name as room_name, building.name as building_name,
-      app.display_name(booking.requester_id) as requester_name
+      app.display_name(booking.requester_id) as requester_name,
+      count(*) over()::int as total_count
     from app.bookings booking
     join app.bookable_resources resource on resource.id = booking.resource_id
     join app.rooms room on room.id = resource.room_id
     join app.buildings building on building.id = room.building_id
     where (${status ?? null}::text is null or booking.status = ${status ?? null})
     order by booking.starts_at desc, booking.id desc
-    limit 100
+    limit ${page.page_size} offset ${page.offset}
   `;
+  return toPage(rows, page);
 }
 
 export async function bookingDetail(tx: TransactionSql, bookingId: string) {

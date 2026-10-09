@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { mutateApi } from "@/lib/http/client";
@@ -17,8 +18,10 @@ type NotificationItem = {
 };
 
 export function NotificationList({ initialItems }: { initialItems: NotificationItem[] }) {
+  const router = useRouter();
   const [items, setItems] = useState(initialItems);
   const [pendingId, setPendingId] = useState<string>();
+  const [markingAll, setMarkingAll] = useState(false);
   const [error, setError] = useState<string>();
 
   async function markRead(id: string) {
@@ -27,6 +30,8 @@ export function NotificationList({ initialItems }: { initialItems: NotificationI
     try {
       await mutateApi(`/api/v1/notifications/${id}/read`, {});
       setItems((current) => current.map((item) => item.id === id ? { ...item, is_read: true } : item));
+      // The unread count in the navigation is rendered by the server layout.
+      router.refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Notifikasi gagal diperbarui.");
     } finally {
@@ -34,12 +39,29 @@ export function NotificationList({ initialItems }: { initialItems: NotificationI
     }
   }
 
+  async function markAllRead() {
+    setMarkingAll(true);
+    setError(undefined);
+    try {
+      await mutateApi("/api/v1/notifications/read-all", {});
+      setItems((current) => current.map((item) => ({ ...item, is_read: true })));
+      router.refresh();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Notifikasi gagal diperbarui.");
+    } finally {
+      setMarkingAll(false);
+    }
+  }
+
+  const unread = items.filter((item) => !item.is_read).length;
+
   if (!items.length) {
     return <div className="panel p-8 text-center"><h2 className="text-lg font-semibold">Belum ada notifikasi</h2><p className="mt-2 text-sm text-[var(--foreground-muted)]">Pembaruan layanan yang ditujukan kepada Anda akan tampil di sini.</p></div>;
   }
 
   return <div className="grid gap-4">
     {error ? <p className="alert alert-error" role="alert">{error}</p> : null}
+    {unread ? <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-[var(--foreground-muted)]">{unread} notifikasi belum dibaca di halaman ini.</p><button className="button button-secondary" disabled={markingAll} type="button" onClick={markAllRead}>{markingAll ? "Memproses…" : "Tandai semua dibaca"}</button></div> : null}
     {items.map((item) => <article className={`panel p-5 ${item.is_read ? "" : "border-l-4 border-l-[var(--accent-strong)]"}`} key={item.id}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

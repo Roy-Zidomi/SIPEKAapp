@@ -2,27 +2,32 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { StatusBadge } from "@/components/tickets/status-badge";
+import { Pagination } from "@/components/ui/pagination";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { formatDate } from "@/lib/format/datetime";
+import { pageFromParam, toPage } from "@/lib/http/pagination";
 
 export const metadata: Metadata = { title: "Laporan fasilitas" };
 
-export default async function TicketsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
+export default async function TicketsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; page?: string }> }) {
   const actor = await requirePageActor(["REPORTER", "COORDINATOR", "TECHNICIAN"]);
   const query = await searchParams;
   const q = (query.q ?? "").trim().slice(0, 100);
   const status = (query.status ?? "").trim().slice(0, 24);
-  const tickets = await withActorTransaction(actor, (tx) => tx`
+  const page = pageFromParam(query.page);
+  const tickets = toPage(await withActorTransaction(actor, (tx) => tx<Array<Record<string, unknown> & { total_count: number }>>`
     select ticket.id, ticket.ticket_number, ticket.title, ticket.status, ticket.priority,
-      ticket.urgent_flag, ticket.submitted_at, ticket.version, ticket.location_snapshot
+      ticket.urgent_flag, ticket.submitted_at, ticket.version, ticket.location_snapshot,
+      count(*) over()::int as total_count
     from app.tickets ticket
     join app.service_domains domain on domain.id = ticket.service_domain_id
     where domain.code = 'FACILITY'
       and (${status} = '' or ticket.status = ${status})
       and (${q} = '' or ticket.ticket_number ilike ${`%${q}%`} or ticket.title ilike ${`%${q}%`})
-    order by ticket.submitted_at desc limit 50
-  `);
+    order by ticket.submitted_at desc, ticket.id desc
+    limit ${page.page_size} offset ${page.offset}
+  `), page);
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -41,9 +46,9 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
         <button className="button button-secondary" type="submit">Terapkan</button>
       </form>
       <div className="panel mt-4 overflow-hidden">
-        {tickets.length === 0 ? <div className="p-10 text-center"><h2 className="font-semibold">Belum ada laporan</h2><p className="mt-2 text-sm text-[var(--foreground-muted)]">Ubah filter atau buat laporan baru.</p></div> : (
+        {tickets.items.length === 0 ? <div className="p-10 text-center"><h2 className="font-semibold">Belum ada laporan</h2><p className="mt-2 text-sm text-[var(--foreground-muted)]">Ubah filter atau buat laporan baru.</p></div> : (
           <ul className="divide-y divide-[var(--border)]">
-            {tickets.map((ticket) => (
+            {tickets.items.map((ticket) => (
               <li key={String(ticket.id)}>
                 <Link className="grid gap-3 p-4 hover:bg-[var(--surface-muted)] sm:grid-cols-[9rem_1fr_auto] sm:items-center" href={`/app/tickets/${ticket.id}`}>
                   <div><p className="font-mono text-xs font-semibold text-[var(--accent-strong)]">{String(ticket.ticket_number)}</p><p className="mt-1 text-xs text-[var(--foreground-muted)]">{formatDate(ticket.submitted_at)}</p></div>
@@ -55,6 +60,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
           </ul>
         )}
       </div>
+      <Pagination basePath="/app/tickets" params={{ q, status }} page={page.page} pageSize={page.page_size} total={tickets.total} shown={tickets.items.length} />
     </div>
   );
 }

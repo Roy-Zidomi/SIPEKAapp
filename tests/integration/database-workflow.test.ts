@@ -384,10 +384,10 @@ suite("PostgreSQL workflow and RLS", () => {
         deadline: "OVERDUE",
         evaluatedAt,
       }));
-      expect(dueSoonLoans.map((loan) => String(loan.id))).toContain(loans[0].id);
-      expect(dueSoonLoans.map((loan) => String(loan.deadline_state))).toContain("DUE_SOON");
-      expect(overdueLoans.map((loan) => String(loan.id))).toContain(loans[1].id);
-      expect(overdueLoans.map((loan) => String(loan.deadline_state))).toContain("OVERDUE");
+      expect(dueSoonLoans.items.map((loan) => String(loan.id))).toContain(loans[0].id);
+      expect(dueSoonLoans.items.map((loan) => String(loan.deadline_state))).toContain("DUE_SOON");
+      expect(overdueLoans.items.map((loan) => String(loan.id))).toContain(loans[1].id);
+      expect(overdueLoans.items.map((loan) => String(loan.deadline_state))).toContain("OVERDUE");
     } finally {
       await sql`delete from app.notifications where resource_id in ${sql(loans.map((loan) => loan.id))}`;
       await sql`delete from app.push_subscriptions where id = ${subscriptions[0].id}`;

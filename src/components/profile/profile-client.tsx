@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { ClientApiError, mutateApi } from "@/lib/http/client";
 import { roleLabels } from "@/lib/labels";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
@@ -41,6 +42,7 @@ export function ProfileClient({ initialProfile }: Readonly<{ initialProfile: Pro
   const [namePending, setNamePending] = useState(false);
   const [nameMessage, setNameMessage] = useState<string>();
   const [nameError, setNameError] = useState<string>();
+  const [confirm, confirmDialog] = useConfirm();
   const [passwordPending, setPasswordPending] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState<string>();
   const [passwordError, setPasswordError] = useState<string>();
@@ -110,6 +112,7 @@ export function ProfileClient({ initialProfile }: Readonly<{ initialProfile: Pro
   }
 
   async function removeAvatar() {
+    if (!(await confirm({ title: "Hapus foto profil?", body: "Foto akan dihapus permanen dan diganti inisial nama Anda.", confirmLabel: "Hapus foto", tone: "danger" }))) return;
     setAvatarPending(true);
     setAvatarError(undefined);
     setAvatarMessage(undefined);
@@ -247,6 +250,7 @@ export function ProfileClient({ initialProfile }: Readonly<{ initialProfile: Pro
         </dl>
         <p className="border-t border-[var(--border)] p-5 text-xs leading-5 text-[var(--foreground-muted)] sm:p-6">Email, role, dan status akun hanya dapat diubah melalui pengelola sistem.</p>
       </aside>
+      {confirmDialog}
     </div>
   );
 }

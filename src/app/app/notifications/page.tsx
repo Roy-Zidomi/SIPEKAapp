@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import { NotificationList } from "@/components/notifications/notification-list";
 import { PushNotificationControl } from "@/components/notifications/push-notification-control";
+import { Pagination } from "@/components/ui/pagination";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
+import { pageFromParam, toPage } from "@/lib/http/pagination";
 
 export const metadata: Metadata = { title: "Notifikasi" };
 
-export default async function NotificationsPage() {
+export default async function NotificationsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const actor = await requirePageActor();
-  const rows = await withActorTransaction(actor, (tx) => tx<Array<{
+  const page = pageFromParam((await searchParams).page);
+  const result = toPage(await withActorTransaction(actor, (tx) => tx<Array<{
     id: string;
     title: string;
     body: string;
@@ -16,14 +19,16 @@ export default async function NotificationsPage() {
     resource_type: string;
     is_read: boolean;
     created_at: Date;
+    total_count: number;
   }>>`
     select notification.id, notification.title, notification.body, notification.action_url,
-      notification.resource_type, notification.is_read, notification.created_at
+      notification.resource_type, notification.is_read, notification.created_at,
+      count(*) over()::int as total_count
     from app.notifications notification
-    order by notification.created_at desc
-    limit 100
-  `);
-  const items = rows.map((row) => ({ ...row, created_at: row.created_at.toISOString() }));
+    order by notification.created_at desc, notification.id desc
+    limit ${page.page_size} offset ${page.offset}
+  `), page);
+  const items = result.items.map((row) => ({ ...row, created_at: row.created_at.toISOString() }));
 
   return <div>
     <p className="eyebrow">Pusat pemberitahuan</p>
@@ -31,5 +36,6 @@ export default async function NotificationsPage() {
     <p className="mb-7 mt-3 max-w-3xl leading-7 text-[var(--foreground-muted)]">Hanya pembaruan yang ditujukan kepada akun Anda yang ditampilkan.</p>
     <PushNotificationControl />
     <NotificationList initialItems={items} />
+    <Pagination basePath="/app/notifications" params={{}} page={page.page} pageSize={page.page_size} total={result.total} shown={items.length} />
   </div>;
 }

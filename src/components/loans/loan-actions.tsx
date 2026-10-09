@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
+import { useConfirm, type ConfirmOptions } from "@/components/ui/confirm-dialog";
 import { mutateApi } from "@/lib/http/client";
 import { assetConditionLabels, labelOf } from "@/lib/labels";
 
@@ -25,14 +26,19 @@ export function LoanActions({
   allocations: Allocation[];
 }) {
   const router = useRouter();
+  const [confirm, confirmDialog] = useConfirm();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
+  const [notice, setNotice] = useState<string>();
 
-  async function run(path: string, body: object) {
+  async function run(question: ConfirmOptions, path: string, body: object, success: string) {
+    if (!(await confirm(question))) return;
     setPending(true);
     setError(undefined);
+    setNotice(undefined);
     try {
       await mutateApi(path, body);
+      setNotice(success);
       router.refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Tindakan peminjaman gagal.");
@@ -47,12 +53,17 @@ export function LoanActions({
   return <section className="panel p-5">
     <h2 className="text-lg font-semibold">Tindakan peminjaman</h2>
     {error ? <p className="alert alert-error mt-4" role="alert">{error}</p> : null}
+    {notice ? <p className="alert alert-info mt-4" role="status">{notice}</p> : null}
     <div className="mt-4 grid gap-5">
       {role === "ADMIN" && status === "PENDING_APPROVAL" ? <>
         <form className="grid gap-3" onSubmit={(event) => {
           event.preventDefault();
           const form = new FormData(event.currentTarget);
-          void run(`/api/v1/loans/${loanId}/decisions`, { decision: "APPROVE", expected_version: version, asset_ids: form.getAll("asset_ids"), reason: form.get("reason") || null });
+          void run(
+            { title: "Setujui dan alokasikan aset?", body: "Aset terpilih dicadangkan untuk pemohon sampai diserahkan.", confirmLabel: "Setujui" },
+            `/api/v1/loans/${loanId}/decisions`, { decision: "APPROVE", expected_version: version, asset_ids: form.getAll("asset_ids"), reason: form.get("reason") || null },
+            "Peminjaman disetujui dan aset dialokasikan.",
+          );
         }}>
           <fieldset><legend className="font-semibold">Pilih aset sesuai jumlah permintaan</legend><div className="mt-3 grid gap-2">{availableAssets.map((asset) => <label className="rounded-[var(--radius-control)] border border-[var(--border)] p-3 text-sm" key={asset.id}><span className="flex gap-3"><input name="asset_ids" type="checkbox" value={asset.id} /><span><strong>{asset.asset_code} — {asset.name}</strong><span className="mt-1 block text-[var(--foreground-muted)]">{asset.equipment_type_name}, {asset.building_name} / {asset.room_name}, kondisi {labelOf(assetConditionLabels, asset.condition).toLowerCase()}</span></span></span></label>)}</div></fieldset>
           <div><label className="form-label" htmlFor="loan-approval-note">Catatan persetujuan (opsional)</label><textarea className="form-control min-h-20" id="loan-approval-note" name="reason" /></div>
@@ -60,22 +71,40 @@ export function LoanActions({
         </form>
         <form className="grid gap-2 border-t border-[var(--border)] pt-4" onSubmit={(event) => {
           event.preventDefault();
-          void run(`/api/v1/loans/${loanId}/decisions`, { decision: "REJECT", expected_version: version, reason: new FormData(event.currentTarget).get("reason") });
+          const reason = new FormData(event.currentTarget).get("reason");
+          void run(
+            { title: "Tolak permintaan ini?", body: "Penolakan bersifat final dan alasannya dikirim kepada pemohon.", confirmLabel: "Tolak", tone: "danger" },
+            `/api/v1/loans/${loanId}/decisions`, { decision: "REJECT", expected_version: version, reason },
+            "Permintaan peminjaman ditolak.",
+          );
         }}><label className="form-label" htmlFor="loan-reject-reason">Alasan penolakan</label><textarea className="form-control min-h-20" id="loan-reject-reason" minLength={3} name="reason" required /><button className="button button-secondary" disabled={pending} type="submit">Tolak permintaan</button></form>
       </> : null}
-      {role === "ADMIN" && status === "APPROVED" ? <button className="button button-primary" disabled={pending} type="button" onClick={() => run(`/api/v1/loans/${loanId}/checkout`, { expected_version: version })}>Serahkan alat / checkout</button> : null}
+      {role === "ADMIN" && status === "APPROVED" ? <button className="button button-primary" disabled={pending} type="button" onClick={() => void run(
+        { title: "Serahkan alat sekarang?", body: "Pastikan seluruh aset sudah diterima pemohon. Tenggat pengembalian mulai dipantau.", confirmLabel: "Serahkan" },
+        `/api/v1/loans/${loanId}/checkout`, { expected_version: version }, "Alat tercatat telah diserahkan.",
+      )}>Serahkan alat / checkout</button> : null}
       {role === "ADMIN" && status === "ON_LOAN" ? <form className="grid gap-3" onSubmit={(event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
-        void run(`/api/v1/loans/${loanId}/return`, {
-          expected_version: version,
-          assets: allocations.map((asset) => ({ asset_id: asset.asset_id, condition: form.get(`condition_${asset.asset_id}`), notes: form.get(`notes_${asset.asset_id}`) || null })),
-        });
+        void run(
+          { title: "Catat pengembalian?", body: "Kondisi yang dicatat bersifat final. Aset rusak otomatis dibuatkan laporan perbaikan.", confirmLabel: "Catat pengembalian" },
+          `/api/v1/loans/${loanId}/return`,
+          {
+            expected_version: version,
+            assets: allocations.map((asset) => ({ asset_id: asset.asset_id, condition: form.get(`condition_${asset.asset_id}`), notes: form.get(`notes_${asset.asset_id}`) || null })),
+          },
+          "Pengembalian tercatat.",
+        );
       }}><fieldset><legend className="font-semibold">Catat kondisi pengembalian</legend><div className="mt-3 grid gap-3">{allocations.map((asset) => <div className="rounded-[var(--radius-control)] border border-[var(--border)] p-3" key={asset.asset_id}><strong>{asset.asset_code} — {asset.asset_name}</strong><div className="mt-3 grid gap-3 sm:grid-cols-2"><div><label className="form-label" htmlFor={`return-condition-${asset.asset_id}`}>Kondisi</label><select className="form-control" id={`return-condition-${asset.asset_id}`} name={`condition_${asset.asset_id}`}><option value="EXCELLENT">Sangat baik</option><option value="GOOD">Baik</option><option value="FAIR">Cukup</option><option value="DAMAGED">Rusak</option></select></div><div><label className="form-label" htmlFor={`return-notes-${asset.asset_id}`}>Catatan</label><input className="form-control" id={`return-notes-${asset.asset_id}`} name={`notes_${asset.asset_id}`} /></div></div></div>)}</div></fieldset><button className="button button-primary" disabled={pending} type="submit">Selesaikan pengembalian</button></form> : null}
       {canCancel ? <form className="grid gap-2 border-t border-[var(--border)] pt-4" onSubmit={(event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        void run(`/api/v1/loans/${loanId}/cancel`, { expected_version: version, reason: new FormData(event.currentTarget).get("reason") });
+        const reason = new FormData(event.currentTarget).get("reason");
+        void run(
+          { title: "Batalkan peminjaman ini?", body: "Pembatalan bersifat final dan aset yang dicadangkan akan dilepas.", confirmLabel: "Batalkan peminjaman", tone: "danger" },
+          `/api/v1/loans/${loanId}/cancel`, { expected_version: version, reason }, "Peminjaman dibatalkan.",
+        );
       }}><label className="form-label" htmlFor="loan-cancel-reason">Alasan pembatalan</label><textarea className="form-control min-h-20" id="loan-cancel-reason" minLength={3} name="reason" required /><button className="button button-secondary" disabled={pending} type="submit">Batalkan peminjaman</button></form> : null}
     </div>
+    {confirmDialog}
   </section>;
 }

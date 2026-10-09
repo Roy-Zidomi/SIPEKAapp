@@ -130,6 +130,7 @@ test("alur terautentikasi laporan sampai CLOSED", async ({ page }, testInfo) => 
   await expect(page.getByText("Foto profil berhasil diperbarui.")).toBeVisible();
   await expect(page.getByRole("region", { name: "Foto profil" }).getByRole("img", { name: "Foto profil Pelapor Profil E2E" })).toBeVisible();
   await page.getByRole("button", { name: "Hapus foto" }).click();
+  await page.getByRole("dialog", { name: "Hapus foto profil?" }).getByRole("button", { name: "Hapus foto" }).click();
   await expect(page.getByText("Foto profil berhasil dihapus.")).toBeVisible();
 
   const profilePassword = `Profile-${run}-aA1!`;

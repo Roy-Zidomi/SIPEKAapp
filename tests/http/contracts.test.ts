@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { ApiError, normalizeError } from "@/lib/http/api-error";
-import { parsePagination } from "@/lib/http/pagination";
+import { pageFromParam, parsePagination, toPage } from "@/lib/http/pagination";
 import { matchesBearerSecret } from "@/lib/security/bearer-secret";
 import { assertTrustedOrigin } from "@/lib/security/origin";
 
@@ -64,6 +64,18 @@ describe("HTTP contracts", () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+
+  it("membaca nomor halaman daftar dengan aman dan menyusun total dari count(*) over()", () => {
+    expect(pageFromParam(undefined)).toEqual({ page: 1, page_size: 25, offset: 0 });
+    expect(pageFromParam("3")).toEqual({ page: 3, page_size: 25, offset: 50 });
+    expect(pageFromParam("-4").page).toBe(1);
+    expect(pageFromParam("abc").page).toBe(1);
+    expect(pageFromParam("999999").page).toBe(10_000);
+
+    const page = toPage([{ id: "a", total_count: 42 }, { id: "b", total_count: 42 }], pageFromParam("2"));
+    expect(page).toEqual({ items: [{ id: "a" }, { id: "b" }], page: 2, page_size: 25, total: 42 });
+    expect(toPage([], pageFromParam("9")).total).toBe(0);
   });
 
   it("memetakan ID path yang bukan UUID menjadi 404, bukan 500", () => {

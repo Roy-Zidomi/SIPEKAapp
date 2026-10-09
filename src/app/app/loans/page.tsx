@@ -4,8 +4,10 @@ import Link from "next/link";
 import { LoanDeadlineBadge } from "@/components/loans/loan-deadline-badge";
 import { LoanReminderMonitor } from "@/components/loans/loan-reminder-monitor";
 import { LoanStatusBadge } from "@/components/loans/loan-status-badge";
+import { Pagination } from "@/components/ui/pagination";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
+import { pageFromParam } from "@/lib/http/pagination";
 import { loanStatusLabels } from "@/lib/labels";
 import { loanStatuses, type LoanStatus } from "@/modules/loans/domain";
 import { listLoans, loanDeadlineSummary } from "@/modules/loans/queries";
@@ -21,6 +23,7 @@ export const metadata: Metadata = { title: "Peminjaman alat" };
 type LoanSearchParams = {
   status?: string | string[];
   deadline?: string | string[];
+  page?: string | string[];
 };
 
 const deadlineFilterLabels: Record<LoanDeadlineState, string> = {
@@ -51,8 +54,9 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
     ? rawDeadline as LoanDeadlineState
     : undefined;
   const evaluatedAt = new Date();
+  const page = pageFromParam(firstValue(query.page));
   const result = await withActorTransaction(actor, async (tx) => ({
-    loans: await listLoans(tx, { status, deadline, evaluatedAt }),
+    loans: await listLoans(tx, { status, deadline, evaluatedAt, page }),
     summary: actor.role === "ADMIN" ? await loanDeadlineSummary(tx, evaluatedAt) : null,
     monitoring: actor.role === "ADMIN" ? await loanReminderMonitoring(tx, evaluatedAt) : null,
   }));
@@ -129,9 +133,9 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
       </form>
 
       <div className="panel mt-4 overflow-hidden">
-        {result.loans.length ? (
+        {result.loans.items.length ? (
           <ul className="divide-y divide-[var(--border)]">
-            {result.loans.map((loan) => {
+            {result.loans.items.map((loan) => {
               const deadlineState = normalizedDeadline(loan.deadline_state);
               return (
                 <li key={String(loan.id)}>
@@ -167,6 +171,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
           </div>
         )}
       </div>
+      <Pagination basePath="/app/loans" params={{ status, deadline }} page={page.page} pageSize={page.page_size} total={result.loans.total} shown={result.loans.items.length} />
       {result.monitoring ? <LoanReminderMonitor data={result.monitoring} /> : null}
     </div>
   );
