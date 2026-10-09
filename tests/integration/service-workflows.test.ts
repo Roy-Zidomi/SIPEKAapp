@@ -14,7 +14,10 @@ import { cleanupAttachments } from "@/modules/attachments/cleanup";
 import { closeStaleBookings, closeStaleLoans, pruneExpiredRecords } from "@/modules/housekeeping/service";
 import { resourceWeekSchedule } from "@/modules/bookings/queries";
 import { createReadinessCheck } from "@/modules/readiness/commands";
-import { assignTicket, transitionTicket, triageTicket } from "@/modules/tickets/commands";
+import {
+  assignTicket, createTicket, submitResolution, transitionTicket, triageTicket, verifyResolution,
+} from "@/modules/tickets/commands";
+import { submitTicketFeedback } from "@/modules/tickets/feedback";
 import { listTickets, parseTicketFilters } from "@/modules/tickets/list";
 import { updatePriorityTargets } from "@/modules/tickets/target-settings";
 
@@ -697,6 +700,61 @@ suite("Service workflows through the runtime role", () => {
     `);
     expect(coordinatorUpdate).toHaveLength(0);
     await sql`update app.priority_targets set target_hours = null, target_working_days = 1 where priority = 'HIGH'`;
+  });
+
+  it("pelapor menilai laporan yang ditutup sekali saja dan dapat membuat laporan lanjutan", async () => {
+    const technicianMaster = (await sql<Array<{ id: string }>>`select id from app.technicians where user_id = ${actors.technician.id}`)[0];
+    const ticket = await actorTransaction(actors.reporter, (tx) => createTicket(tx, actors.reporter, {
+      room_id: tultRoomId, facility_id: null, title: "Stopkontak kelas tidak berfungsi",
+      description: "Stopkontak di dekat meja dosen tidak mengalirkan listrik.", urgent_flag: false, attachment_ids: [],
+    }, crypto.randomUUID()));
+    expect(ticket.ticket_number).toMatch(/^SIPEKA-[0-9]{4}-[0-9]{6}$/);
+    const triaged = await actorTransaction(actors.coordinator, (tx) => triageTicket(tx, actors.coordinator, ticket.id, {
+      action: "TRIAGE", category_id: electricalCategoryId, priority: "HIGH", expected_version: ticket.version,
+    }, crypto.randomUUID()));
+    const assigned = await actorTransaction(actors.coordinator, (tx) => assignTicket(tx, actors.coordinator, ticket.id, {
+      handler_type: "INTERNAL", internal_technician_id: technicianMaster.id, expected_version: triaged.version,
+    }, crypto.randomUUID()));
+    const started = await actorTransaction(actors.technician, (tx) => transitionTicket(tx, actors.technician, ticket.id, {
+      action: "START", expected_version: assigned.version,
+    }, crypto.randomUUID()));
+    const resolution = await actorTransaction(actors.technician, (tx) => submitResolution(tx, actors.technician, ticket.id, {
+      action_summary: "Kabel stopkontak disambung ulang", test_result: "Arus listrik normal",
+      no_photo_reason: "Pengujian integrasi", occurred_at: new Date().toISOString(), attachment_ids: [], expected_version: started.version,
+    }, crypto.randomUUID()));
+    await actorTransaction(actors.coordinator, (tx) => verifyResolution(tx, actors.coordinator, resolution.id, {
+      decision: "ACCEPTED", notes: "Stopkontak sudah diuji.", verified_at: new Date().toISOString(), expected_version: resolution.version,
+    }, crypto.randomUUID()));
+
+    const feedback = await actorTransaction(actors.reporter, (tx) => submitTicketFeedback(tx, actors.reporter, ticket.id, {
+      rating: 2, comment: "Perbaikan lama sekali.",
+    }, crypto.randomUUID()));
+    expect(feedback).toMatchObject({ rating: 2, comment: "Perbaikan lama sekali." });
+    await expect(actorTransaction(actors.reporter, (tx) => submitTicketFeedback(tx, actors.reporter, ticket.id, {
+      rating: 5, comment: null,
+    }, crypto.randomUUID()))).rejects.toMatchObject({ code: "FEEDBACK_EXISTS" });
+
+    // A low rating reaches coordinators; technicians cannot read ratings at all.
+    const alerts = await sql`
+      select id from app.notifications where recipient_id = ${actors.coordinator.id} and event_key = ${`TICKET:FEEDBACK_LOW:${ticket.id}`}
+    `;
+    expect(alerts).toHaveLength(1);
+    const technicianView = await actorTransaction(actors.technician, (tx) => tx`select rating from app.ticket_feedback where ticket_id = ${ticket.id}`);
+    expect(technicianView).toHaveLength(0);
+    const analytics = await actorTransaction(actors.coordinator, (tx) => ticketAnalytics(tx, 7));
+    expect(analytics.satisfaction.total).toBeGreaterThan(0);
+    expect(analytics.onTimeRate).not.toBeNull();
+
+    const followUp = await actorTransaction(actors.reporter, (tx) => createTicket(tx, actors.reporter, {
+      room_id: tultRoomId, facility_id: null, title: "Lanjutan: Stopkontak kelas tidak berfungsi",
+      description: "Stopkontak kembali mati setelah diperbaiki.", urgent_flag: false, related_ticket_id: ticket.id, attachment_ids: [],
+    }, crypto.randomUUID()));
+    const [link] = await sql<Array<{ related_ticket_id: string }>>`select related_ticket_id from app.tickets where id = ${followUp.id}`;
+    expect(link.related_ticket_id).toBe(ticket.id);
+    await expect(actorTransaction(actors.reporter, (tx) => createTicket(tx, actors.reporter, {
+      room_id: tultRoomId, facility_id: null, title: "Rujukan yang tidak dikenal",
+      description: "Mencoba merujuk laporan yang tidak terlihat.", urgent_flag: false, related_ticket_id: crypto.randomUUID(), attachment_ids: [],
+    }, crypto.randomUUID()))).rejects.toMatchObject({ code: "INVALID_RELATED_TICKET" });
   });
 
   // Runs last: it deactivates the reporter fixture.

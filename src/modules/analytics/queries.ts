@@ -18,6 +18,9 @@ export type TicketAnalytics = {
   byCategory: CountItem[];
   byBuilding: CountItem[];
   technicianLoad: Array<{ label: string; active: number; waiting: number }>;
+  onTimeRate: number | null;
+  overdueOpen: number;
+  satisfaction: { average: number | null; total: number; distribution: CountItem[] };
 };
 
 const openStatuses = ["SUBMITTED", "NEED_INFORMATION", "TRIAGED", "ASSIGNED", "IN_PROGRESS", "WAITING", "RESOLVED"];
@@ -101,6 +104,18 @@ export async function ticketAnalytics(tx: TransactionSql, days: AnalyticsPeriod,
     where ticket.submitted_at >= ${from}
     group by 1 order by 2 desc, 1 limit 6
   `;
+  const [targets] = await tx<Array<{ closed_with_target: number; closed_on_time: number; overdue_open: number }>>`
+    select
+      count(*) filter (where closed_at >= ${from} and priority is not null)::int as closed_with_target,
+      count(*) filter (where closed_at >= ${from} and priority is not null and closed_at <= app.ticket_target_at(submitted_at, priority))::int as closed_on_time,
+      count(*) filter (where status in ${tx(openStatuses)} and app.ticket_target_at(submitted_at, priority) < clock_timestamp())::int as overdue_open
+    from app.tickets
+  `;
+  const ratings = await tx<Array<{ rating: number; total: number }>>`
+    select rating, count(*)::int as total from app.ticket_feedback
+    where created_at >= ${from}
+    group by rating
+  `;
   const technicianLoad = await tx<Array<{ label: string; active: number; waiting: number }>>`
     select technician.name as label,
       count(*)::int as active,
@@ -132,6 +147,19 @@ export async function ticketAnalytics(tx: TransactionSql, days: AnalyticsPeriod,
     byCategory: byCategory.map((row) => ({ label: row.label, value: row.total })),
     byBuilding: byBuilding.map((row) => ({ label: row.label, value: row.total })),
     technicianLoad,
+    onTimeRate: targets.closed_with_target ? targets.closed_on_time / targets.closed_with_target : null,
+    overdueOpen: targets.overdue_open,
+    satisfaction: satisfactionSummary(ratings),
+  };
+}
+
+function satisfactionSummary(ratings: Array<{ rating: number; total: number }>) {
+  const total = ratings.reduce((sum, row) => sum + row.total, 0);
+  const average = total ? ratings.reduce((sum, row) => sum + row.rating * row.total, 0) / total : null;
+  return {
+    average: average === null ? null : Math.round(average * 10) / 10,
+    total,
+    distribution: [5, 4, 3, 2, 1].map((rating) => ({ label: String(rating), value: ratings.find((row) => row.rating === rating)?.total ?? 0 })),
   };
 }
 

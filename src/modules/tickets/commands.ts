@@ -140,6 +140,13 @@ async function linkAttachments(
   }
 }
 
+/** A follow-up report may only point at a ticket the reporter can see, which RLS limits to their own. */
+export async function assertRelatedTicket(tx: TransactionSql, relatedTicketId: string | null | undefined) {
+  if (!relatedTicketId) return;
+  const rows = await tx`select id from app.tickets where id = ${relatedTicketId}`;
+  if (!rows[0]) throw new ApiError(422, "INVALID_RELATED_TICKET", "Laporan rujukan tidak ditemukan.");
+}
+
 export async function createTicket(
   tx: TransactionSql,
   actor: Actor,
@@ -178,6 +185,7 @@ export async function createTicket(
       : null,
   };
 
+  await assertRelatedTicket(tx, input.related_ticket_id);
   const rows = await tx<Array<TicketSummary>>`
     insert into app.tickets
       (reporter_id, room_id, facility_id, title, description, urgent_flag, location_snapshot, related_ticket_id)

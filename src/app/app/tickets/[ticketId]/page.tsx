@@ -5,11 +5,13 @@ import { AttachmentGallery } from "@/components/tickets/attachment-gallery";
 import { CommentForm } from "@/components/tickets/comment-form";
 import { StatusBadge } from "@/components/tickets/status-badge";
 import { TicketActions } from "@/components/tickets/ticket-actions";
+import { TicketFeedback } from "@/components/tickets/ticket-feedback";
 import { TicketProgress } from "@/components/tickets/ticket-progress";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { orNotFound } from "@/lib/http/page";
 import { labelOf, priorityLabels, resolutionStatusLabels, workLogTypeLabels } from "@/lib/labels";
+import { ticketFeedback, withinFeedbackWindow } from "@/modules/tickets/feedback";
 import { ticketDetail } from "@/modules/tickets/queries";
 import { formatDateTime } from "@/lib/format/datetime";
 
@@ -29,7 +31,10 @@ function assignmentLabel(value: unknown) {
 export default async function TicketDetailPage({ params, searchParams }: { params: Promise<{ ticketId: string }>; searchParams: Promise<{ created?: string }> }) {
   const actor = await requirePageActor(["REPORTER", "COORDINATOR", "TECHNICIAN"]);
   const { ticketId } = await params;
-  const detail = await orNotFound(withActorTransaction(actor, (tx) => ticketDetail(tx, ticketId)));
+  const { detail, feedback } = await orNotFound(withActorTransaction(actor, async (tx) => {
+    const loaded = await ticketDetail(tx, ticketId);
+    return { detail: loaded, feedback: actor.role === "TECHNICIAN" ? null : await ticketFeedback(tx, ticketId) };
+  }));
   const ticket = detail.ticket;
   const activeAssignment = detail.assignments.find((item) => item.status === "ACTIVE");
   const pendingResolution = detail.resolutions.find((item) => item.status === "PENDING");
@@ -37,6 +42,10 @@ export default async function TicketDetailPage({ params, searchParams }: { param
   const isFacility = ticket.service_domain_code === "FACILITY";
   const firstAssignedAt = detail.assignments.map((item) => item.assigned_at as Date).sort((a, b) => a.getTime() - b.getTime())[0];
   const latestResolution = detail.resolutions[0];
+  const isOwnReport = actor.role === "REPORTER" && ticket.origin_type === "USER";
+  const closedAt = ticket.closed_at as Date | null;
+  const canRate = isOwnReport && ticket.status === "CLOSED" && !feedback && withinFeedbackWindow(closedAt);
+  const followUpHref = isOwnReport && ["CLOSED", "REJECTED", "CANCELLED"].includes(String(ticket.status)) ? `${isFacility ? "/app/tickets/new" : "/app/helpdesk/new"}?related=${ticketId}` : undefined;
   return <div>
     <Link className="text-sm font-semibold text-[var(--accent-strong)]" href={isFacility ? "/app/tickets" : "/app/helpdesk"}>← Kembali ke daftar</Link>
     {query.created ? <p className="alert alert-info mt-5" role="status">Permintaan berhasil dibuat dan masuk antrean.</p> : null}
@@ -59,6 +68,7 @@ export default async function TicketDetailPage({ params, searchParams }: { param
           terminatedAt={ticket.terminated_at as Date | null}
           triagedAt={ticket.first_triaged_at as Date | null}
         />
+        {ticket.status === "CLOSED" || feedback || followUpHref ? <TicketFeedback canRate={canRate} feedback={feedback} followUpHref={followUpHref} ticketId={ticketId} /> : null}
         <AttachmentGallery attachments={detail.attachments} />
         <section className="panel p-5 sm:p-6"><h2 className="text-lg font-semibold">Riwayat status</h2><ol className="timeline mt-5">{detail.history.map((event) => <li key={String(event.id)}><div><p className="font-semibold"><StatusBadge status={String(event.to_status)} /></p><p className="mt-2 text-sm text-[var(--foreground-muted)]">{formatDateTime(event.changed_at, "—")} · {String(event.changed_by_name ?? "Sistem")}</p>{event.reason ? <p className="mt-2 text-sm">{String(event.reason)}</p> : null}</div></li>)}</ol></section>
         {detail.work_logs.length ? <section className="panel p-5 sm:p-6"><h2 className="text-lg font-semibold">Catatan pekerjaan</h2><ul className="mt-4 divide-y divide-[var(--border)]">{detail.work_logs.map((log) => <li className="py-4" key={String(log.id)}><div className="flex justify-between gap-3"><strong>{labelOf(workLogTypeLabels, log.event_type)}</strong><span className="text-xs text-[var(--foreground-muted)]">{formatDateTime(log.recorded_at, "—")}</span></div><p className="mt-2 whitespace-pre-wrap text-sm leading-6">{String(log.description)}</p></li>)}</ul></section> : null}

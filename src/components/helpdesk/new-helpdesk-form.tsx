@@ -9,10 +9,13 @@ import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
 type Category = { id: string; name: string; requires_location: boolean; domain_name: string };
 type Room = { id: string; code: string; name: string; building_name: string };
+type Related = { id: string; ticket_number: string; title: string; room_id: string | null; category_id: string | null };
+const followUpTitle = (title: string) => `Lanjutan: ${title}`.slice(0, 160);
 
-export function NewHelpdeskForm({ categories, rooms }: { categories: Category[]; rooms: Room[] }) {
+/** With `related`, the request is a follow-up: service, location and title start from the earlier ticket. */
+export function NewHelpdeskForm({ categories, rooms, related }: { categories: Category[]; rooms: Room[]; related?: Related | null }) {
   const router = useRouter();
-  const [categoryId, setCategoryId] = useState("");
+  const [categoryId, setCategoryId] = useState(categories.some((category) => category.id === related?.category_id) ? related!.category_id! : "");
   const [files, setFiles] = useState<File[]>([]);
   const [pending, setPending] = useState(false);
   const [progress, setProgress] = useState("");
@@ -51,6 +54,7 @@ export function NewHelpdeskForm({ categories, rooms }: { categories: Category[];
         title: form.get("title"),
         description: form.get("description"),
         urgent_flag: form.get("urgent_flag") === "on",
+        related_ticket_id: related?.id ?? null,
         attachment_ids: attachmentIds,
       });
       router.push(`/app/tickets/${ticket.id}?created=1`);
@@ -71,9 +75,10 @@ export function NewHelpdeskForm({ categories, rooms }: { categories: Category[];
   }
 
   return <form className="panel grid gap-6 p-5 sm:p-7" onSubmit={submit}>
+    {related ? <p className="alert alert-info">Permintaan lanjutan dari <strong>{related.ticket_number}</strong>. Data awal diisi dari permintaan sebelumnya; jelaskan apa yang terjadi lagi.</p> : null}
     <div><label className="form-label" htmlFor="helpdesk-category">Jenis layanan *</label><select className="form-control" id="helpdesk-category" required value={categoryId} onChange={(event) => setCategoryId(event.target.value)}><option value="">Pilih jenis bantuan</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.domain_name} — {category.name}</option>)}</select></div>
-    <div><label className="form-label" htmlFor="helpdesk-room">Lokasi {selectedCategory?.requires_location ? "*" : "(opsional)"}</label><select className="form-control" id="helpdesk-room" name="room_id" required={selectedCategory?.requires_location}><option value="">{selectedCategory?.requires_location ? "Pilih lokasi masalah" : "Tidak terkait lokasi fisik"}</option>{rooms.map((room) => <option key={room.id} value={room.id}>{room.building_name} — {room.name} ({room.code})</option>)}</select><p className="mt-2 text-xs text-[var(--foreground-muted)]">Akun dan LMS dapat ditangani tanpa lokasi; jaringan atau perangkat memerlukan lokasi.</p></div>
-    <div><label className="form-label" htmlFor="helpdesk-title">Ringkasan kendala *</label><input className="form-control" id="helpdesk-title" maxLength={160} minLength={5} name="title" placeholder="Contoh: Tidak dapat masuk ke LMS" required /></div>
+    <div><label className="form-label" htmlFor="helpdesk-room">Lokasi {selectedCategory?.requires_location ? "*" : "(opsional)"}</label><select className="form-control" defaultValue={related?.room_id ?? ""} id="helpdesk-room" name="room_id" required={selectedCategory?.requires_location}><option value="">{selectedCategory?.requires_location ? "Pilih lokasi masalah" : "Tidak terkait lokasi fisik"}</option>{rooms.map((room) => <option key={room.id} value={room.id}>{room.building_name} — {room.name} ({room.code})</option>)}</select><p className="mt-2 text-xs text-[var(--foreground-muted)]">Akun dan LMS dapat ditangani tanpa lokasi; jaringan atau perangkat memerlukan lokasi.</p></div>
+    <div><label className="form-label" htmlFor="helpdesk-title">Ringkasan kendala *</label><input className="form-control" defaultValue={related ? followUpTitle(related.title) : undefined} id="helpdesk-title" maxLength={160} minLength={5} name="title" placeholder="Contoh: Tidak dapat masuk ke LMS" required /></div>
     <div><label className="form-label" htmlFor="helpdesk-description">Detail kendala *</label><textarea className="form-control min-h-36" id="helpdesk-description" maxLength={5000} minLength={10} name="description" placeholder="Jelaskan pesan error, waktu kejadian, dan langkah yang sudah dicoba. Jangan sertakan kata sandi." required /></div>
     <div><label className="form-label" htmlFor="helpdesk-files">Tangkapan layar (opsional)</label><input className="form-control" id="helpdesk-files" accept="image/jpeg,image/png,image/webp" multiple type="file" onChange={(event) => chooseFiles(event.target.files)} /><p className="mt-2 text-xs text-[var(--foreground-muted)]">Hapus data pribadi dari tangkapan layar. Maksimal 3 file, 2 MB per file.</p></div>
     <label className="flex items-start gap-3 text-sm"><input className="mt-1 size-4" name="urgent_flag" type="checkbox" /><span><strong>Berdampak pada kegiatan yang sedang berlangsung.</strong> Koordinator tetap menentukan prioritas akhir.</span></label>

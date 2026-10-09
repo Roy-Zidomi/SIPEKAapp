@@ -146,6 +146,10 @@ async function ticketList(tx: TransactionSql, actor: Actor): Promise<TicketRow[]
   return [];
 }
 
+const ratingLabelsByStars: Record<string, string> = {
+  5: "★★★★★ Sangat puas", 4: "★★★★ Puas", 3: "★★★ Cukup", 2: "★★ Tidak puas", 1: "★ Sangat tidak puas",
+};
+
 function Card({ title, children, className = "" }: { title: string; children: ReactNode; className?: string }) {
   return <section className={`panel p-5 ${className}`}><h3 className="font-semibold">{title}</h3><div className="mt-4">{children}</div></section>;
 }
@@ -153,12 +157,15 @@ function Card({ title, children, className = "" }: { title: string; children: Re
 async function coordinatorAnalytics({ tx, period }: { tx: TransactionSql; period: AnalyticsPeriod }) {
   const data = await ticketAnalytics(tx, period);
   return <AnalyticsFrame period={period} title="Analitik laporan" description="Laporan fasilitas dan helpdesk yang masuk, diselesaikan, dan masih terbuka.">
-    <div className="grid gap-px bg-[var(--border)] sm:grid-cols-2 xl:grid-cols-5">
+    <div className="grid gap-px bg-[var(--border)] sm:grid-cols-2 xl:grid-cols-4">
       <StatTile label="Laporan masuk" value={data.received} />
       <StatTile label="Laporan ditutup" value={data.closed} hint={data.rejectedOrCancelled ? `${data.rejectedOrCancelled} ditolak/dibatalkan` : undefined} />
       <StatTile hint="Dari dikirim sampai ditriage" label="Median triage" value={formatDurationHours(data.medianTriageHours)} />
       <StatTile hint="Dari dikirim sampai ditutup" label="Median penyelesaian" value={formatDurationHours(data.medianResolutionHours)} />
+      <StatTile hint="Ditutup sebelum target prioritasnya" label="Selesai tepat waktu" value={formatPercent(data.onTimeRate)} />
+      <StatTile hint="Laporan terbuka saat ini" href="/app/tickets?target=OVERDUE&sort=target" label="Melewati target" value={data.overdueOpen} />
       <StatTile hint="Diterima pada verifikasi pertama" label="Lolos verifikasi" value={formatPercent(data.firstPassAcceptance)} />
+      <StatTile hint={data.satisfaction.total ? `dari ${data.satisfaction.total} penilaian` : "Belum ada penilaian"} label="Kepuasan pelapor" value={data.satisfaction.average === null ? "-" : `${data.satisfaction.average.toLocaleString("id-ID")} / 5`} />
     </div>
     <div className="grid gap-4 p-4 lg:grid-cols-2">
       <Card className="lg:col-span-2" title="Laporan per hari"><DailyColumns firstLabel="Masuk" points={data.daily} secondLabel="Ditutup" /></Card>
@@ -166,6 +173,7 @@ async function coordinatorAnalytics({ tx, period }: { tx: TransactionSql; period
       <Card title="Prioritas laporan terbuka"><BarList empty="Tidak ada laporan terbuka." items={data.openByPriority} labels={{ ...priorityLabels, UNSET: "Belum ditentukan" }} /></Card>
       <Card title="Kategori terbanyak"><BarList items={data.byCategory} /></Card>
       <Card title="Gedung terbanyak"><BarList items={data.byBuilding} /></Card>
+      <Card title="Penilaian pelapor"><BarList empty="Belum ada penilaian pada periode ini." items={data.satisfaction.total ? data.satisfaction.distribution : []} labels={ratingLabelsByStars} /></Card>
       <Card className="lg:col-span-2" title="Beban teknisi internal saat ini">
         {data.technicianLoad.length ? <div className="overflow-x-auto"><table className="data-table"><thead><tr><th>Teknisi</th><th>Tugas aktif</th><th>Menunggu</th></tr></thead><tbody>{data.technicianLoad.map((row) => <tr key={row.label}><td>{row.label}</td><td className="tabular-nums">{row.active}</td><td className="tabular-nums">{row.waiting}</td></tr>)}</tbody></table></div> : <p className="text-sm text-[var(--foreground-muted)]">Belum ada tugas aktif.</p>}
       </Card>

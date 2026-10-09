@@ -18,12 +18,15 @@ export function PeriodTabs({ current, basePath }: { current: AnalyticsPeriod; ba
   </nav>;
 }
 
-export function StatTile({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
-  return <div className="bg-[var(--surface)] p-5">
+export function StatTile({ label, value, hint, href }: { label: string; value: string | number; hint?: string; href?: string }) {
+  const content = <>
     <p className="metric-label">{label}</p>
     <p className="mt-2 text-2xl font-semibold tracking-[-0.03em]">{value}</p>
     {hint ? <p className="mt-1 text-xs text-[var(--foreground-muted)]">{hint}</p> : null}
-  </div>;
+  </>;
+  return href
+    ? <Link className="bg-[var(--surface)] p-5 transition-colors hover:bg-[var(--surface-muted)]" href={href}>{content}</Link>
+    : <div className="bg-[var(--surface)] p-5">{content}</div>;
 }
 
 /** Horizontal bars scaled to the largest value in the list. */

@@ -62,3 +62,17 @@ export async function ticketDetail(tx: TransactionSql, ticketId: string) {
   ]);
   return { ticket: tickets[0], assignments, work_logs: workLogs, resolutions, comments, history, attachments };
 }
+
+export type RelatedTicket = { id: string; ticket_number: string; title: string; room_id: string | null; building_id: string | null; category_id: string | null };
+
+/** The ticket a follow-up report refers to, if the actor can see it; anything else yields null. */
+export async function relatedTicket(tx: TransactionSql, rawId: unknown): Promise<RelatedTicket | null> {
+  if (typeof rawId !== "string" || !/^[0-9a-f-]{36}$/i.test(rawId)) return null;
+  const rows = await tx<RelatedTicket[]>`
+    select ticket.id, ticket.ticket_number, ticket.title, ticket.room_id, room.building_id, ticket.category_id
+    from app.tickets ticket
+    left join app.rooms room on room.id = ticket.room_id
+    where ticket.id = ${rawId}
+  `;
+  return rows[0] ?? null;
+}

@@ -1241,3 +1241,6 @@ textarea {
 .ticket-steps .is-current .ticket-step-dot { border-color: var(--accent); color: var(--accent-strong); box-shadow: 0 0 0 3px var(--accent-soft); }
 .ticket-steps .is-ended { color: var(--danger); }
 .ticket-steps .is-ended .ticket-step-dot { border-color: var(--danger); background: var(--danger-soft); }
+.rating-option { display: inline-flex; width: 2.75rem; height: 2.75rem; cursor: pointer; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: var(--radius-control); color: var(--border); font-size: 1.4rem; }
+.rating-option:hover, .rating-option.is-active { border-color: #d97706; color: #d97706; }
+.rating-option:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }

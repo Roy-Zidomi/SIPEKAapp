@@ -7,6 +7,7 @@ import type { TransactionSql } from "@/lib/db/transaction";
 import { ApiError } from "@/lib/http/api-error";
 import { notifyTicketStakeholders } from "@/modules/notifications/service";
 import type { createHelpdeskTicketSchema } from "@/modules/helpdesk/schemas";
+import { assertRelatedTicket } from "@/modules/tickets/commands";
 
 type CreateHelpdeskInput = z.infer<typeof createHelpdeskTicketSchema>;
 
@@ -62,15 +63,17 @@ export async function createHelpdeskTicket(
     };
   }
 
+  await assertRelatedTicket(tx, input.related_ticket_id);
   const rows = await tx<Array<{
     id: string; ticket_number: string; title: string; status: string; version: number; submitted_at: Date;
   }>>`
     insert into app.tickets
       (reporter_id, room_id, category_id, service_domain_id, title, description,
-       urgent_flag, location_snapshot, origin_type)
+       urgent_flag, location_snapshot, origin_type, related_ticket_id)
     values
       (${actor.id}, ${input.room_id ?? null}, ${category.id}, ${category.service_domain_id},
-       ${input.title}, ${input.description}, ${input.urgent_flag}, ${tx.json(locationSnapshot as never)}, 'USER')
+       ${input.title}, ${input.description}, ${input.urgent_flag}, ${tx.json(locationSnapshot as never)}, 'USER',
+       ${input.related_ticket_id ?? null})
     returning id, ticket_number, title, status, version, submitted_at
   `;
   const ticket = rows[0];

@@ -9,14 +9,17 @@ import { showFieldErrors } from "@/lib/http/field-errors";
 
 type Option = { id: string; code: string; name: string; room_id?: string; building_id?: string };
 type ReferenceResponse = { items: Option[] };
+type Related = { id: string; ticket_number: string; title: string; room_id: string | null; building_id: string | null };
+const followUpTitle = (title: string) => `Lanjutan: ${title}`.slice(0, 160);
 
-export function NewTicketForm() {
+/** With `related`, the report is a follow-up: location and title start from the earlier ticket. */
+export function NewTicketForm({ related }: { related?: Related | null }) {
   const router = useRouter();
   const [buildings, setBuildings] = useState<Option[]>([]);
   const [rooms, setRooms] = useState<Option[]>([]);
   const [facilities, setFacilities] = useState<Option[]>([]);
-  const [buildingId, setBuildingId] = useState("");
-  const [roomId, setRoomId] = useState("");
+  const [buildingId, setBuildingId] = useState(related?.building_id ?? "");
+  const [roomId, setRoomId] = useState(related?.room_id ?? "");
   const [files, setFiles] = useState<File[]>([]);
   const [pending, setPending] = useState(false);
   const [progress, setProgress] = useState("");
@@ -72,6 +75,7 @@ export function NewTicketForm() {
         title: form.get("title"),
         description: form.get("description"),
         urgent_flag: form.get("urgent_flag") === "on",
+        related_ticket_id: related?.id ?? null,
         attachment_ids: attachmentIds,
       });
       router.push(`/app/tickets/${ticket.id}?created=1`);
@@ -95,6 +99,7 @@ export function NewTicketForm() {
 
   return (
     <form className="panel grid gap-6 p-5 sm:p-7" onSubmit={submit}>
+      {related ? <p className="alert alert-info">Laporan lanjutan dari <strong>{related.ticket_number}</strong>. Lokasi dan judul diisi dari laporan sebelumnya; jelaskan apa yang terjadi lagi.</p> : null}
       <div className="grid gap-5 sm:grid-cols-3">
         <div>
           <label className="form-label" htmlFor="building_id">Gedung *</label>
@@ -128,7 +133,7 @@ export function NewTicketForm() {
       </div>
       <div>
         <label className="form-label" htmlFor="title">Ringkasan masalah *</label>
-        <input className="form-control" id="title" name="title" minLength={5} maxLength={160} required placeholder="Contoh: AC tidak mengeluarkan udara dingin" />
+        <input className="form-control" defaultValue={related ? followUpTitle(related.title) : undefined} id="title" name="title" minLength={5} maxLength={160} required placeholder="Contoh: AC tidak mengeluarkan udara dingin" />
       </div>
       <div>
         <label className="form-label" htmlFor="description">Gejala dan kondisi *</label>
