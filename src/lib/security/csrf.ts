@@ -12,6 +12,14 @@ function cookieValue(request: Request, name: string): string | undefined {
   }
 }
 
+const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
+
+/** The current well-formed token from the request cookie, if any. */
+export function existingCsrfToken(request: Request): string | undefined {
+  const token = cookieValue(request, csrfCookieName);
+  return token && tokenPattern.test(token) ? token : undefined;
+}
+
 export function assertCsrf(request: Request): void {
   const cookie = cookieValue(request, csrfCookieName);
   const header = request.headers.get("x-csrf-token") ?? undefined;

@@ -1,3 +1,5 @@
+import { after } from "next/server";
+
 import { apiFailure, requestId } from "@/lib/http/response";
 import { assertTrustedOrigin } from "@/lib/security/origin";
 
@@ -15,12 +17,15 @@ export async function handleApi(
     }
     const response = await operation(id);
     if (response.ok && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
-      try {
-        const { dispatchPendingPushes } = await import("@/modules/notifications/push-service");
-        await dispatchPendingPushes();
-      } catch (pushError) {
-        console.warn("Push dispatch deferred", { requestId: id, error: pushError });
-      }
+      // Sent after the response so a slow push service never delays the user's action.
+      after(async () => {
+        try {
+          const { dispatchPendingPushes } = await import("@/modules/notifications/push-service");
+          await dispatchPendingPushes();
+        } catch (pushError) {
+          console.warn("Push dispatch deferred", { requestId: id, error: pushError });
+        }
+      });
     }
     return response;
   } catch (error) {

@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Actor } from "@/lib/auth/actor";
 import { cancelBooking, createBooking, decideBooking } from "@/modules/bookings/commands";
 import { checkoutLoan, createLoanRequest, decideLoan, returnLoan } from "@/modules/loans/commands";
+import { failUndeliverablePushes } from "@/modules/notifications/push-service";
 import { createReadinessCheck } from "@/modules/readiness/commands";
 
 const run = process.env.RUN_DB_INTEGRATION === "1";
@@ -142,6 +143,56 @@ suite("Service workflows through the runtime role", () => {
       where resource_id = ${returned.issue_ticket!.id} and recipient_id = ${actors.coordinator.id}
     `;
     expect(coordinatorAlerts).toHaveLength(1);
+  });
+
+  it("outbox push menggagalkan delivery yang tidak mungkin terkirim tanpa menyentuh yang masih dapat dicoba", async () => {
+    const subscriptions = await sql<Array<{ id: string }>>`
+      insert into app.push_subscriptions (user_id, endpoint, p256dh, auth_secret)
+      values
+        (${actors.reporter.id}, ${`https://push.example.test/revoked-${crypto.randomUUID()}`}, ${"A".repeat(65)}, ${"B".repeat(24)}),
+        (${actors.reporter.id}, ${`https://push.example.test/active-${crypto.randomUUID()}`}, ${"C".repeat(65)}, ${"D".repeat(24)})
+      returning id
+    `;
+    const [revoked, active] = subscriptions;
+    const notificationIds: string[] = [];
+    try {
+      for (const label of ["revoked", "exhausted", "retryable"]) {
+        const rows = await sql<Array<{ id: string }>>`
+          insert into app.notifications
+            (recipient_id, type, resource_type, resource_id, event_key, title, body, action_url)
+          values
+            (${actors.reporter.id}, 'LOAN_UPDATE', 'LOAN', ${crypto.randomUUID()}, ${`PUSH-TEST:${label}:${crypto.randomUUID()}`},
+             'Uji outbox', 'Uji outbox push.', '/app/loans')
+          returning id
+        `;
+        notificationIds.push(rows[0].id);
+      }
+      await sql`update app.push_subscriptions set revoked_at = clock_timestamp() where id = ${revoked.id}`;
+      await sql`
+        update app.push_deliveries set status = 'PROCESSING', attempts = 5, claimed_at = clock_timestamp() - interval '10 minutes'
+        where notification_id = ${notificationIds[1]} and subscription_id = ${active.id}
+      `;
+      await sql`
+        update app.push_deliveries set status = 'PROCESSING', attempts = 2, claimed_at = clock_timestamp() - interval '10 minutes'
+        where notification_id = ${notificationIds[2]} and subscription_id = ${active.id}
+      `;
+
+      await failUndeliverablePushes(sql);
+
+      const deliveries = await sql<Array<{ notification_id: string; subscription_id: string; status: string }>>`
+        select notification_id, subscription_id, status from app.push_deliveries
+        where notification_id in ${sql(notificationIds)}
+      `;
+      const statusOf = (notificationId: string, subscriptionId: string) =>
+        deliveries.find((item) => item.notification_id === notificationId && item.subscription_id === subscriptionId)?.status;
+      expect(notificationIds.map((id) => statusOf(id, revoked.id))).toEqual(["FAILED", "FAILED", "FAILED"]);
+      expect(statusOf(notificationIds[0], active.id)).toBe("PENDING");
+      expect(statusOf(notificationIds[1], active.id)).toBe("FAILED");
+      expect(statusOf(notificationIds[2], active.id)).toBe("PROCESSING");
+    } finally {
+      if (notificationIds.length) await sql`delete from app.notifications where id in ${sql(notificationIds)}`;
+      await sql`delete from app.push_subscriptions where id in ${sql(subscriptions.map((item) => item.id))}`;
+    }
   });
 
   it("temuan kritis dari Teknisi membuat laporan fasilitas otomatis", async () => {

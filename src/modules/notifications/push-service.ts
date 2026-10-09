@@ -1,9 +1,13 @@
 import "server-only";
 
+import type { Sql } from "postgres";
 import webPush from "web-push";
 
 import { serverEnv } from "@/lib/config/env";
 import { database } from "@/lib/db/client";
+
+const maxAttempts = 5;
+const claimTimeout = "5 minutes";
 
 type PendingDelivery = {
   id: string;
@@ -47,6 +51,29 @@ function safeError(error: unknown) {
   return message.replace(/[\r\n]+/g, " ").slice(0, 500);
 }
 
+// Deliveries that can never be sent would otherwise stay PENDING or PROCESSING
+// forever and inflate the monitoring counters. A claim abandoned at the last
+// attempt is failed instead of reclaimed, so attempts never exceed the column
+// limit and one stuck row cannot stall the whole outbox.
+export async function failUndeliverablePushes(sql: Sql): Promise<number> {
+  const unreachable = await sql`
+    update app.push_deliveries delivery
+    set status = 'FAILED', claimed_at = null, last_error = 'Subscription revoked or expired'
+    from app.push_subscriptions subscription
+    where subscription.id = delivery.subscription_id
+      and delivery.status in ('PENDING', 'PROCESSING')
+      and (subscription.revoked_at is not null or subscription.expires_at <= clock_timestamp())
+  `;
+  const exhausted = await sql`
+    update app.push_deliveries
+    set status = 'FAILED', claimed_at = null, last_error = 'Delivery attempts exhausted'
+    where status = 'PROCESSING'
+      and attempts >= ${maxAttempts}
+      and claimed_at < clock_timestamp() - ${claimTimeout}::interval
+  `;
+  return unreachable.count + exhausted.count;
+}
+
 export async function dispatchPendingPushes(limit = 25): Promise<PushDispatchResult> {
   const config = pushConfiguration();
   if (!config) {
@@ -61,6 +88,7 @@ export async function dispatchPendingPushes(limit = 25): Promise<PushDispatchRes
   }
   webPush.setVapidDetails(config.subject, config.publicKey, config.privateKey);
   const sql = database();
+  await failUndeliverablePushes(sql);
   const deliveries = await sql.begin(async (tx) => {
     const rows = await tx<Array<PendingDelivery>>`
       select delivery.id, delivery.attempts, delivery.subscription_id,
@@ -71,7 +99,11 @@ export async function dispatchPendingPushes(limit = 25): Promise<PushDispatchRes
       join app.notifications notification on notification.id = delivery.notification_id
       where (
           (delivery.status = 'PENDING' and delivery.available_at <= clock_timestamp())
-          or (delivery.status = 'PROCESSING' and delivery.claimed_at < clock_timestamp() - interval '5 minutes')
+          or (
+            delivery.status = 'PROCESSING'
+            and delivery.attempts < ${maxAttempts}
+            and delivery.claimed_at < clock_timestamp() - ${claimTimeout}::interval
+          )
         )
         and subscription.revoked_at is null
         and (subscription.expires_at is null or subscription.expires_at > clock_timestamp())
@@ -103,7 +135,7 @@ export async function dispatchPendingPushes(limit = 25): Promise<PushDispatchRes
           url: item.action_url,
           tag: `sipeka-${item.notification_id}`,
         }),
-        { TTL: 300, urgency: "high" },
+        { TTL: 300, urgency: "high", timeout: 10_000 },
       );
       await sql`
         update app.push_deliveries
@@ -124,7 +156,7 @@ export async function dispatchPendingPushes(limit = 25): Promise<PushDispatchRes
         `;
         failed += 1;
         subscriptionsRevoked += 1;
-      } else if (attempts >= 5) {
+      } else if (attempts >= maxAttempts) {
         await sql`
           update app.push_deliveries
           set status = 'FAILED', claimed_at = null, last_error = ${safeError(error)}

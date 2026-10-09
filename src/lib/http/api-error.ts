@@ -44,6 +44,8 @@ export function normalizeError(error: unknown): ApiError {
       return new ApiError(409, "CONFLICT", "Data berubah atau sudah digunakan. Muat ulang lalu coba kembali.");
     }
     if (code === "42501") return new ApiError(403, "FORBIDDEN", "Tindakan ini tidak diizinkan.");
+    // Request bodies are validated first, so a malformed value reaching SQL is a path id such as /tickets/abc.
+    if (code === "22P02") return new ApiError(404, "NOT_FOUND", "Data tidak ditemukan.");
     if (code === "23503" || code === "23514") {
       return new ApiError(422, "DOMAIN_RULE_VIOLATION", "Data tidak memenuhi aturan proses.");
     }

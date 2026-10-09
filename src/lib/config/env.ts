@@ -33,6 +33,15 @@ export type ServerEnv = z.infer<typeof serverSchema>;
 let publicCache: PublicEnv | undefined;
 let serverCache: ServerEnv | undefined;
 
+// Throws a plain Error rather than a ZodError: request validation turns a
+// ZodError into a 422 whose field errors would echo variable names to clients.
+function parseEnv<S extends z.ZodType>(schema: S, input: Record<string, unknown>): z.output<S> {
+  const result = schema.safeParse(input);
+  if (result.success) return result.data;
+  const names = [...new Set(result.error.issues.map((issue) => String(issue.path[0])))].join(", ");
+  throw new Error(`Invalid environment configuration: ${names}`);
+}
+
 export function isSupabaseConfigured(): boolean {
   return publicSchema.safeParse({
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -42,7 +51,7 @@ export function isSupabaseConfigured(): boolean {
 }
 
 export function publicEnv(): PublicEnv {
-  publicCache ??= publicSchema.parse({
+  publicCache ??= parseEnv(publicSchema, {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   });
@@ -50,7 +59,7 @@ export function publicEnv(): PublicEnv {
 }
 
 export function serverEnv(): ServerEnv {
-  serverCache ??= serverSchema.parse({
+  serverCache ??= parseEnv(serverSchema, {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
