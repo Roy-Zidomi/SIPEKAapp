@@ -48,7 +48,10 @@ export function LoanActions({
   }
 
   const canCancel = ["PENDING_APPROVAL", "APPROVED"].includes(status);
-  if (!["PENDING_APPROVAL", "APPROVED", "ON_LOAN"].includes(status)) return null;
+  if (!["PENDING_APPROVAL", "APPROVED", "ON_LOAN"].includes(status)) {
+    // The last action ended the loan; keep its confirmation in view.
+    return notice ? <p className="alert alert-info" role="status">{notice}</p> : null;
+  }
 
   return <section className="panel p-5">
     <h2 className="text-lg font-semibold">Tindakan peminjaman</h2>

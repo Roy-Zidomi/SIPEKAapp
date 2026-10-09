@@ -36,7 +36,8 @@ export function BookingActions({ bookingId, role, status, version }: { bookingId
   }
 
   const terminal = ["REJECTED", "CANCELLED", "COMPLETED", "NO_SHOW", "EXPIRED"].includes(status);
-  if (terminal) return null;
+  // The last action ended the booking; keep its confirmation in view.
+  if (terminal) return notice ? <p className="alert alert-info" role="status">{notice}</p> : null;
 
   return <section className="panel p-5">
     <h2 className="text-lg font-semibold">Tindakan booking</h2>

@@ -63,7 +63,7 @@ export function NewLoanForm({ equipmentTypes }: { equipmentTypes: EquipmentType[
       <legend className="text-lg font-semibold">Alat yang dibutuhkan</legend>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">{equipmentTypes.map((item) => <div className="rounded-[var(--radius-control)] border border-[var(--border)] p-4" key={item.id}>
         <div className="flex items-start justify-between gap-3"><div><strong>{item.name}</strong><p className="mt-1 text-sm leading-6 text-[var(--foreground-muted)]">{item.description}</p></div><span className="status-chip">{item.available_count} tersedia</span></div>
-        <label className="form-label mt-3" htmlFor={`loan-quantity-${item.id}`}>Jumlah</label>
+        <label className="form-label mt-3" htmlFor={`loan-quantity-${item.id}`}>Jumlah<span className="sr-only"> {item.name}</span></label>
         <input className="form-control" defaultValue="0" id={`loan-quantity-${item.id}`} max={Math.max(item.available_count, 1)} min="0" name={`quantity_${item.id}`} type="number" />
         <p className="mt-2 text-xs text-[var(--foreground-muted)]">Maksimal {item.max_loan_days} hari.</p>
       </div>)}</div>
