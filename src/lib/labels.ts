@@ -53,6 +53,7 @@ export const loanStatusLabels: Record<string, string> = {
   ON_LOAN: "Sedang dipinjam",
   RETURNED: "Dikembalikan",
   RETURNED_WITH_ISSUE: "Kembali dengan temuan",
+  EXPIRED: "Kedaluwarsa",
 };
 
 export const loanEventLabels: Record<string, string> = {
@@ -62,6 +63,7 @@ export const loanEventLabels: Record<string, string> = {
   CANCELLED: "Dibatalkan",
   CHECKED_OUT: "Diserahkan",
   RETURNED: "Dikembalikan",
+  EXPIRED: "Kedaluwarsa",
 };
 
 export const assetStatusLabels: Record<string, string> = {

@@ -82,7 +82,16 @@ Pada target Hobby, peringatan overdue diproses pada eksekusi harian berikutnya, 
 
 Job tetap membuat inbox ketika VAPID belum tersedia. Agar pemberitahuan muncul di luar aplikasi, konfigurasi tiga variable VAPID dan minta pengguna mengaktifkan push pada perangkatnya. Kegagalan pengiriman push tidak membatalkan inbox; delivery yang transient tetap berada dalam antrean retry.
 
-5. Deploy. Setelah berhasil, periksa `/api/v1/health`, login, satu alur laporan penuh, akses role yang dilarang, signed URL lampiran, aktivasi push pada HTTPS, satu pengiriman push end-to-end, serta satu eksekusi job reminder dari halaman Cron Jobs atau request Bearer terkontrol.
+Job kedua, `GET /api/v1/jobs/housekeeping`, berjalan pada `0 17 * * *` (sekitar 00.00 WIB) dengan Bearer secret yang sama. Job ini:
+
+- mengakhiri booking `PENDING_APPROVAL` yang waktu mulainya lewat menjadi `EXPIRED`, menandai booking `APPROVED` tanpa check-in sebagai `NO_SHOW` setelah jendela check-in tutup, dan menyelesaikan booking `CHECKED_IN` yang waktunya sudah berakhir;
+- mengakhiri permintaan peminjaman `PENDING_APPROVAL` atau `APPROVED` yang batas pengembaliannya lewat menjadi `EXPIRED`, lalu melepas aset `RESERVED` menjadi `AVAILABLE`;
+- mengakhiri unggahan lampiran yang tidak pernah selesai atau tidak pernah dilampirkan dalam 24 jam, lalu menghapus objeknya dari Storage sehingga kuota kembali;
+- menghapus idempotency key dan bucket rate limit yang kedaluwarsa, notifikasi yang sudah dibaca lebih dari 180 hari, delivery push selesai lebih dari 30 hari, serta subscription push yang dicabut atau kedaluwarsa lebih dari 30 hari.
+
+Setiap perubahan otomatis tercatat di riwayat dan audit dengan pelaku "Sistem". Pemohon menerima notifikasi untuk permintaan yang kedaluwarsa atau ditandai tidak hadir, dan Admin diberi tahu saat aset dilepas. Hanya job yang dapat memberi status `EXPIRED`; trigger database menolak status itu dari pengguna. Eksekusi terakhir tampil di ringkasan Admin.
+
+5. Deploy. Setelah berhasil, periksa `/api/v1/health`, login, satu alur laporan penuh, akses role yang dilarang, signed URL lampiran, aktivasi push pada HTTPS, satu pengiriman push end-to-end, serta satu eksekusi job reminder dan job housekeeping dari halaman Cron Jobs atau request Bearer terkontrol.
 
 ## 5. Preflight sebelum membagikan URL
 

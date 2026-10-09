@@ -35,7 +35,7 @@ export function BookingActions({ bookingId, role, status, version }: { bookingId
     void action(value);
   }
 
-  const terminal = ["REJECTED", "CANCELLED", "COMPLETED", "NO_SHOW"].includes(status);
+  const terminal = ["REJECTED", "CANCELLED", "COMPLETED", "NO_SHOW", "EXPIRED"].includes(status);
   if (terminal) return null;
 
   return <section className="panel p-5">

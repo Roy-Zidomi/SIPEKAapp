@@ -108,7 +108,7 @@ export default async function LoanDetailPage({ params, searchParams }: { params:
                 <li className="p-4" key={String(event.id)}>
                   <strong>{labelOf(loanEventLabels, event.event_type)}</strong>
                   <p className="mt-1 text-sm text-[var(--foreground-muted)]">
-                    {formatDateTime(event.created_at)}, {String(event.actor_name)}
+                    {formatDateTime(event.created_at)}, {String(event.actor_name ?? "Sistem")}
                   </p>
                 </li>
               ))}

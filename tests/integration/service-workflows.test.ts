@@ -7,6 +7,8 @@ import { createManagedUser, updateManagedUser } from "@/modules/admin/users";
 import { cancelBooking, createBooking, decideBooking } from "@/modules/bookings/commands";
 import { checkoutLoan, createLoanRequest, decideLoan, returnLoan } from "@/modules/loans/commands";
 import { failUndeliverablePushes } from "@/modules/notifications/push-service";
+import { cleanupAttachments } from "@/modules/attachments/cleanup";
+import { closeStaleBookings, closeStaleLoans, pruneExpiredRecords } from "@/modules/housekeeping/service";
 import { createReadinessCheck } from "@/modules/readiness/commands";
 import { assignTicket, transitionTicket, triageTicket } from "@/modules/tickets/commands";
 
@@ -362,6 +364,173 @@ suite("Service workflows through the runtime role", () => {
     await expect(actorTransaction(actors.admin, (tx) => updateManagedUser(tx, actors.admin, actors.admin.id, {
       is_active: false, reason: "Uji penjaga akun sendiri",
     }, crypto.randomUUID()))).rejects.toMatchObject({ code: "SELF_DEACTIVATION_FORBIDDEN" });
+  });
+
+  it("job housekeeping menutup booking yang terlewat atas nama Sistem", async () => {
+    const runId = crypto.randomUUID().slice(0, 8).toUpperCase();
+    const rooms = await sql<Array<{ id: string }>>`
+      insert into app.rooms (building_id, code, name)
+      values ('10000000-0000-4000-8000-000000000004', ${`GKU-HK-${runId}`}, 'Ruang housekeeping integration')
+      returning id
+    `;
+    const resources = await sql<Array<{ id: string }>>`
+      insert into app.bookable_resources (room_id, code, name, resource_type, capacity)
+      values (${rooms[0].id}, ${`BOOK-HK-${runId}`}, 'Ruang housekeeping integration', 'ROOM', 20)
+      returning id
+    `;
+    const resourceId = resources[0].id;
+    await sql`
+      insert into app.resource_availability_rules (resource_id, day_of_week, opens_at, closes_at)
+      select ${resourceId}, day_number, time '07:00', time '21:00' from generate_series(1, 6) day_number
+    `;
+    const book = (day: string) => actorTransaction(actors.reporter, (tx) => createBooking(tx, actors.reporter, {
+      resource_id: resourceId,
+      purpose: "Booking housekeeping integration",
+      participant_count: 5,
+      starts_at: `${day}T09:00:00+07:00`,
+      ends_at: `${day}T10:00:00+07:00`,
+    }, crypto.randomUUID()));
+    const pending = await book("2037-03-02");
+    const approvedRequest = await book("2037-03-03");
+    await actorTransaction(actors.admin, (tx) => decideBooking(tx, actors.admin, approvedRequest.id, {
+      decision: "APPROVE", expected_version: approvedRequest.version,
+    }, crypto.randomUUID()));
+    const checkedIn = await sql<Array<{ id: string }>>`
+      insert into app.bookings
+        (resource_id, requester_id, purpose, participant_count, starts_at, ends_at, status, decided_by, decided_at, checked_in_at)
+      values (${resourceId}, ${actors.reporter.id}, 'Booking housekeeping integration', 5,
+        '2037-03-04T09:00:00+07:00', '2037-03-04T10:00:00+07:00', 'CHECKED_IN', ${actors.admin.id}, clock_timestamp(), clock_timestamp())
+      returning id
+    `;
+    const untouched = await book("2037-03-09");
+
+    await sql.begin((tx) => closeStaleBookings(tx, new Date("2037-03-05T00:00:00+07:00"), crypto.randomUUID()));
+
+    const rows = await sql<Array<{ id: string; status: string; completed_at: Date | null; ends_at: Date }>>`
+      select id, status, completed_at, ends_at from app.bookings
+      where id in ${sql([pending.id, approvedRequest.id, checkedIn[0].id, untouched.id])}
+    `;
+    const statusOf = (id: string) => rows.find((row) => row.id === id)?.status;
+    expect(statusOf(pending.id)).toBe("EXPIRED");
+    expect(statusOf(approvedRequest.id)).toBe("NO_SHOW");
+    expect(statusOf(checkedIn[0].id)).toBe("COMPLETED");
+    expect(statusOf(untouched.id)).toBe("PENDING_APPROVAL");
+    const completed = rows.find((row) => row.id === checkedIn[0].id)!;
+    expect(completed.completed_at?.getTime()).toBe(completed.ends_at.getTime());
+
+    const history = await sql<Array<{ changed_by: string | null }>>`
+      select changed_by from app.booking_histories where booking_id = ${pending.id} and to_status = 'EXPIRED'
+    `;
+    expect(history).toEqual([{ changed_by: null }]);
+    const notices = await sql`
+      select id from app.notifications
+      where recipient_id = ${actors.reporter.id} and event_key = ${`BOOKING:EXPIRED:${pending.id}`}
+    `;
+    expect(notices).toHaveLength(1);
+
+    // Only the job may expire a request; people reject or cancel it instead.
+    await expect(actorTransaction(actors.admin, (tx) => tx`
+      update app.bookings set status = 'EXPIRED', version = version + 1 where id = ${untouched.id}
+    `)).rejects.toThrow(/Only automation can expire bookings/);
+  });
+
+  it("job housekeeping melepas aset dari peminjaman yang tidak diambil", async () => {
+    const assets = await sql<Array<{ id: string }>>`
+      insert into app.equipment_assets (equipment_type_id, home_room_id, asset_code, name, condition)
+      values (${projectorTypeId}, ${tultRoomId}, ${`PRJ-HK-${crypto.randomUUID().slice(0, 8)}`.toUpperCase()}, 'Proyektor housekeeping', 'GOOD')
+      returning id
+    `;
+    assetIds.push(assets[0].id);
+    const request = () => actorTransaction(actors.reporter, (tx) => createLoanRequest(tx, actors.reporter, {
+      purpose: "Peminjaman housekeeping integration",
+      needed_from: "2032-01-05T08:00:00+07:00",
+      due_at: "2032-01-06T08:00:00+07:00",
+      items: [{ equipment_type_id: projectorTypeId, quantity: 1 }],
+    }, crypto.randomUUID()));
+    const unclaimed = await request();
+    await actorTransaction(actors.admin, (tx) => decideLoan(tx, actors.admin, unclaimed.id, {
+      decision: "APPROVE", expected_version: unclaimed.version, asset_ids: [assets[0].id],
+    }, crypto.randomUUID()));
+    const pending = await request();
+
+    await sql.begin((tx) => closeStaleLoans(tx, new Date("2032-01-07T00:00:00+07:00"), crypto.randomUUID()));
+
+    const loans = await sql<Array<{ id: string; status: string }>>`
+      select id, status from app.loan_requests where id in ${sql([unclaimed.id, pending.id])}
+    `;
+    expect(loans.map((loan) => loan.status)).toEqual(["EXPIRED", "EXPIRED"]);
+    const [asset] = await sql<Array<{ status: string }>>`select status from app.equipment_assets where id = ${assets[0].id}`;
+    expect(asset.status).toBe("AVAILABLE");
+    const [allocation] = await sql<Array<{ status: string }>>`
+      select status from app.loan_allocations where loan_request_id = ${unclaimed.id}
+    `;
+    expect(allocation.status).toBe("CANCELLED");
+    const events = await sql<Array<{ actor_id: string | null }>>`
+      select actor_id from app.loan_events where loan_request_id = ${unclaimed.id} and event_type = 'EXPIRED'
+    `;
+    expect(events).toEqual([{ actor_id: null }]);
+    const adminNotices = await sql`
+      select id from app.notifications where recipient_id = ${actors.admin.id} and event_key = ${`LOAN:EXPIRED:${unclaimed.id}`}
+    `;
+    expect(adminNotices).toHaveLength(1);
+  });
+
+  it("pembersihan lampiran mengakhiri unggahan terbengkalai dan tidak memilih ulang objek yang sudah dihapus", async () => {
+    const prefix = `${actors.reporter.id}/housekeeping-${crypto.randomUUID()}`;
+    const inserted = await sql<Array<{ id: string; storage_key: string }>>`
+      insert into app.attachments
+        (uploaded_by, purpose, storage_key, mime_type, size_bytes, reserved_bytes, status, created_at, upload_expires_at, validated_at)
+      values
+        (${actors.reporter.id}, 'REPORT', ${`${prefix}/pending.jpg`}, 'image/jpeg', 100, 100, 'PENDING',
+         clock_timestamp() - interval '3 hours', clock_timestamp() - interval '2 hours', null),
+        (${actors.reporter.id}, 'REPORT', ${`${prefix}/unused.jpg`}, 'image/jpeg', 100, 100, 'VALIDATED',
+         clock_timestamp() - interval '2 days', clock_timestamp() - interval '2 days' + interval '15 minutes',
+         clock_timestamp() - interval '2 days')
+      returning id, storage_key
+    `;
+    const ids = inserted.map((row) => row.id);
+    const removeCalls: string[][] = [];
+    const remover = async (_bucket: string, keys: string[]) => { removeCalls.push(keys); return true; };
+
+    await sql.begin((tx) => cleanupAttachments(tx, remover, { limit: 1000 }));
+    const rows = await sql<Array<{ status: string; storage_removed_at: Date | null }>>`
+      select status, storage_removed_at from app.attachments where id in ${sql(ids)}
+    `;
+    expect(rows.every((row) => row.status === "EXPIRED" && row.storage_removed_at !== null)).toBe(true);
+    expect(removeCalls.flat()).toEqual(expect.arrayContaining(inserted.map((row) => row.storage_key)));
+
+    removeCalls.length = 0;
+    await sql.begin((tx) => cleanupAttachments(tx, remover, { limit: 1000 }));
+    expect(removeCalls.flat().filter((key) => key.startsWith(prefix))).toEqual([]);
+  });
+
+  it("retensi menghapus data teknis kedaluwarsa dan notifikasi lama yang sudah dibaca saja", async () => {
+    const key = crypto.randomUUID();
+    await sql`
+      insert into app.idempotency_keys (actor_id, key, operation, request_hash, response_status, response_data, created_at, expires_at)
+      values (${actors.reporter.id}, ${key}, 'housekeeping-test', ${"a".repeat(64)}, 200, '{}'::jsonb,
+        clock_timestamp() - interval '2 days', clock_timestamp() - interval '1 day')
+    `;
+    const notifications = await sql<Array<{ id: string; is_read: boolean }>>`
+      insert into app.notifications
+        (recipient_id, type, resource_type, resource_id, event_key, title, body, action_url, is_read, read_at, created_at)
+      values
+        (${actors.reporter.id}, 'LOAN_UPDATE', 'LOAN', ${crypto.randomUUID()}, ${`RETENTION:read:${key}`},
+         'Uji retensi', 'Sudah dibaca lama.', '/app/loans', true, clock_timestamp() - interval '200 days', clock_timestamp() - interval '201 days'),
+        (${actors.reporter.id}, 'LOAN_UPDATE', 'LOAN', ${crypto.randomUUID()}, ${`RETENTION:unread:${key}`},
+         'Uji retensi', 'Belum dibaca.', '/app/loans', false, null, clock_timestamp() - interval '201 days')
+      returning id, is_read
+    `;
+
+    await sql.begin((tx) => pruneExpiredRecords(tx, new Date()));
+
+    const keys = await sql`select key from app.idempotency_keys where key = ${key}`;
+    expect(keys).toHaveLength(0);
+    const remaining = await sql<Array<{ id: string }>>`
+      select id from app.notifications where id in ${sql(notifications.map((row) => row.id))}
+    `;
+    expect(remaining.map((row) => row.id)).toEqual([notifications.find((row) => !row.is_read)!.id]);
+    await sql`delete from app.notifications where id = ${remaining[0].id}`;
   });
 
   // Runs last: it deactivates the reporter fixture.

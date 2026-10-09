@@ -8,6 +8,7 @@ const styles: Record<BookingStatus, string> = {
   CHECKED_IN: "badge-info",
   COMPLETED: "badge-success",
   NO_SHOW: "badge-warning",
+  EXPIRED: "badge-danger",
 };
 
 export function BookingStatusBadge({ status }: { status: string }) {

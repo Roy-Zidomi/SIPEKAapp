@@ -199,6 +199,8 @@ Administrator tidak melihat antrean laporan, tidak melakukan triage, tidak menug
 
 Database menolak dua booking aktif yang bertabrakan pada resource sama. Pembatalan mandiri Pelapor mengikuti batas waktu; setelah batas itu, hubungi Administrator.
 
+Sistem merapikan booking setiap malam sekitar pukul 00.00 WIB. Permintaan yang belum diputuskan sampai waktu mulai menjadi **Kedaluwarsa**. Booking disetujui yang tidak di-check-in sampai jendela check-in tutup menjadi **Tidak hadir**. Booking yang sedang digunakan menjadi **Selesai** setelah waktunya berakhir. Riwayat mencatat perubahan ini atas nama **Sistem**, dan Pelapor menerima notifikasi untuk booking yang kedaluwarsa atau tidak hadir. Ajukan booking baru bila ruang masih dibutuhkan.
+
 ### 7.3 Peminjaman alat
 
 1. Pelapor memilih jenis, jumlah, periode, dan tujuan peminjaman.
@@ -207,6 +209,8 @@ Database menolak dua booking aktif yang bertabrakan pada resource sama. Pembatal
 4. Saat alat kembali, Administrator mencatat kondisi setiap aset.
 
 Aset rusak masuk status pemeliharaan dan sistem membuat satu laporan fasilitas untuk setiap aset rusak, sesuai kategori dan lokasi asal aset tersebut.
+
+Permintaan yang belum diputuskan sampai batas pengembalian, atau sudah disetujui tetapi alatnya tidak diambil sampai batas itu, menjadi **Kedaluwarsa** pada perapian malam. Aset yang sudah dialokasikan kembali tersedia untuk peminjam lain, dan Administrator menerima notifikasi.
 
 Peminjam sebaiknya mengembalikan alat sebelum waktu yang tercantum. Sistem mengirim pengingat maksimal 48 jam menjelang batas dan peringatan bila batas terlewati; notifikasi bukan pengganti prosedur serah-terima fisik dengan Administrator.
 

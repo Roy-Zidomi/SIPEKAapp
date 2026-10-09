@@ -48,7 +48,10 @@ Pengingat jatuh tempo memakai job terautentikasi. Isi `CRON_SECRET` dengan nilai
 ```powershell
 $headers = @{ Authorization = "Bearer nilai-CRON_SECRET-yang-sama" }
 Invoke-RestMethod -Headers $headers http://localhost:3000/api/v1/jobs/loan-reminders
+Invoke-RestMethod -Headers $headers http://localhost:3000/api/v1/jobs/housekeeping
 ```
+
+Job housekeeping berjalan sekitar pukul 00.00 WIB. Job ini mengakhiri booking dan peminjaman yang terlewat, melepas aset yang tidak diambil, membersihkan lampiran terbengkalai dari Storage, dan menghapus data teknis kedaluwarsa. Rinciannya ada di [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 Registrasi pelapor tersedia di `http://localhost:3000/register` dan langsung membuat sesi tanpa OTP. Pemulihan kata sandi tersedia di `http://localhost:3000/forgot-password`; pada lingkungan lokal, email OTP recovery tidak dikirim ke internet dan dapat dibuka gratis melalui inbox Supabase di `http://127.0.0.1:54324`. Setelah mengubah `supabase/config.toml` atau template email, restart layanan Supabase agar konfigurasi diterapkan.
 
