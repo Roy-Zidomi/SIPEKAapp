@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   return handleApi(request, async (requestId) => {
     const actor = await requireActor(["ADMIN"]);
     const input = createUserSchema.parse(await request.json());
-    const result = await withActorTransaction(actor, (tx) => createManagedUser(tx, actor, input, requestId));
+    const result = await createManagedUser(actor, input, requestId);
     return apiSuccess(result, 201, requestId);
   }, { csrf: true });
 }

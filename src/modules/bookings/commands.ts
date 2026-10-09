@@ -146,6 +146,9 @@ export async function decideBooking(tx: TransactionSql, actor: Actor, bookingId:
   if (booking.status !== "PENDING_APPROVAL") throw new ApiError(409, "INVALID_BOOKING_STATE", "Booking tidak menunggu keputusan.");
   const next = input.decision === "APPROVE" ? "APPROVED" : "REJECTED";
   if (next === "APPROVED") {
+    if (booking.starts_at.getTime() <= Date.now()) {
+      throw new ApiError(409, "BOOKING_EXPIRED", "Waktu mulai booking sudah lewat. Tolak permintaan ini agar pemohon dapat mengajukan ulang.");
+    }
     const available = await tx<Array<{ available: boolean }>>`
       select app.booking_slot_available(${booking.resource_id}, ${booking.starts_at}, ${booking.ends_at}) as available
     `;

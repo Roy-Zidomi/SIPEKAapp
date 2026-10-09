@@ -45,6 +45,7 @@ type LockedTicket = {
   reporter_id: string;
   status: TicketStatus;
   version: number;
+  origin_type: string;
 };
 
 type ActiveAssignment = {
@@ -60,7 +61,7 @@ type ActiveAssignment = {
 
 async function lockedTicket(tx: TransactionSql, ticketId: string): Promise<LockedTicket> {
   const rows = await tx<Array<LockedTicket>>`
-    select id, ticket_number, title, reporter_id, status, version
+    select id, ticket_number, title, reporter_id, status, version, origin_type
     from app.tickets where id = ${ticketId} for update
   `;
   if (!rows[0]) throw new ApiError(404, "TICKET_NOT_FOUND", "Laporan tidak ditemukan.");
@@ -236,6 +237,11 @@ export async function triageTicket(
   let next: TicketStatus;
   let reason: string | undefined;
   if (input.action === "REQUEST_INFORMATION") {
+    // A readiness ticket's reporter is the staff member who ran the check, and only
+    // reporters can answer, so the ticket would stay in NEED_INFORMATION for good.
+    if (ticket.origin_type === "READINESS") {
+      throw new ApiError(422, "INFORMATION_REQUEST_UNAVAILABLE", "Laporan dari pemeriksaan kesiapan tidak memiliki pelapor yang dapat menjawab. Gunakan komentar untuk berkoordinasi dengan pemeriksa.");
+    }
     next = "NEED_INFORMATION";
     reason = input.question;
     await tx`
@@ -325,6 +331,20 @@ export async function assignTicket(
     throw new ApiError(422, "REASSIGNMENT_REASON_REQUIRED", "Alasan pergantian pelaksana wajib diisi.");
   }
   if (previous) {
+    if (previous.technician_user_id) {
+      await createNotification(tx, {
+        recipientId: previous.technician_user_id,
+        type: "TICKET_UPDATE",
+        resourceType: "TICKET",
+        resourceId: ticketId,
+        ticketId,
+        assignmentId: previous.id,
+        eventKey: `ASSIGNMENT:RELEASED:${previous.id}`,
+        title: `Penugasan ${ticket.ticket_number} dialihkan`,
+        body: `Laporan ini dialihkan ke pelaksana lain. Alasan: ${input.reason}`,
+        actionUrl: `/app/tickets/${ticketId}`,
+      });
+    }
     await tx`
       update app.ticket_assignments
       set status = 'REASSIGNED', ended_at = clock_timestamp(), end_reason = ${input.reason ?? null}
@@ -468,6 +488,15 @@ export async function transitionTicket(
     next = "CANCELLED";
     reason = input.reason;
     if (assignment) {
+      // Recipients are resolved from ACTIVE assignments, so the handler must be told before the assignment ends.
+      await notifyTicketStakeholders(tx, {
+        actorId: actor.id,
+        ticketId,
+        eventKey: `TICKET:${input.action}:${requestId}`,
+        title: `Status ${ticket.ticket_number}: ${labelOf(ticketStatusLabels, next)}`,
+        body: input.reason,
+        includeTechnician: true,
+      });
       await tx`
         update app.ticket_assignments set status = 'CANCELLED', ended_at = clock_timestamp(), end_reason = ${input.reason}
         where id = ${assignment.id}

@@ -18,8 +18,8 @@ function ActionForm({ title, children, onSubmit, pending }: {
 }
 
 export function TicketActions({
-  role, ticketId, status, version, buildingId, categoryId, serviceDomainId, pendingResolutionId,
-}: { role: Role; ticketId: string; status: string; version: number; buildingId?: string; categoryId?: string; serviceDomainId?: string; pendingResolutionId?: string }) {
+  role, ticketId, status, version, buildingId, categoryId, serviceDomainId, pendingResolutionId, originType,
+}: { role: Role; ticketId: string; status: string; version: number; buildingId?: string; categoryId?: string; serviceDomainId?: string; pendingResolutionId?: string; originType?: string }) {
   const router = useRouter();
   const [categories, setCategories] = useState<Option[]>([]);
   const [technicians, setTechnicians] = useState<Option[]>([]);
@@ -70,10 +70,10 @@ export function TicketActions({
           <select className="form-control" name="category_id" required><option value="">Pilih kategori</option>{categories.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select>
           <select className="form-control" name="priority" required><option value="">Pilih prioritas</option><option value="LOW">Rendah</option><option value="MEDIUM">Sedang</option><option value="HIGH">Tinggi</option><option value="CRITICAL">Kritis</option></select>
         </ActionForm>
-        <ActionForm title="Minta informasi" pending={pending} onSubmit={(event) => {
+        {originType !== "READINESS" ? <ActionForm title="Minta informasi" pending={pending} onSubmit={(event) => {
           event.preventDefault(); const data = fields(event);
           void run(() => mutateApi(`/api/v1/tickets/${ticketId}/triage`, { action: "REQUEST_INFORMATION", question: data.get("question"), expected_version: version }), "Permintaan informasi dikirim.");
-        }}><textarea className="form-control min-h-24" name="question" required placeholder="Informasi apa yang masih diperlukan?" /></ActionForm>
+        }}><textarea className="form-control min-h-24" name="question" required placeholder="Informasi apa yang masih diperlukan?" /></ActionForm> : null}
         <ActionForm title="Tolak laporan" pending={pending} onSubmit={(event) => {
           event.preventDefault(); const data = fields(event);
           void run(() => mutateApi(`/api/v1/tickets/${ticketId}/triage`, { action: "REJECT", reason: data.get("reason"), expected_version: version }), "Laporan ditolak dengan alasan tercatat.");

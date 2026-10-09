@@ -178,6 +178,9 @@ export async function decideLoan(
     return { id: loan.id, status: "REJECTED" as const, version: loan.version + 1 };
   }
 
+  if (new Date(loan.due_at).getTime() <= Date.now()) {
+    throw new ApiError(409, "LOAN_EXPIRED", "Batas pengembalian permintaan ini sudah lewat. Tolak permintaan agar pemohon dapat mengajukan ulang.");
+  }
   const requested = await tx<Array<{ equipment_type_id: string; quantity: number }>>`
     select equipment_type_id, quantity from app.loan_request_items where loan_request_id = ${loan.id}
   `;
@@ -337,8 +340,10 @@ export async function returnLoan(
   `;
   const eventId = await addEvent(tx, actor, loan.id, "RETURNED", { damaged_asset_count: damaged.length }, requestId);
 
-  let issueTicket: { id: string; ticket_number: string } | null = null;
-  if (damaged.length) {
+  // One ticket per damaged asset: assets differ in category and home room, which
+  // decide the coordinator queue and the technicians who may handle the repair.
+  const issueTickets: Array<{ id: string; ticket_number: string }> = [];
+  for (const asset of damaged) {
     const locations = await tx<Array<{
       category_id: string; room_id: string; room_code: string; room_name: string;
       building_code: string; building_name: string; asset_code: string; asset_name: string;
@@ -350,7 +355,7 @@ export async function returnLoan(
       join app.equipment_types equipment_type on equipment_type.id = asset.equipment_type_id
       join app.rooms room on room.id = asset.home_room_id
       join app.buildings building on building.id = room.building_id
-      where asset.id = ${damaged[0].asset_id}
+      where asset.id = ${asset.asset_id}
     `;
     const location = locations[0];
     const ticketRows = await tx<Array<{ id: string; ticket_number: string }>>`
@@ -361,13 +366,14 @@ export async function returnLoan(
         (${loan.requester_id}, ${location.room_id}, ${location.category_id},
          'd0000000-0000-4000-8000-000000000001',
          ${`Kerusakan alat pinjaman ${location.asset_code}`},
-         ${`Aset ${location.asset_name} (${location.asset_code}) dikembalikan dalam kondisi rusak. ${damaged[0].notes ?? "Perlu pemeriksaan teknis."}`},
+         ${`Aset ${location.asset_name} (${location.asset_code}) dikembalikan dalam kondisi rusak. ${asset.notes ?? "Perlu pemeriksaan teknis."}`},
          false,
          ${tx.json({ building: { code: location.building_code, name: location.building_name }, room: { code: location.room_code, name: location.room_name }, facility: null } as never)},
          'LOAN')
       returning id, ticket_number
     `;
-    issueTicket = ticketRows[0];
+    const issueTicket = ticketRows[0];
+    issueTickets.push(issueTicket);
     await tx`
       insert into app.ticket_status_histories (ticket_id, changed_by, from_status, to_status, reason, request_id)
       values (${issueTicket.id}, ${actor.id}, null, 'SUBMITTED', 'Dibuat otomatis dari pengembalian alat rusak', ${requestId})
@@ -378,11 +384,11 @@ export async function returnLoan(
       ticketId: issueTicket.id,
       eventKey: `TICKET:LOAN_ISSUE:${issueTicket.id}`,
       title: `Laporan otomatis ${issueTicket.ticket_number}`,
-      body: "Alat pinjaman dikembalikan dalam kondisi rusak.",
+      body: `Alat pinjaman ${location.asset_code} dikembalikan dalam kondisi rusak.`,
       includeCoordinators: true,
     });
   }
-  await audit(tx, actor, loan.id, "LOAN_RETURNED", { damaged_asset_count: damaged.length, issue_ticket_id: issueTicket?.id ?? null }, requestId);
+  await audit(tx, actor, loan.id, "LOAN_RETURNED", { damaged_asset_count: damaged.length, issue_ticket_ids: issueTickets.map((ticket) => ticket.id) }, requestId);
   await notifyRequester(
     tx,
     loan,
@@ -390,7 +396,7 @@ export async function returnLoan(
     damaged.length ? "Pengembalian selesai dengan temuan" : "Pengembalian selesai",
     damaged.length ? `Ada ${damaged.length} aset rusak dan laporan tindak lanjut telah dibuat.` : "Seluruh aset telah diterima Admin.",
   );
-  return { id: loan.id, status: next, version: loan.version + 1, issue_ticket: issueTicket };
+  return { id: loan.id, status: next, version: loan.version + 1, issue_tickets: issueTickets };
 }
 
 export async function createEquipmentType(
