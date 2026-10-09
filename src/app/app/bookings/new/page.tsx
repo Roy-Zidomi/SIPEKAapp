@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { NewBookingForm } from "@/components/bookings/new-booking-form";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { listBookableResources } from "@/modules/bookings/queries";
+
+export const metadata: Metadata = { title: "Ajukan booking" };
 
 export default async function NewBookingPage() {
   const actor = await requirePageActor(["REPORTER"]);

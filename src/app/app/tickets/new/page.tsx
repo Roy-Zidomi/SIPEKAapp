@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { NewTicketForm } from "@/components/tickets/new-ticket-form";
 import { requirePageActor } from "@/lib/auth/actor";
+
+export const metadata: Metadata = { title: "Buat laporan" };
 
 export default async function NewTicketPage() {
   await requirePageActor(["REPORTER"]);

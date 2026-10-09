@@ -214,4 +214,13 @@ suite("Service workflows through the runtime role", () => {
     `);
     expect(visibleToTechnician).toHaveLength(1);
   });
+
+  // Runs last: it deactivates the reporter fixture.
+  it("nama pengguna nonaktif tetap tampil pada daftar dan riwayat dengan penanda", async () => {
+    await sql`update app.users set is_active = false where id = ${actors.reporter.id}`;
+    const rows = await actorTransaction(actors.admin, (tx) => tx<Array<{ name: string }>>`
+      select app.display_name(${actors.reporter.id}) as name
+    `);
+    expect(rows[0].name).toBe("reporter (nonaktif)");
+  });
 });

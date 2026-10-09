@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Lupa Kata Sandi",
-  description: "Pulihkan kata sandi FixFlow Campus menggunakan OTP email.",
+  description: "Pulihkan kata sandi SIPEKA Campus menggunakan OTP email.",
 };
 
 export default function ForgotPasswordPage() {
@@ -18,7 +18,7 @@ export default function ForgotPasswordPage() {
   return (
     <main className="mx-auto grid min-h-[100dvh] max-w-6xl items-center gap-10 px-5 py-10 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
       <section className="max-w-xl">
-        <Link className="text-sm font-semibold text-[var(--accent)]" href="/">FixFlow Campus</Link>
+        <Link className="text-sm font-semibold text-[var(--accent)]" href="/">SIPEKA Campus</Link>
         <h1 className="mt-5 text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">Pulihkan akses akun.</h1>
         <p className="mt-4 max-w-lg text-lg leading-8 text-[var(--foreground-muted)]">OTP email hanya digunakan ketika Anda lupa kata sandi. Registrasi Pelapor tidak memerlukan OTP.</p>
       </section>

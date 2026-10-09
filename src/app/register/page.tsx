@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Daftar sebagai Pelapor",
-  description: "Buat akun Pelapor FixFlow Campus dan langsung mulai membuat laporan.",
+  description: "Buat akun Pelapor SIPEKA Campus dan langsung mulai membuat laporan.",
 };
 
 export default function RegisterPage() {
@@ -17,7 +17,7 @@ export default function RegisterPage() {
   return (
     <main className="mx-auto grid min-h-[100dvh] max-w-6xl items-center gap-10 px-5 py-10 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
       <section className="max-w-xl">
-        <Link className="text-sm font-semibold text-[var(--accent)]" href="/">FixFlow Campus</Link>
+        <Link className="text-sm font-semibold text-[var(--accent)]" href="/">SIPEKA Campus</Link>
         <h1 className="mt-5 text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">Buat akun pelapor.</h1>
         <p className="mt-4 max-w-lg text-lg leading-8 text-[var(--foreground-muted)]">
           Mahasiswa, dosen, tenaga kependidikan, dan warga kampus lainnya dapat melaporkan fasilitas dengan email yang aktif.

@@ -1,6 +1,7 @@
 import type { Actor } from "@/lib/auth/actor";
 import type { TransactionSql } from "@/lib/db/transaction";
 import { ApiError } from "@/lib/http/api-error";
+import { labelOf, ticketStatusLabels } from "@/lib/labels";
 import { createNotification, notifyTicketStakeholders } from "@/modules/notifications/service";
 import type {
   assignmentSchema,
@@ -271,7 +272,7 @@ export async function triageTicket(
     ticketId,
     eventKey: `TICKET:${input.action}:${requestId}`,
     title: input.action === "REQUEST_INFORMATION" ? `Informasi diperlukan untuk ${ticket.ticket_number}` : `Status ${ticket.ticket_number} diperbarui`,
-    body: reason ?? `Laporan telah masuk tahap ${next.replaceAll("_", " ")}.`,
+    body: reason ?? `Status laporan kini: ${labelOf(ticketStatusLabels, next)}.`,
     includeReporter: true,
   });
   return { id: ticketId, status: next, version: ticket.version + 1 };
@@ -483,7 +484,7 @@ export async function transitionTicket(
     actorId: actor.id,
     ticketId,
     eventKey: `TICKET:${input.action}:${requestId}`,
-    title: `Status ${ticket.ticket_number}: ${next.replaceAll("_", " ")}`,
+    title: `Status ${ticket.ticket_number}: ${labelOf(ticketStatusLabels, next)}`,
     body: reason ?? "Status pekerjaan telah diperbarui.",
     includeReporter: true,
     includeCoordinators: true,

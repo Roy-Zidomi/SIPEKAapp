@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ReadinessStatusBadge } from "@/components/readiness/readiness-status-badge";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { listReadinessRooms } from "@/modules/readiness/queries";
+
+export const metadata: Metadata = { title: "Kesiapan ruang" };
 
 export default async function ReadinessPage({ searchParams }: { searchParams: Promise<{ building?: string; q?: string }> }) {
   const actor = await requirePageActor();

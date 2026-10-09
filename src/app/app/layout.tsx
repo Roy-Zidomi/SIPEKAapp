@@ -4,16 +4,10 @@ import { MobileNav, NavLinks, type NavItem } from "@/components/app/app-navigati
 import { LogoutButton } from "@/components/auth/logout-button";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
+import { roleLabels } from "@/lib/labels";
 import { getActorAvatarUrl } from "@/modules/profile/service";
 
 export const dynamic = "force-dynamic";
-
-const roleLabels = {
-  REPORTER: "Pelapor",
-  COORDINATOR: "Koordinator",
-  TECHNICIAN: "Teknisi",
-  ADMIN: "Administrator",
-} as const;
 
 function initials(name: string) {
   return (

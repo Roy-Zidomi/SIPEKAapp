@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { LoanDeadlineBadge } from "@/components/loans/loan-deadline-badge";
@@ -5,6 +6,7 @@ import { LoanReminderMonitor } from "@/components/loans/loan-reminder-monitor";
 import { LoanStatusBadge } from "@/components/loans/loan-status-badge";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
+import { loanStatusLabels } from "@/lib/labels";
 import { loanStatuses, type LoanStatus } from "@/modules/loans/domain";
 import { listLoans, loanDeadlineSummary } from "@/modules/loans/queries";
 import { loanReminderMonitoring } from "@/modules/loans/reminder-monitoring";
@@ -12,6 +14,8 @@ import {
   loanDeadlineStates,
   type LoanDeadlineState,
 } from "@/modules/loans/reminder-policy";
+
+export const metadata: Metadata = { title: "Peminjaman alat" };
 
 type LoanSearchParams = {
   status?: string | string[];
@@ -109,7 +113,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
             <label className="form-label" htmlFor="loan-status-filter">Status proses</label>
             <select className="form-control" defaultValue={status ?? ""} id="loan-status-filter" name="status">
               <option value="">Semua status</option>
-              {loanStatuses.map((item) => <option key={item} value={item}>{item.replaceAll("_", " ")}</option>)}
+              {loanStatuses.map((item) => <option key={item} value={item}>{loanStatusLabels[item]}</option>)}
             </select>
           </div>
           <div>

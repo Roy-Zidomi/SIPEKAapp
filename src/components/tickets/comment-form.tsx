@@ -12,10 +12,12 @@ export function CommentForm({ ticketId, role }: { ticketId: string; role: Role }
   const [error, setError] = useState<string>();
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setPending(true); setError(undefined);
-    const form = new FormData(event.currentTarget);
+    // React clears currentTarget once the handler yields, so keep the element for after the await.
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     try {
       await mutateApi(`/api/v1/tickets/${ticketId}/comments`, { body: form.get("body"), visibility: role === "REPORTER" ? "PUBLIC" : form.get("visibility") });
-      event.currentTarget.reset(); router.refresh();
+      formElement.reset(); router.refresh();
     } catch (caught) { setError(caught instanceof Error ? caught.message : "Komentar gagal disimpan."); }
     finally { setPending(false); }
   }

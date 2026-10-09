@@ -41,9 +41,9 @@ npm run bootstrap:admin
 ## 3. Konfigurasi Auth
 
 - Aktifkan public sign-up dan nonaktifkan email confirmation. Alur aplikasi langsung memprovisikan signup publik sebagai `REPORTER`; role lain tetap dibuat admin.
-- Set Site URL ke domain produksi, misalnya `https://fixflow-demo.vercel.app`.
+- Set Site URL ke domain produksi, misalnya `https://sipeka-demo.vercel.app`.
 - Tambahkan domain preview hanya bila benar-benar diperlukan. Preview yang memakai database produksi dapat mengubah data nyata; gunakan project terpisah untuk pengujian yang aman.
-- Buka Authentication > Email Templates > Reset password. Gunakan subjek `Kode pemulihan FixFlow Campus` dan salin isi `supabase/templates/recovery.html` agar email menampilkan `{{ .Token }}`.
+- Buka Authentication > Email Templates > Reset password. Gunakan subjek `Kode pemulihan SIPEKA Campus` dan salin isi `supabase/templates/recovery.html` agar email menampilkan `{{ .Token }}`.
 - Set masa berlaku OTP menjadi 600 detik. OTP hanya digunakan pada lupa kata sandi, bukan pada registrasi.
 - Konfigurasikan Custom SMTP dari provider free tier. Jangan menaruh password SMTP di repository atau Vercel karena pengiriman dilakukan Supabase Auth.
 - Naikkan rate limit email Supabase hanya sampai batas provider SMTP. Aplikasi juga menerapkan rate limit per jaringan dan per email.

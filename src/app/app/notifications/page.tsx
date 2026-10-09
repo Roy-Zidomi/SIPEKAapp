@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { NotificationList } from "@/components/notifications/notification-list";
 import { PushNotificationControl } from "@/components/notifications/push-notification-control";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
+
+export const metadata: Metadata = { title: "Notifikasi" };
 
 export default async function NotificationsPage() {
   const actor = await requirePageActor();

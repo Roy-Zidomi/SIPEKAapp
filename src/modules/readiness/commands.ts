@@ -6,7 +6,7 @@ import type { Actor } from "@/lib/auth/actor";
 import type { TransactionSql } from "@/lib/db/transaction";
 import { ApiError } from "@/lib/http/api-error";
 import { createNotification } from "@/modules/notifications/service";
-import { deriveReadinessStatus } from "@/modules/readiness/domain";
+import { deriveReadinessStatus, readinessStatusLabels } from "@/modules/readiness/domain";
 import type { createReadinessCheckSchema, createReadinessTemplateSchema } from "@/modules/readiness/schemas";
 
 type CreateCheckInput = z.infer<typeof createReadinessCheckSchema>;
@@ -162,7 +162,7 @@ export async function createReadinessCheck(
       resourceType: "READINESS",
       resourceId: check.id,
       eventKey: `READINESS:${status}:${check.id}`,
-      title: `Kesiapan ${template.room_name}: ${status.replaceAll("_", " ")}`,
+      title: `Kesiapan ${template.room_name}: ${readinessStatusLabels[status]}`,
       body: status === "NOT_READY" ? `${createdTickets.length} temuan kritis masuk antrean laporan fasilitas.` : "Pemeriksaan kesiapan ruang telah diselesaikan.",
       actionUrl: `/app/readiness/${input.room_id}`,
     });

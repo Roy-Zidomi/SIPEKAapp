@@ -43,7 +43,7 @@ enable_confirmations = false
 otp_expiry = 600
 
 [auth.email.template.recovery]
-subject = "Kode pemulihan FixFlow Campus"
+subject = "Kode pemulihan SIPEKA Campus"
 content_path = "./supabase/templates/recovery.html"
 
 [analytics]

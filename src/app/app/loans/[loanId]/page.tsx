@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -8,8 +9,11 @@ import { LoanStatusBadge } from "@/components/loans/loan-status-badge";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { ApiError } from "@/lib/http/api-error";
+import { assetConditionLabels, labelOf, loanEventLabels } from "@/lib/labels";
 import { loanDetail } from "@/modules/loans/queries";
 import { loanDeadlineState } from "@/modules/loans/reminder-policy";
+
+export const metadata: Metadata = { title: "Detail peminjaman" };
 
 function formatDate(value: unknown) {
   return new Intl.DateTimeFormat("id-ID", {
@@ -19,8 +23,9 @@ function formatDate(value: unknown) {
   }).format(new Date(String(value)));
 }
 
-export default async function LoanDetailPage({ params }: { params: Promise<{ loanId: string }> }) {
+export default async function LoanDetailPage({ params, searchParams }: { params: Promise<{ loanId: string }>; searchParams: Promise<{ created?: string }> }) {
   const actor = await requirePageActor(["REPORTER", "ADMIN"]);
+  const { created } = await searchParams;
   const parsed = z.uuid().safeParse((await params).loanId);
   if (!parsed.success) notFound();
 
@@ -40,6 +45,7 @@ export default async function LoanDetailPage({ params }: { params: Promise<{ loa
       <Link className="text-sm font-semibold text-[var(--accent-strong)]" href="/app/loans">
         Kembali ke daftar
       </Link>
+      {created ? <p className="alert alert-info mt-5" role="status">Permintaan peminjaman berhasil diajukan dan menunggu keputusan Admin.</p> : null}
       <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_23rem]">
         <div className="grid gap-6">
           <section className="panel p-5 sm:p-6">
@@ -88,11 +94,11 @@ export default async function LoanDetailPage({ params }: { params: Promise<{ loa
                   <li className="p-4" key={String(item.id)}>
                     <strong>{String(item.asset_code)}: {String(item.asset_name)}</strong>
                     <p className="mt-1 text-sm text-[var(--foreground-muted)]">
-                      {String(item.equipment_type_name)}, {String(item.building_name)} / {String(item.room_name)}, kondisi {String(item.current_condition)}
+                      {String(item.equipment_type_name)}, {String(item.building_name)} / {String(item.room_name)}, kondisi {labelOf(assetConditionLabels, item.current_condition).toLowerCase()}
                     </p>
                     {item.return_condition ? (
                       <p className="mt-2 text-sm">
-                        Dikembalikan: {String(item.return_condition)}
+                        Dikembalikan: {labelOf(assetConditionLabels, item.return_condition)}
                         {item.return_notes ? `. Catatan: ${String(item.return_notes)}` : ""}
                       </p>
                     ) : null}
@@ -107,7 +113,7 @@ export default async function LoanDetailPage({ params }: { params: Promise<{ loa
             <ol className="divide-y divide-[var(--border)]">
               {result.events.map((event) => (
                 <li className="p-4" key={String(event.id)}>
-                  <strong>{String(event.event_type).replaceAll("_", " ")}</strong>
+                  <strong>{labelOf(loanEventLabels, event.event_type)}</strong>
                   <p className="mt-1 text-sm text-[var(--foreground-muted)]">
                     {formatDate(event.created_at)}, {String(event.actor_name)}
                   </p>

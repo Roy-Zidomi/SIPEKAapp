@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { getApi, mutateApi } from "@/lib/http/client";
+import { labelOf, roleLabels } from "@/lib/labels";
 
 type UserRow = { id: string; display_name: string; email: string; role: string; is_active: boolean; must_change_password: boolean };
 type ReferenceOption = { id: string; code: string; name: string };
@@ -166,7 +167,7 @@ export function AdminPanel() {
 
     <section className="panel overflow-hidden">
       <div className="border-b border-[var(--border)] p-5"><h2 className="text-xl font-semibold">Akun aplikasi</h2></div>
-      <div className="overflow-x-auto"><table className="data-table"><thead><tr><th>Pengguna</th><th>Role</th><th>Status</th><th>Aksi</th></tr></thead><tbody>{users.map((user) => <tr key={user.id}><td><strong>{user.display_name}</strong><br /><span>{user.email}</span></td><td>{user.role}</td><td>{user.is_active ? "Aktif" : "Nonaktif"}</td><td><button className="button button-secondary" disabled={pending} type="button" onClick={() => toggleUser(user)}>{user.is_active ? "Nonaktifkan" : "Aktifkan"}</button></td></tr>)}</tbody></table></div>
+      <div className="overflow-x-auto"><table className="data-table"><thead><tr><th>Pengguna</th><th>Role</th><th>Status</th><th>Aksi</th></tr></thead><tbody>{users.map((user) => <tr key={user.id}><td><strong>{user.display_name}</strong><br /><span>{user.email}</span></td><td>{labelOf(roleLabels, user.role)}</td><td>{user.is_active ? "Aktif" : "Nonaktif"}</td><td><button className="button button-secondary" disabled={pending} type="button" onClick={() => toggleUser(user)}>{user.is_active ? "Nonaktifkan" : "Aktifkan"}</button></td></tr>)}</tbody></table></div>
     </section>
 
     <section className="panel overflow-hidden">

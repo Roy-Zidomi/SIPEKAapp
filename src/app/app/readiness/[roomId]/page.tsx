@@ -1,10 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ReadinessCheckForm } from "@/components/readiness/readiness-check-form";
 import { ReadinessStatusBadge } from "@/components/readiness/readiness-status-badge";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
+import { orNotFound } from "@/lib/http/page";
 import { readinessRoomDetail } from "@/modules/readiness/queries";
+
+export const metadata: Metadata = { title: "Detail kesiapan ruang" };
 
 function formatDate(value: unknown) {
   return value ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }).format(new Date(String(value))) : "Belum tersedia";
@@ -13,7 +17,7 @@ function formatDate(value: unknown) {
 export default async function ReadinessRoomPage({ params }: { params: Promise<{ roomId: string }> }) {
   const actor = await requirePageActor();
   const { roomId } = await params;
-  const detail = await withActorTransaction(actor, (tx) => readinessRoomDetail(tx, actor, roomId));
+  const detail = await orNotFound(withActorTransaction(actor, (tx) => readinessRoomDetail(tx, actor, roomId)));
   const room = detail.room;
   return <div>
     <Link className="text-sm font-semibold text-[var(--accent-strong)]" href="/app/readiness">Kembali ke daftar</Link>

@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { ProfileClient } from "@/components/profile/profile-client";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { profileRecord, publicProfile } from "@/modules/profile/service";
+
+export const metadata: Metadata = { title: "Profil dan keamanan" };
 
 export const dynamic = "force-dynamic";
 

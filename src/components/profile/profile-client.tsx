@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 import { ClientApiError, mutateApi } from "@/lib/http/client";
+import { roleLabels } from "@/lib/labels";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
 export type ProfileView = {
@@ -17,13 +18,6 @@ export type ProfileView = {
   has_avatar: boolean;
   avatar_url: string | null;
   avatar_expires_in: number | null;
-};
-
-const roleLabels: Record<ProfileView["role"], string> = {
-  REPORTER: "Pelapor",
-  COORDINATOR: "Koordinator",
-  TECHNICIAN: "Teknisi",
-  ADMIN: "Administrator",
 };
 
 function initials(name: string) {

@@ -30,7 +30,7 @@ try {
   }
   if (!authUser) {
     const { data, error } = await supabase.auth.admin.createUser({
-      email, password, email_confirm: true, user_metadata: { display_name: "Administrator FixFlow" },
+      email, password, email_confirm: true, user_metadata: { display_name: "Administrator SIPEKA" },
     });
     if (error || !data.user) throw error ?? new Error("Auth user tidak terbentuk.");
     authUser = data.user;
@@ -38,7 +38,7 @@ try {
     const { data, error } = await supabase.auth.admin.updateUserById(authUser.id, {
       password,
       email_confirm: true,
-      user_metadata: { ...authUser.user_metadata, display_name: "Administrator FixFlow" },
+      user_metadata: { ...authUser.user_metadata, display_name: "Administrator SIPEKA" },
     });
     if (error || !data.user) throw error ?? new Error("Auth user admin tidak dapat diperbarui.");
     authUser = data.user;
@@ -47,7 +47,7 @@ try {
   await sql.begin(async (tx) => {
     await tx`
       insert into app.users (id, role_id, display_name, email, is_active, must_change_password)
-      select ${authUser.id}, role.id, 'Administrator FixFlow', ${email}, true, false
+      select ${authUser.id}, role.id, 'Administrator SIPEKA', ${email}, true, false
       from app.roles role where role.code = 'ADMIN'
       on conflict (id) do update set role_id = excluded.role_id, email = excluded.email, is_active = true
     `;

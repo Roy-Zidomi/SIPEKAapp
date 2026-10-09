@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { StatusBadge } from "@/components/tickets/status-badge";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { listHelpdeskTickets } from "@/modules/helpdesk/queries";
+
+export const metadata: Metadata = { title: "Helpdesk" };
 
 export default async function HelpdeskPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
   const actor = await requirePageActor(["REPORTER", "COORDINATOR", "TECHNICIAN"]);

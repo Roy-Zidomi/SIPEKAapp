@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { NewHelpdeskForm } from "@/components/helpdesk/new-helpdesk-form";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
+
+export const metadata: Metadata = { title: "Minta bantuan helpdesk" };
 
 export default async function NewHelpdeskPage() {
   const actor = await requirePageActor(["REPORTER"]);

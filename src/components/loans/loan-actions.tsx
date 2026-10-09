@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 import { mutateApi } from "@/lib/http/client";
+import { assetConditionLabels, labelOf } from "@/lib/labels";
 
 type Asset = { id: string; asset_code: string; name: string; condition: string; equipment_type_name: string; room_name: string; building_name: string };
 type Allocation = { asset_id: string; asset_code: string; asset_name: string; equipment_type_name: string };
@@ -53,7 +54,7 @@ export function LoanActions({
           const form = new FormData(event.currentTarget);
           void run(`/api/v1/loans/${loanId}/decisions`, { decision: "APPROVE", expected_version: version, asset_ids: form.getAll("asset_ids"), reason: form.get("reason") || null });
         }}>
-          <fieldset><legend className="font-semibold">Pilih aset sesuai jumlah permintaan</legend><div className="mt-3 grid gap-2">{availableAssets.map((asset) => <label className="rounded-[var(--radius-control)] border border-[var(--border)] p-3 text-sm" key={asset.id}><span className="flex gap-3"><input name="asset_ids" type="checkbox" value={asset.id} /><span><strong>{asset.asset_code} — {asset.name}</strong><span className="mt-1 block text-[var(--foreground-muted)]">{asset.equipment_type_name}, {asset.building_name} / {asset.room_name}, kondisi {asset.condition}</span></span></span></label>)}</div></fieldset>
+          <fieldset><legend className="font-semibold">Pilih aset sesuai jumlah permintaan</legend><div className="mt-3 grid gap-2">{availableAssets.map((asset) => <label className="rounded-[var(--radius-control)] border border-[var(--border)] p-3 text-sm" key={asset.id}><span className="flex gap-3"><input name="asset_ids" type="checkbox" value={asset.id} /><span><strong>{asset.asset_code} — {asset.name}</strong><span className="mt-1 block text-[var(--foreground-muted)]">{asset.equipment_type_name}, {asset.building_name} / {asset.room_name}, kondisi {labelOf(assetConditionLabels, asset.condition).toLowerCase()}</span></span></span></label>)}</div></fieldset>
           <div><label className="form-label" htmlFor="loan-approval-note">Catatan persetujuan (opsional)</label><textarea className="form-control min-h-20" id="loan-approval-note" name="reason" /></div>
           <button className="button button-primary" disabled={pending} type="submit">Setujui dan alokasikan</button>
         </form>

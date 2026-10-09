@@ -102,7 +102,7 @@ export function NewTicketForm() {
             setFacilities([]);
           }} required>
             <option value="">Pilih gedung</option>
-            {buildings.map((building) => <option value={building.id} key={building.id}>{building.code} â€” {building.name}</option>)}
+            {buildings.map((building) => <option value={building.id} key={building.id}>{building.code} — {building.name}</option>)}
           </select>
         </div>
         <div>

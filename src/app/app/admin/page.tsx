@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { AdminPanel } from "@/components/admin/admin-panel";
 import { requirePageActor } from "@/lib/auth/actor";
+
+export const metadata: Metadata = { title: "Administrasi" };
 
 export default async function AdminPage() {
   await requirePageActor(["ADMIN"]);

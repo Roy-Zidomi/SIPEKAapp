@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { ChangePasswordForm } from "@/components/auth/change-password-form";
 import { requirePageActor } from "@/lib/auth/actor";
+
+export const metadata: Metadata = { title: "Ganti kata sandi" };
 
 export const dynamic = "force-dynamic";
 

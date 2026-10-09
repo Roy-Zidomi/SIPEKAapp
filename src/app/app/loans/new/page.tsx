@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { NewLoanForm } from "@/components/loans/new-loan-form";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { listEquipmentTypes } from "@/modules/loans/queries";
+
+export const metadata: Metadata = { title: "Ajukan peminjaman" };
 
 export default async function NewLoanPage() {
   const actor = await requirePageActor(["REPORTER"]);

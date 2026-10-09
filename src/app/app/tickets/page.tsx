@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { StatusBadge } from "@/components/tickets/status-badge";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
+
+export const metadata: Metadata = { title: "Laporan fasilitas" };
 
 export default async function TicketsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
   const actor = await requirePageActor(["REPORTER", "COORDINATOR", "TECHNICIAN"]);

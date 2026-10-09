@@ -1,8 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
+import { roleLabels } from "@/lib/labels";
 import { loanDeadlineSummary } from "@/modules/loans/queries";
+
+export const metadata: Metadata = { title: "Ringkasan" };
 
 const guidance = {
   REPORTER: {
@@ -31,8 +35,9 @@ const guidance = {
   },
 } as const;
 
-export default async function WorkspacePage() {
+export default async function WorkspacePage({ searchParams }: { searchParams: Promise<{ reason?: string }> }) {
   const actor = await requirePageActor();
+  const { reason } = await searchParams;
   const content = guidance[actor.role];
   const metrics = await withActorTransaction(actor, async (tx) => {
     if (actor.role === "REPORTER") {
@@ -107,6 +112,9 @@ export default async function WorkspacePage() {
   });
   return (
     <div className="grid gap-6">
+      {reason === "forbidden" ? (
+        <p className="alert alert-warning" role="status">Halaman yang Anda buka tidak tersedia untuk peran {roleLabels[actor.role]}. Anda diarahkan ke ringkasan.</p>
+      ) : null}
       <section className="panel overflow-hidden">
         <div className="border-b border-[var(--border)] p-6 sm:p-8">
           <p className="eyebrow">{content.eyebrow}</p>
