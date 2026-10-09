@@ -85,7 +85,7 @@ test("peminjaman kembali rusak membuat laporan perbaikan dan Admin memulihkan as
   await page.goto("/app/admin/services");
   const asset = page.locator("li", { hasText: assetCode });
   await expect(asset.locator(".badge", { hasText: "Perawatan" })).toBeVisible();
-  await expect(asset.getByRole("link", { name: /^FF-/ })).toBeVisible();
+  await expect(asset.getByRole("link", { name: /^SIPEKA-/ })).toBeVisible();
   await asset.getByLabel("Kondisi setelah diperiksa").selectOption("GOOD");
   await asset.getByRole("button", { name: "Siap dipinjam" }).click();
   await page.getByRole("dialog", { name: `Kembalikan ${assetCode} ke daftar tersedia?` }).getByRole("button", { name: "Tandai tersedia" }).click();

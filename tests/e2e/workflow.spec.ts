@@ -132,7 +132,7 @@ test("alur terautentikasi laporan sampai CLOSED", async ({ page }, testInfo) => 
   await login(page, initialUsers.TECHNICIAN.email, changedPasswords.TECHNICIAN);
   await page.goto("/app/notifications");
   await expect(page.getByRole("heading", { level: 1, name: "Notifikasi Anda" })).toBeVisible();
-  await expect(page.getByText(/Penugasan baru FF-/)).toBeVisible();
+  await expect(page.getByText(/Penugasan baru SIPEKA-/)).toBeVisible();
   await expect(page.getByText("Anda ditugaskan menangani: Lampu ruang uji tidak menyala")).toBeVisible();
   const started = await mutate<{ version: number }>(page, `/api/v1/tickets/${ticket.id}/transitions`, {
     action: "START", expected_version: assigned.version,

@@ -30,4 +30,4 @@ Lingkungan: Windows, Node.js 24.18.0, Next.js 16.3.8, Supabase CLI 2.117.0 (stac
 
 - Respons `POST /api/v1/admin/maintenance/attachments/cleanup` kini juga berisi `expired` dan `failed`.
 - `vercel.json` mendaftarkan job kedua. Tidak ada environment variable baru; job memakai `CRON_SECRET` yang sama.
-- Prefix nomor laporan `FF-` dan pencadangan aset sejak persetujuan pinjaman belum diubah karena menunggu keputusan pemilik produk.
+- Keputusan pemilik produk setelah laporan ini: nomor laporan baru berawalan `SIPEKA-` dengan tahun WIB (migration 022; nomor `FF-` lama tidak diubah), dan persetujuan pinjaman tetap langsung mencadangkan aset seperti konsep booking.

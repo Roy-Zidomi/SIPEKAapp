@@ -158,6 +158,9 @@ suite("Service workflows through the runtime role", () => {
 
     expect(returned.status).toBe("RETURNED_WITH_ISSUE");
     expect(returned.issue_tickets).toHaveLength(2);
+    expect(returned.issue_tickets.map((ticket) => ticket.ticket_number)).toEqual([
+      expect.stringMatching(/^SIPEKA-[0-9]{4}-[0-9]{6}$/), expect.stringMatching(/^SIPEKA-[0-9]{4}-[0-9]{6}$/),
+    ]);
     const ticketIds = returned.issue_tickets.map((ticket) => ticket.id);
     const tickets = await sql<Array<{ origin_type: string; reporter_id: string; room_id: string }>>`
       select origin_type, reporter_id, room_id from app.tickets where id in ${sql(ticketIds)} order by room_id

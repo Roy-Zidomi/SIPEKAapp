@@ -104,7 +104,7 @@ OTP email hanya digunakan saat memilih **Lupa kata sandi**.
 7. Tandai indikasi mendesak hanya jika memang diperlukan. Prioritas akhir tetap ditentukan Koordinator.
 8. Pilih **Kirim laporan**.
 
-Setelah berhasil, laporan mendapat nomor seperti `FF-2026-000046` dan status **Dikirim**.
+Setelah berhasil, laporan mendapat nomor seperti `SIPEKA-2026-000046` dan status **Dikirim**. Tahun pada nomor mengikuti WIB. Laporan yang dibuat sebelum pembaruan ini tetap memakai nomor lama berawalan `FF-`.
 
 ### 4.3 Setelah laporan dikirim
 
