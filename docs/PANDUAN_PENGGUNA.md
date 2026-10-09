@@ -110,6 +110,7 @@ Setelah berhasil, laporan mendapat nomor seperti `FF-2026-000046` dan status **D
 
 Pelapor dapat:
 
+- melihat lima laporan terbaru beserta statusnya pada halaman **Ringkasan**;
 - melihat daftar dan detail laporan miliknya;
 - memantau status serta riwayat perubahan;
 - membaca catatan yang diperbolehkan untuk Pelapor;
@@ -122,6 +123,17 @@ Pelapor tidak dapat menentukan prioritas, memilih teknisi/vendor, mencatat peker
 ## 5. Panduan Koordinator
 
 Laporan baru berstatus **Dikirim** tampil pada menu **Laporan** milik Koordinator dengan judul **Antrean operasional**.
+
+Halaman **Ringkasan** Koordinator memuat **Analitik laporan** untuk periode 7, 30, atau 90 hari:
+
+- jumlah laporan masuk dan ditutup, termasuk grafik per hari;
+- median waktu triage dan median waktu penyelesaian;
+- persentase hasil yang diterima pada verifikasi pertama;
+- laporan terbuka per status dan prioritas;
+- kategori dan gedung dengan laporan terbanyak;
+- beban tugas aktif setiap teknisi internal.
+
+Median dipakai agar satu laporan yang tertahan lama tidak mengaburkan gambaran umum. Semua tanggal dihitung dalam WIB.
 
 ### 5.1 Memeriksa laporan masuk
 
@@ -153,7 +165,7 @@ Laporan tidak dianggap selesai hanya karena teknisi telah mengajukan hasil. Stat
 
 ## 6. Panduan Teknisi
 
-Teknisi melihat pekerjaan yang menjadi penugasannya pada menu **Laporan** dengan judul **Penugasan Anda**. Saat dipilih oleh Koordinator, teknisi tersebut juga menerima notifikasi privat pada menu **Notifikasi**. Teknisi lain tidak menerima notifikasi penugasan itu.
+Teknisi melihat pekerjaan yang menjadi penugasannya pada menu **Laporan** dengan judul **Penugasan Anda**. Halaman **Ringkasan** juga menampilkan tugas aktif dengan prioritas tertinggi lebih dahulu. Saat dipilih oleh Koordinator, teknisi tersebut juga menerima notifikasi privat pada menu **Notifikasi**. Teknisi lain tidak menerima notifikasi penugasan itu.
 
 Teknisi dapat:
 
@@ -180,6 +192,8 @@ Melalui halaman **Administrasi**, Administrator dapat:
 - mengaktifkan atau menonaktifkan akun;
 - menambah, mengganti nama, serta menonaktifkan atau mengaktifkan kembali gedung, ruangan, kategori fasilitas, fasilitas, domain layanan, kategori laporan, vendor, dan teknisi vendor;
 - menjaga data referensi yang dipakai pada form dan proses penugasan tetap valid.
+
+Halaman **Ringkasan** Administrator memuat **Analitik layanan**: jumlah booking dan peminjaman, tingkat persetujuan dan tidak hadir, ruang yang paling banyak dipakai, alat yang paling banyak diminta, status aset, dan hasil perapian otomatis terakhir.
 
 Data induk tidak pernah dihapus. Data yang dinonaktifkan tidak lagi muncul sebagai pilihan pada form baru, sedangkan laporan, booking, dan peminjaman yang sudah berjalan tetap dapat diselesaikan. Teknisi internal dibuat otomatis saat Administrator membuat akun dengan role Teknisi; formulir data induk Teknisi dipakai untuk teknisi dari vendor.
 
