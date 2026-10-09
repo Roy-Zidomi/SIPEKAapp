@@ -1,8 +1,8 @@
-# Panduan Pengguna FixFlow Campus
+# Panduan Pengguna SIPEKA Campus
 
-Versi dokumen: 30 September 2026
+Versi dokumen: 9 Oktober 2026
 
-## 1. Tentang FixFlow Campus
+## 1. Tentang SIPEKA Campus
 
 SIPEKA Campus digunakan untuk pelaporan fasilitas, kesiapan ruang, booking ruang/laboratorium, peminjaman alat, serta helpdesk pembelajaran dan teknologi. Setiap permintaan operasional mempunyai status, riwayat, penanggung jawab, dan pemberitahuan kepada akun yang relevan.
 
@@ -14,7 +14,7 @@ Laporan yang baru dikirim masuk ke **antrean Koordinator**, bukan ke halaman Adm
 
 ## 2. Jumlah role pengguna
 
-FixFlow Campus memiliki **4 role akun pengguna**.
+SIPEKA Campus memiliki **4 role akun pengguna**.
 
 | Role | Fungsi utama | Cara memperoleh akun |
 | --- | --- | --- |
@@ -176,10 +176,18 @@ Melalui halaman **Administrasi**, Administrator dapat:
 - membuat akun Pelapor, Koordinator, Teknisi, atau Administrator;
 - menentukan satu atau beberapa gedung kerja dan bidang penanganan saat membuat akun Teknisi;
 - memperbarui cakupan gedung dan bidang teknisi internal melalui data induk Teknisi;
-- melihat daftar akun;
+- mencari akun berdasarkan nama atau email, lalu memfilter berdasarkan role dan status;
 - mengaktifkan atau menonaktifkan akun;
-- melihat data induk gedung, ruangan, kategori fasilitas, fasilitas, kategori laporan, vendor, dan teknisi;
+- menambah, mengganti nama, serta menonaktifkan atau mengaktifkan kembali gedung, ruangan, kategori fasilitas, fasilitas, domain layanan, kategori laporan, vendor, dan teknisi vendor;
 - menjaga data referensi yang dipakai pada form dan proses penugasan tetap valid.
+
+Data induk tidak pernah dihapus. Data yang dinonaktifkan tidak lagi muncul sebagai pilihan pada form baru, sedangkan laporan, booking, dan peminjaman yang sudah berjalan tetap dapat diselesaikan. Teknisi internal dibuat otomatis saat Administrator membuat akun dengan role Teknisi; formulir data induk Teknisi dipakai untuk teknisi dari vendor.
+
+Halaman **Layanan** dipakai untuk mengelola katalog layanan:
+
+- template checklist kesiapan ruang;
+- ruang yang dapat dipesan, termasuk menonaktifkannya sementara, misalnya saat renovasi. Booking mendatang tetap berlaku dan perlu dibatalkan satu per satu bila ruang tidak dapat dipakai;
+- jenis alat dan aset serial pinjaman.
 
 Administrator tidak melihat antrean laporan, tidak melakukan triage, tidak menugaskan teknisi, dan tidak memverifikasi hasil. Untuk menjalankan pekerjaan tersebut harus digunakan akun dengan role Koordinator.
 
@@ -208,7 +216,7 @@ Sistem merapikan booking setiap malam sekitar pukul 00.00 WIB. Permintaan yang b
 3. Administrator mencatat penyerahan melalui **checkout**.
 4. Saat alat kembali, Administrator mencatat kondisi setiap aset.
 
-Aset rusak masuk status pemeliharaan dan sistem membuat satu laporan fasilitas untuk setiap aset rusak, sesuai kategori dan lokasi asal aset tersebut.
+Aset rusak masuk status **Perawatan** dan sistem membuat satu laporan fasilitas untuk setiap aset rusak, sesuai kategori dan lokasi asal aset tersebut. Pada halaman **Layanan**, inventaris menampilkan laporan perbaikan untuk setiap aset dalam perawatan. Setelah laporan ditutup dan aset diperiksa, Administrator memilih kondisi aset lalu menekan **Siap dipinjam** agar aset kembali dapat dialokasikan. Administrator juga dapat mengirim aset yang tersedia ke perawatan atau menghapuskan aset yang tidak dapat diperbaiki. Aset yang sedang dipesan atau dipinjam hanya berubah melalui proses peminjamannya.
 
 Permintaan yang belum diputuskan sampai batas pengembalian, atau sudah disetujui tetapi alatnya tidak diambil sampai batas itu, menjadi **Kedaluwarsa** pada perapian malam. Aset yang sudah dialokasikan kembali tersedia untuk peminjam lain, dan Administrator menerima notifikasi.
 
