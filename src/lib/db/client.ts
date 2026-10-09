@@ -22,6 +22,8 @@ export function database(): Sql {
     ssl: isLocal ? false : "require",
   });
 
-  if (process.env.NODE_ENV !== "production") globalThis.__fixflowDatabase = client;
+  // One pool per server instance in every environment. Creating a pool per call
+  // opens fresh TLS connections on each request and exhausts the Supabase pooler.
+  globalThis.__fixflowDatabase = client;
   return client;
 }
