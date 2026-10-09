@@ -48,12 +48,6 @@ insert into app.facility_categories (id, code, name) values
   ('30000000-0000-4000-8000-000000000003', 'SANITASI', 'Sanitasi')
 on conflict (id) do nothing;
 
-insert into app.ticket_categories (id, code, name) values
-  ('40000000-0000-4000-8000-000000000001', 'MEKANIKAL', 'Gangguan Mekanikal'),
-  ('40000000-0000-4000-8000-000000000002', 'ELEKTRIKAL', 'Gangguan Elektrikal'),
-  ('40000000-0000-4000-8000-000000000003', 'BANGUNAN', 'Kerusakan Bangunan')
-on conflict (id) do nothing;
-
 insert into app.facilities (id, room_id, facility_category_id, asset_code, name) values
   ('50000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001', 'AC-A101-01', 'AC Ruang A-101'),
   ('50000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000002', 'LAMPU-A-L1-01', 'Lampu Lorong A Lantai 1')

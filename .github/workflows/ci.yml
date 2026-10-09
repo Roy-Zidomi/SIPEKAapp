@@ -23,3 +23,20 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # Starting on an empty volume applies every migration and then seed.sql,
+      # proving a fresh project (such as `supabase db push` to cloud) can be built.
+      - run: npx supabase start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - run: npx supabase db lint --local --level warning --fail-on error
+      # Runs workflows through the fixflow_runtime role so RLS policies apply.
+      - run: npm run test:integration

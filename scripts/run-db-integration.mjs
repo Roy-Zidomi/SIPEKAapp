@@ -13,7 +13,9 @@ if (status.status !== 0) {
 }
 
 const local = JSON.parse(status.stdout);
-const runner = spawnSync(process.execPath, [resolve(root, "node_modules/vitest/vitest.mjs"), "run", "tests/integration"], {
+// Suites share one database and some assert on global counts (e.g. active Admins),
+// so files run one after another.
+const runner = spawnSync(process.execPath, [resolve(root, "node_modules/vitest/vitest.mjs"), "run", "tests/integration", "--no-file-parallelism"], {
   cwd: root,
   env: {
     ...process.env,

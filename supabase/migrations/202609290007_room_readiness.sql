@@ -406,6 +406,15 @@ values
   ('81000000-0000-4000-8000-000000000001', 'RUANG_KULIAH_STANDAR', 'Kesiapan Ruang Perkuliahan', 1, 480, true)
 on conflict (id) do nothing;
 
+-- Template items and equipment types (migration 009) reference these facility
+-- categories. seed.sql runs after every migration and `supabase db push` never
+-- runs it, so the categories must exist here for a fresh database to build.
+insert into app.ticket_categories (id, code, name, service_domain_id) values
+  ('40000000-0000-4000-8000-000000000001', 'MEKANIKAL', 'Gangguan Mekanikal', 'd0000000-0000-4000-8000-000000000001'),
+  ('40000000-0000-4000-8000-000000000002', 'ELEKTRIKAL', 'Gangguan Elektrikal', 'd0000000-0000-4000-8000-000000000001'),
+  ('40000000-0000-4000-8000-000000000003', 'BANGUNAN', 'Kerusakan Bangunan', 'd0000000-0000-4000-8000-000000000001')
+on conflict (id) do nothing;
+
 insert into app.readiness_template_items
   (id, template_id, ticket_category_id, code, label, description, is_required, is_critical, sort_order)
 values
