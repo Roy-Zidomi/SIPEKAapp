@@ -9,6 +9,7 @@ import {
   cancelLoan, changeEquipmentAssetStatus, checkoutLoan, createLoanRequest, decideLoan, returnLoan, setEquipmentTypeActive,
 } from "@/modules/loans/commands";
 import { failUndeliverablePushes } from "@/modules/notifications/push-service";
+import { serviceAnalytics, ticketAnalytics } from "@/modules/analytics/queries";
 import { cleanupAttachments } from "@/modules/attachments/cleanup";
 import { closeStaleBookings, closeStaleLoans, pruneExpiredRecords } from "@/modules/housekeeping/service";
 import { createReadinessCheck } from "@/modules/readiness/commands";
@@ -597,6 +598,21 @@ suite("Service workflows through the runtime role", () => {
     `;
     expect(remaining.map((row) => row.id)).toEqual([notifications.find((row) => !row.is_read)!.id]);
     await sql`delete from app.notifications where id = ${remaining[0].id}`;
+  });
+
+  it("analitik dashboard dapat dibaca Koordinator dan Admin melalui RLS", async () => {
+    const now = new Date();
+    const tickets = await actorTransaction(actors.coordinator, (tx) => ticketAnalytics(tx, 30, now));
+    expect(tickets.daily).toHaveLength(30);
+    expect(tickets.received).toBeGreaterThan(0);
+    expect(tickets.backlog.every((item) => item.value > 0)).toBe(true);
+    expect(tickets.technicianLoad.every((row) => row.active >= row.waiting)).toBe(true);
+
+    const services = await actorTransaction(actors.admin, (tx) => serviceAnalytics(tx, 7, now));
+    expect(services.daily).toHaveLength(7);
+    expect(services.bookings.submitted).toBeGreaterThan(0);
+    expect(services.assets.map((item) => item.label)).toEqual(["AVAILABLE", "RESERVED", "ON_LOAN", "MAINTENANCE"]);
+    expect(services.approvalRate === null || (services.approvalRate >= 0 && services.approvalRate <= 1)).toBe(true);
   });
 
   // Runs last: it deactivates the reporter fixture.
