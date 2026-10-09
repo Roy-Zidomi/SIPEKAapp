@@ -7,7 +7,8 @@ export async function POST(request: Request) {
     request,
     async () => {
       const supabase = await createServerSupabaseClient();
-      await supabase.auth.signOut();
+      // Only this device: the default (global) scope also ended the person's sessions on every other device.
+      await supabase.auth.signOut({ scope: "local" });
       const response = new Response(null, {
         status: 204,
         headers: { "cache-control": "private, no-store" },
