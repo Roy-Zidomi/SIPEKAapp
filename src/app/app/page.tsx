@@ -13,6 +13,7 @@ import { formatDurationHours, formatPercent, periodFromParam, type AnalyticsPeri
 import { serviceAnalytics, ticketAnalytics } from "@/modules/analytics/queries";
 import { lastHousekeepingRun } from "@/modules/housekeeping/monitoring";
 import { followedTickets } from "@/modules/tickets/followers";
+import { historyWindowDays, recurringProblems, recurringThreshold } from "@/modules/rooms/history";
 import { loanDeadlineSummary } from "@/modules/loans/queries";
 
 export const metadata: Metadata = { title: "Ringkasan" };
@@ -157,6 +158,7 @@ function Card({ title, children, className = "" }: { title: string; children: Re
 
 async function coordinatorAnalytics({ tx, period }: { tx: TransactionSql; period: AnalyticsPeriod }) {
   const data = await ticketAnalytics(tx, period);
+  const recurring = await recurringProblems(tx);
   return <AnalyticsFrame period={period} title="Analitik laporan" description="Laporan fasilitas dan helpdesk yang masuk, diselesaikan, dan masih terbuka.">
     <div className="grid gap-px bg-[var(--border)] sm:grid-cols-2 xl:grid-cols-4">
       <StatTile label="Laporan masuk" value={data.received} />
@@ -175,6 +177,9 @@ async function coordinatorAnalytics({ tx, period }: { tx: TransactionSql; period
       <Card title="Kategori terbanyak"><BarList items={data.byCategory} /></Card>
       <Card title="Gedung terbanyak"><BarList items={data.byBuilding} /></Card>
       <Card title="Penilaian pelapor"><BarList empty="Belum ada penilaian pada periode ini." items={data.satisfaction.total ? data.satisfaction.distribution : []} labels={ratingLabelsByStars} /></Card>
+      <Card title={`Ruang dengan masalah berulang (${historyWindowDays} hari)`}>
+        {recurring.length ? <ul className="divide-y divide-[var(--border)]">{recurring.map((item) => <li key={`${item.room_id}-${item.category_name}`}><Link className="flex flex-wrap items-center justify-between gap-2 py-3 hover:text-[var(--accent-strong)]" href={`/app/rooms/${item.room_id}`}><span><strong>{item.room_name}</strong> <span className="text-sm text-[var(--foreground-muted)]">· {item.building_name} · {item.category_name}</span></span><span className="badge badge-danger">{item.total} laporan</span></Link></li>)}</ul> : <p className="text-sm text-[var(--foreground-muted)]">Tidak ada kategori yang dilaporkan {recurringThreshold} kali atau lebih di ruangan yang sama.</p>}
+      </Card>
       <Card className="lg:col-span-2" title="Beban teknisi internal saat ini">
         {data.technicianLoad.length ? <div className="overflow-x-auto"><table className="data-table"><thead><tr><th>Teknisi</th><th>Tugas aktif</th><th>Menunggu</th></tr></thead><tbody>{data.technicianLoad.map((row) => <tr key={row.label}><td>{row.label}</td><td className="tabular-nums">{row.active}</td><td className="tabular-nums">{row.waiting}</td></tr>)}</tbody></table></div> : <p className="text-sm text-[var(--foreground-muted)]">Belum ada tugas aktif.</p>}
       </Card>

@@ -19,7 +19,7 @@ export default async function ReadinessRoomPage({ params }: { params: Promise<{ 
   return <div>
     <Link className="text-sm font-semibold text-[var(--accent-strong)]" href="/app/readiness">Kembali ke daftar</Link>
     <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
-      <div><p className="font-mono text-sm font-semibold text-[var(--accent-strong)]">{String(room.room_code)}</p><h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">{String(room.room_name)}</h1><p className="mt-2 text-sm text-[var(--foreground-muted)]">{String(room.building_name)}</p></div>
+      <div><p className="font-mono text-sm font-semibold text-[var(--accent-strong)]">{String(room.room_code)}</p><h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">{String(room.room_name)}</h1><p className="mt-2 text-sm text-[var(--foreground-muted)]">{String(room.building_name)}</p>{actor.role === "COORDINATOR" ? <Link className="mt-2 inline-block text-sm font-semibold text-[var(--accent-strong)]" href={`/app/rooms/${roomId}`}>Riwayat laporan ruangan</Link> : null}</div>
       <ReadinessStatusBadge status={String(room.status)} />
     </div>
     <section className="panel mt-6 p-5 sm:p-6">

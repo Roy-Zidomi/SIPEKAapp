@@ -14,6 +14,7 @@ import { cleanupAttachments } from "@/modules/attachments/cleanup";
 import { closeStaleBookings, closeStaleLoans, pruneExpiredRecords } from "@/modules/housekeeping/service";
 import { resourceWeekSchedule } from "@/modules/bookings/queries";
 import { createReadinessCheck } from "@/modules/readiness/commands";
+import { recurringProblems, roomHistory } from "@/modules/rooms/history";
 import {
   assignTicket, createTicket, submitResolution, transitionTicket, triageTicket, verifyResolution,
 } from "@/modules/tickets/commands";
@@ -802,6 +803,30 @@ suite("Service workflows through the runtime role", () => {
 
     await actorTransaction(reporter2, (tx) => unfollowTicket(tx, reporter2, ticket.id));
     expect(await actorTransaction(reporter2, (tx) => followedTicketSummary(tx, ticket.id))).toBeNull();
+  });
+
+  it("riwayat ruangan menandai kategori yang berulang dan muncul di dashboard Koordinator", async () => {
+    const runId = crypto.randomUUID().slice(0, 8).toUpperCase();
+    const [room] = await sql<Array<{ id: string }>>`
+      insert into app.rooms (building_id, code, name)
+      values (${tultBuildingId}, ${`TULT-HIST-${runId}`}, ${`Ruang riwayat ${runId}`})
+      returning id
+    `;
+    for (const daysAgo of [2, 20, 40]) {
+      await sql`
+        insert into app.tickets (reporter_id, room_id, category_id, title, description, priority, status, location_snapshot, submitted_at)
+        values (${actors.reporter.id}, ${room.id}, ${electricalCategoryId}, 'Lampu ruang padam lagi',
+          'Lampu utama ruang padam kembali.', 'MEDIUM', 'TRIAGED', ${sql.json({ room: { name: "Riwayat" } })},
+          clock_timestamp() - ${daysAgo} * interval '1 day')
+      `;
+    }
+    const history = await actorTransaction(actors.coordinator, (tx) => roomHistory(tx, room.id));
+    expect(history.stats).toMatchObject({ received: 3, open: 3, closed: 0 });
+    expect(history.recurring).toEqual([expect.objectContaining({ total: 3 })]);
+    const dashboard = await actorTransaction(actors.coordinator, (tx) => recurringProblems(tx, 50));
+    expect(dashboard.some((item) => item.room_id === room.id && item.total === 3)).toBe(true);
+    const tickets = await actorTransaction(actors.coordinator, (tx) => listTickets(tx, "ALL", parseTicketFilters({ room: room.id }), { page: 1, page_size: 25, offset: 0 }));
+    expect(tickets.total).toBe(3);
   });
 
   // Runs last: it deactivates the reporter fixture.
