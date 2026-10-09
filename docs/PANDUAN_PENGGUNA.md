@@ -70,7 +70,7 @@ Semua role memiliki inbox pada menu **Notifikasi**. Untuk menerima pemberitahuan
 2. pilih **Aktifkan push**;
 3. izinkan notifikasi pada browser.
 
-Push hanya aktif pada browser/perangkat tersebut dan dapat dinonaktifkan dari halaman yang sama. Keluar dari akun akan mencabut subscription browser. Jika server belum dikonfigurasi dengan VAPID key atau browser tidak mendukung Web Push, inbox aplikasi tetap berfungsi.
+Gunakan **Tandai semua dibaca** untuk mengosongkan penanda notifikasi baru sekaligus. Push hanya aktif pada browser/perangkat tersebut dan dapat dinonaktifkan dari halaman yang sama. Keluar dari akun akan mencabut subscription browser. Jika server belum dikonfigurasi dengan VAPID key atau browser tidak mendukung Web Push, inbox aplikasi tetap berfungsi.
 
 Pemberitahuan tidak disebarkan ke semua akun. Contohnya, laporan baru dikirim ke Koordinator, penugasan hanya ke Teknisi terpilih, dan keputusan booking/peminjaman dikirim kembali kepada pemohon.
 
@@ -128,7 +128,7 @@ Laporan baru berstatus **Dikirim** tampil pada menu **Laporan** milik Koordinato
 Koordinator membuka detail laporan, lalu memilih salah satu tindakan:
 
 - **Triage laporan:** memilih kategori dan prioritas;
-- **Minta informasi:** mengembalikan laporan kepada Pelapor untuk dilengkapi;
+- **Minta informasi:** mengembalikan laporan kepada Pelapor untuk dilengkapi. Tidak tersedia untuk laporan otomatis dari pemeriksaan kesiapan ruang, karena pelapornya adalah petugas pemeriksa; gunakan komentar untuk berkoordinasi;
 - **Tolak laporan:** menolak dengan alasan yang tercatat;
 - **Batalkan laporan:** membatalkan laporan dengan alasan jika proses tidak dilanjutkan.
 
@@ -206,7 +206,7 @@ Database menolak dua booking aktif yang bertabrakan pada resource sama. Pembatal
 3. Administrator mencatat penyerahan melalui **checkout**.
 4. Saat alat kembali, Administrator mencatat kondisi setiap aset.
 
-Aset rusak masuk status pemeliharaan dan sistem membuat laporan fasilitas terkait secara otomatis.
+Aset rusak masuk status pemeliharaan dan sistem membuat satu laporan fasilitas untuk setiap aset rusak, sesuai kategori dan lokasi asal aset tersebut.
 
 Peminjam sebaiknya mengembalikan alat sebelum waktu yang tercantum. Sistem mengirim pengingat maksimal 48 jam menjelang batas dan peringatan bila batas terlewati; notifikasi bukan pengganti prosedur serah-terima fisik dengan Administrator.
 
