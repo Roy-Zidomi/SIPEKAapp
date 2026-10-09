@@ -70,7 +70,7 @@ Semua role memiliki inbox pada menu **Notifikasi**. Untuk menerima pemberitahuan
 2. pilih **Aktifkan push**;
 3. izinkan notifikasi pada browser.
 
-Gunakan **Tandai semua dibaca** untuk mengosongkan penanda notifikasi baru sekaligus. Push hanya aktif pada browser/perangkat tersebut dan dapat dinonaktifkan dari halaman yang sama. Keluar dari akun akan mencabut subscription browser. Jika server belum dikonfigurasi dengan VAPID key atau browser tidak mendukung Web Push, inbox aplikasi tetap berfungsi.
+Gunakan **Tandai semua dibaca** untuk mengosongkan penanda notifikasi baru sekaligus. Push hanya aktif pada browser/perangkat tersebut dan dapat dinonaktifkan dari halaman yang sama. Keluar dari akun akan mencabut subscription browser. **Keluar** hanya mengakhiri sesi di perangkat yang sedang dipakai; sesi di perangkat lain tetap aktif. Jika server belum dikonfigurasi dengan VAPID key atau browser tidak mendukung Web Push, inbox aplikasi tetap berfungsi.
 
 Pemberitahuan tidak disebarkan ke semua akun. Contohnya, laporan baru dikirim ke Koordinator, penugasan hanya ke Teknisi terpilih, dan keputusan booking/peminjaman dikirim kembali kepada pemohon.
 
@@ -97,7 +97,7 @@ OTP email hanya digunakan saat memilih **Lupa kata sandi**.
 
 1. Masuk ke aplikasi.
 2. Pilih menu **Buat Laporan**.
-3. Pilih gedung, lalu pilih ruangan atau area di gedung tersebut.
+3. Pilih gedung, lalu pilih ruangan atau area di gedung tersebut. Bila di ruangan itu sudah ada laporan aktif, daftarnya muncul di bawah pilihan ruangan. Untuk masalah yang sama, pilih **Saya juga mengalami** dan tidak perlu membuat laporan baru.
 4. Pilih fasilitas jika fasilitas tertentu diketahui. Kolom ini boleh dikosongkan.
 5. Isi ringkasan masalah dan jelaskan gejala atau kondisi yang ditemukan.
 6. Tambahkan maksimal 3 foto JPG, PNG, atau WebP jika diperlukan. Ukuran maksimal setiap foto adalah 2 MB.
@@ -111,12 +111,21 @@ Setelah berhasil, laporan mendapat nomor seperti `SIPEKA-2026-000046` dan status
 Pelapor dapat:
 
 - melihat lima laporan terbaru beserta statusnya pada halaman **Ringkasan**;
+- melihat **Progres penanganan** di bagian atas detail laporan: tahap Dikirim → Ditriage → Ditugaskan → Dikerjakan → Verifikasi → Selesai, beserta waktu setiap tahap;
+- melihat **target selesai** setelah Koordinator menentukan prioritas, beserta statusnya: sesuai target, mendekati batas, atau melewati target;
+- mencari laporan dari kotak **Cari laporan** di menu. Nomor laporan yang lengkap langsung membuka laporannya;
 - melihat daftar dan detail laporan miliknya;
 - memantau status serta riwayat perubahan;
 - membaca catatan yang diperbolehkan untuk Pelapor;
 - menambahkan komentar publik;
 - mengirim informasi tambahan ketika status **Perlu informasi**;
-- membatalkan laporan ketika masih berstatus **Dikirim** atau **Perlu informasi**.
+- membatalkan laporan ketika masih berstatus **Dikirim** atau **Perlu informasi**;
+- memberi **penilaian** bintang 1–5 dan komentar setelah laporan ditutup. Penilaian hanya dapat diberikan sekali, paling lambat 30 hari setelah laporan ditutup, dan hanya terlihat oleh Koordinator;
+- membuat **laporan lanjutan** bila masalah muncul lagi. Lokasi dan judul diisi dari laporan sebelumnya, dan kedua laporan saling terhubung.
+
+Target selesai dihitung sejak laporan dikirim. Kritis 4 jam, Tinggi 1 hari kerja, Sedang 3 hari kerja, dan Rendah 7 hari kerja. Hari kerja adalah Senin–Jumat WIB. Tenggat disimpan pada laporan saat triage. Jika Administrator mengubah aturan target, tenggat laporan yang sudah berjalan tidak bergeser. Koordinator dapat mengubah tenggat satu laporan dengan alasan, dan Anda menerima notifikasinya.
+
+Laporan yang Anda ikuti melalui **Saya juga mengalami** tampil di halaman **Ringkasan**. Anda menerima notifikasi perkembangannya dan dapat melihat progresnya, tetapi uraian, foto, dan percakapan laporan tetap hanya terlihat oleh pelapornya dan tim yang menangani. Pilih **Berhenti mengikuti** bila tidak lagi relevan.
 
 Pelapor tidak dapat menentukan prioritas, memilih teknisi/vendor, mencatat pekerjaan teknis, atau menutup laporan sendiri.
 
@@ -131,7 +140,18 @@ Halaman **Ringkasan** Koordinator memuat **Analitik laporan** untuk periode 7, 3
 - persentase hasil yang diterima pada verifikasi pertama;
 - laporan terbuka per status dan prioritas;
 - kategori dan gedung dengan laporan terbanyak;
+- persentase laporan yang selesai tepat waktu dan jumlah laporan terbuka yang melewati target;
+- skor kepuasan pelapor dan sebarannya;
+- ruangan dengan masalah berulang, yaitu kategori yang dilaporkan 3 kali atau lebih dalam 90 hari;
 - beban tugas aktif setiap teknisi internal.
+
+Daftar laporan dan helpdesk dapat difilter berdasarkan status, prioritas, kategori, gedung, rentang tanggal kirim, dan target waktu. Daftar juga dapat diurutkan menurut **Target paling dekat**. Setiap baris menandai laporan yang mendekati atau melewati target, serta jumlah orang terdampak bila ada pelapor lain yang mengikuti laporan tersebut.
+
+Halaman **Riwayat ruangan**, dibuka dari lokasi pada detail laporan atau dari halaman kesiapan ruang, merangkum 90 hari terakhir: jumlah laporan masuk, terbuka, dan ditutup, median waktu penyelesaian, fasilitas yang paling sering rusak, peringatan masalah berulang, dan semua laporan di ruangan tersebut.
+
+Penilaian 1 atau 2 bintang dari pelapor dikirim sebagai notifikasi kepada Koordinator agar dapat segera ditindaklanjuti.
+
+Pada laporan terbuka yang sudah ditriage, Koordinator dapat memilih **Ubah target selesai**, misalnya saat menunggu suku cadang dari vendor. Alasan wajib diisi, tercatat di audit, dan dikirim kepada pelapor serta teknisi. Progres laporan kemudian menampilkan keterangan **direvisi Koordinator**.
 
 Median dipakai agar satu laporan yang tertahan lama tidak mengaburkan gambaran umum. Semua tanggal dihitung dalam WIB.
 
@@ -199,6 +219,7 @@ Data induk tidak pernah dihapus. Data yang dinonaktifkan tidak lagi muncul sebag
 
 Halaman **Layanan** dipakai untuk mengelola katalog layanan:
 
+- target waktu penyelesaian per prioritas, dalam jam atau hari kerja. Perubahan hanya berlaku untuk laporan yang ditriage setelahnya;
 - template checklist kesiapan ruang;
 - ruang yang dapat dipesan, termasuk menonaktifkannya sementara, misalnya saat renovasi. Booking mendatang tetap berlaku dan perlu dibatalkan satu per satu bila ruang tidak dapat dipakai;
 - jenis alat dan aset serial pinjaman.
