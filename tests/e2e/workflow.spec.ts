@@ -1,38 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import sharp from "sharp";
 
-const adminEmail = process.env.E2E_ADMIN_EMAIL;
-const adminPassword = process.env.E2E_ADMIN_PASSWORD;
-const testNetwork = `198.51.100.${Math.floor(Math.random() * 200) + 1}`;
-
-async function login(page: Page, email: string, password: string) {
-  const response = await page.request.post("/api/v1/auth/login", {
-    data: { email, password },
-    headers: { origin: "http://127.0.0.1:3000", "x-forwarded-for": testNetwork },
-  });
-  expect(response.ok(), await response.text()).toBe(true);
-}
-
-async function mutate<T>(page: Page, path: string, body: unknown, method = "POST"): Promise<T> {
-  const csrfResponse = await page.request.get("/api/v1/auth/csrf");
-  const csrfBody = await csrfResponse.json();
-  const response = await page.request.fetch(path, {
-    method,
-    data: body,
-    headers: {
-      "x-csrf-token": csrfBody.data.csrf_token,
-      "idempotency-key": crypto.randomUUID(),
-      origin: "http://127.0.0.1:3000",
-    },
-  });
-  const payload = response.status() === 204 ? undefined : await response.json();
-  expect(response.ok(), JSON.stringify(payload)).toBe(true);
-  return payload?.data as T;
-}
-
-async function logout(page: Page) {
-  await mutate(page, "/api/v1/auth/logout", {});
-}
+import { adminEmail, adminPassword, login, logout, mutate } from "./helpers";
 
 test("halaman profil tersedia dan responsif untuk akun terautentikasi", async ({ page }) => {
   test.skip(!adminEmail || !adminPassword, "Kredensial admin E2E tidak tersedia.");
