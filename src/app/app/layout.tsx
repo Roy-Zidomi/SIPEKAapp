@@ -42,10 +42,11 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     ...(actor.role === "ADMIN" ? [{ href: "/app/admin/services", label: "Layanan" }] : []),
   ];
 
-  const quickSearch = actor.role !== "ADMIN" ? (
+  // Rendered in the sidebar and in the mobile drawer, so each copy needs its own id.
+  const quickSearch = (id: string) => actor.role !== "ADMIN" ? (
     <form action="/app/search" className="mt-5" role="search">
-      <label className="sr-only" htmlFor="quick-search">Cari laporan</label>
-      <input className="form-control" id="quick-search" maxLength={100} name="q" placeholder="Cari nomor atau judul laporan" type="search" />
+      <label className="sr-only" htmlFor={id}>Cari laporan</label>
+      <input className="form-control" id={id} maxLength={100} name="q" placeholder="Cari laporan…" type="search" />
     </form>
   ) : null;
 
@@ -81,7 +82,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
       <aside className="app-sidebar">
         <div>
           <Link className="brand" href="/app">SIPEKA <span>Campus</span></Link>
-          {quickSearch}
+          {quickSearch("quick-search")}
           <p className="mt-7 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--foreground-muted)]">Navigasi</p>
           <nav className="mt-3 grid gap-1" aria-label="Navigasi utama">
             <NavLinks items={navigation} />
@@ -92,7 +93,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
       <div className="min-w-0">
         <header className="mobile-header">
           <div className="flex items-center gap-1">
-            <MobileNav items={navigation} footer={accountActions} search={quickSearch} />
+            <MobileNav items={navigation} footer={accountActions} search={quickSearch("quick-search-mobile")} />
             <Link className="brand" href="/app">SIPEKA</Link>
           </div>
           <div className="flex items-center gap-3">
