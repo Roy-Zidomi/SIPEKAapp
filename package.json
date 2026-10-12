@@ -22,6 +22,7 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "bootstrap:admin": "tsx scripts/bootstrap-admin.ts",
+    "seed:demo": "tsx scripts/seed-demo.ts",
     "push:keys": "web-push generate-vapid-keys --json",
     "verify": "npm run lint && npm run typecheck && npm run test && npm run build"
   },
