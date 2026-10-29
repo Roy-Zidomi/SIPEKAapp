@@ -7,12 +7,14 @@ import type { TransactionSql } from "@/lib/db/transaction";
 import { ApiError } from "@/lib/http/api-error";
 import { createNotification } from "@/modules/notifications/service";
 import type {
+  bookableResourcePolicySchema,
   bookingDecisionSchema,
   bookingTransitionSchema,
   cancelBookingSchema,
   checkInBookingSchema,
   createBookableResourceSchema,
   createBookingSchema,
+  createResourceBlackoutSchema,
 } from "@/modules/bookings/schemas";
 
 type CreateBookingInput = z.infer<typeof createBookingSchema>;
@@ -21,12 +23,15 @@ type CancelBookingInput = z.infer<typeof cancelBookingSchema>;
 type CheckInInput = z.infer<typeof checkInBookingSchema>;
 type BookingTransitionInput = z.infer<typeof bookingTransitionSchema>;
 type CreateResourceInput = z.infer<typeof createBookableResourceSchema>;
+type ResourcePolicyInput = z.infer<typeof bookableResourcePolicySchema>;
+type CreateBlackoutInput = z.infer<typeof createResourceBlackoutSchema>;
 
 type LockedBooking = {
   id: string;
   requester_id: string;
   resource_id: string;
   purpose: string;
+  participant_count: number;
   status: string;
   version: number;
   starts_at: Date;
@@ -38,7 +43,7 @@ type LockedBooking = {
 
 async function lockedBooking(tx: TransactionSql, bookingId: string): Promise<LockedBooking> {
   const rows = await tx<Array<LockedBooking>>`
-    select booking.id, booking.requester_id, booking.resource_id, booking.purpose,
+    select booking.id, booking.requester_id, booking.resource_id, booking.purpose, booking.participant_count,
       booking.status, booking.version, booking.starts_at, booking.ends_at,
       resource.cancellation_cutoff_minutes, resource.check_in_before_minutes,
       resource.check_in_after_minutes
@@ -148,6 +153,14 @@ export async function decideBooking(tx: TransactionSql, actor: Actor, bookingId:
   if (next === "APPROVED") {
     if (booking.starts_at.getTime() <= Date.now()) {
       throw new ApiError(409, "BOOKING_EXPIRED", "Waktu mulai booking sudah lewat. Tolak permintaan ini agar pemohon dapat mengajukan ulang.");
+    }
+    // A closure being created for this room holds the row FOR UPDATE, so an approval
+    // waits for it and then sees the closure instead of slipping in beside it.
+    const resources = await tx<Array<{ capacity: number }>>`
+      select capacity from app.bookable_resources where id = ${booking.resource_id} for share
+    `;
+    if (resources[0] && booking.participant_count > resources[0].capacity) {
+      throw new ApiError(422, "CAPACITY_EXCEEDED", `Jumlah peserta (${booking.participant_count}) melebihi kapasitas ruang saat ini (${resources[0].capacity}). Tolak permintaan ini atau naikkan kapasitas ruang.`);
     }
     const available = await tx<Array<{ available: boolean }>>`
       select app.booking_slot_available(${booking.resource_id}, ${booking.starts_at}, ${booking.ends_at}) as available
@@ -293,4 +306,207 @@ export async function createBookableResource(tx: TransactionSql, actor: Actor, i
   }
   await audit(tx, actor, resourceId, "BOOKABLE_RESOURCE_CREATED", { room_id: input.room_id }, requestId, "bookable_resource");
   return { id: resourceId };
+}
+
+const policyFields = [
+  "name", "resource_type", "description", "capacity", "min_duration_minutes", "max_duration_minutes",
+  "lead_time_minutes", "cancellation_cutoff_minutes", "check_in_before_minutes", "check_in_after_minutes",
+] as const;
+
+type PolicyRow = Record<(typeof policyFields)[number], string | number | null> & { revision: string };
+
+/**
+ * Replaces a room's policy, weekly hours and features. Approved bookings stay as
+ * they are; requests still waiting are checked against the new rules when an
+ * Admin approves them. `expected_revision` stops two Admins overwriting each other.
+ */
+export async function updateBookableResourcePolicy(
+  tx: TransactionSql,
+  actor: Actor,
+  resourceId: string,
+  input: ResourcePolicyInput,
+  requestId: string,
+) {
+  const rows = await tx<PolicyRow[]>`
+    select name, resource_type, description, capacity, min_duration_minutes, max_duration_minutes,
+      lead_time_minutes, cancellation_cutoff_minutes, check_in_before_minutes, check_in_after_minutes,
+      updated_at::text as revision
+    from app.bookable_resources where id = ${resourceId}
+    for update
+  `;
+  const current = rows[0];
+  if (!current) throw new ApiError(404, "RESOURCE_NOT_FOUND", "Resource tidak ditemukan.");
+  if (current.revision !== input.expected_revision) {
+    throw new ApiError(409, "VERSION_CONFLICT", "Aturan ruang ini baru saja diubah. Muat ulang halaman lalu ulangi perubahan Anda.");
+  }
+
+  const updated = await tx<Array<{ revision: string }>>`
+    update app.bookable_resources set
+      name = ${input.name}, resource_type = ${input.resource_type}, description = ${input.description ?? null},
+      capacity = ${input.capacity}, min_duration_minutes = ${input.min_duration_minutes},
+      max_duration_minutes = ${input.max_duration_minutes}, lead_time_minutes = ${input.lead_time_minutes},
+      cancellation_cutoff_minutes = ${input.cancellation_cutoff_minutes},
+      check_in_before_minutes = ${input.check_in_before_minutes}, check_in_after_minutes = ${input.check_in_after_minutes}
+    where id = ${resourceId}
+    returning updated_at::text as revision
+  `;
+
+  // Only features still offered are managed here; a retired feature stays mapped
+  // because the form cannot show it, and it is hidden from requesters anyway.
+  const mapped = await tx<Array<{ feature_id: string }>>`
+    select mapping.feature_id
+    from app.bookable_resource_features mapping
+    join app.resource_features feature on feature.id = mapping.feature_id and feature.is_active
+    where mapping.resource_id = ${resourceId}
+  `;
+  const currentFeatures = new Set(mapped.map((row) => row.feature_id));
+  const removed = [...currentFeatures].filter((id) => !input.feature_ids.includes(id));
+  const added = input.feature_ids.filter((id) => !currentFeatures.has(id));
+  if (removed.length) {
+    await tx`delete from app.bookable_resource_features where resource_id = ${resourceId} and feature_id in ${tx(removed)}`;
+  }
+  if (added.length) {
+    const inserted = await tx`
+      insert into app.bookable_resource_features (resource_id, feature_id)
+      select ${resourceId}, feature.id from app.resource_features feature
+      where feature.id in ${tx(added)} and feature.is_active
+      returning feature_id
+    `;
+    if (inserted.length !== added.length) throw new ApiError(422, "INVALID_FEATURE", "Satu atau lebih fitur sudah tidak aktif. Muat ulang halaman.");
+  }
+
+  const openDays = new Map(input.hours.map((day) => [day.day_of_week, day]));
+  for (let day = 0; day <= 6; day += 1) {
+    const open = openDays.get(day);
+    if (open) {
+      await tx`
+        insert into app.resource_availability_rules (resource_id, day_of_week, opens_at, closes_at, is_active)
+        values (${resourceId}, ${day}, ${open.opens_at}::time, ${open.closes_at}::time, true)
+        on conflict (resource_id, day_of_week) do update
+          set opens_at = excluded.opens_at, closes_at = excluded.closes_at, is_active = true
+      `;
+    } else {
+      await tx`
+        update app.resource_availability_rules set is_active = false
+        where resource_id = ${resourceId} and day_of_week = ${day} and is_active
+      `;
+    }
+  }
+
+  const changed = policyFields.filter((field) => String(current[field] ?? "") !== String(input[field] ?? ""));
+  await audit(tx, actor, resourceId, "BOOKABLE_RESOURCE_POLICY_UPDATED", {
+    before: Object.fromEntries(changed.map((field) => [field, current[field]])),
+    after: Object.fromEntries(changed.map((field) => [field, input[field] ?? null])),
+    hours: input.hours.map((day) => `${day.day_of_week}:${day.opens_at}-${day.closes_at}`),
+    features_added: added.length,
+    features_removed: removed.length,
+    reason: input.reason,
+  }, requestId, "bookable_resource");
+  return { id: resourceId, revision: updated[0].revision };
+}
+
+/** A closure may start a few minutes in the past, so one entered "from now" survives form latency and clock drift. */
+const blackoutStartGraceMs = 5 * 60_000;
+
+function conflictMessage(approved: number, pending: number) {
+  const parts = [
+    approved ? `${approved} booking yang sudah disetujui` : "",
+    pending ? `${pending} permintaan yang menunggu persetujuan` : "",
+  ].filter(Boolean);
+  return `Rentang ini mengenai ${parts.join(" dan ")}. Centang "Batalkan booking yang bentrok" agar booking tersebut dibatalkan dan pemohonnya diberi tahu, atau pilih waktu lain.`;
+}
+
+/**
+ * Closes a room for an exam, repair or event. Bookings inside the closure are
+ * only touched when the Admin asks for it: approved ones are cancelled and waiting
+ * requests rejected, each with its history, audit and a notice to the requester.
+ */
+export async function createResourceBlackout(
+  tx: TransactionSql,
+  actor: Actor,
+  resourceId: string,
+  input: CreateBlackoutInput,
+  requestId: string,
+  now = new Date(),
+) {
+  // Serialises with approvals of this room, which hold the same row FOR SHARE.
+  const resources = await tx<Array<{ id: string }>>`
+    select id from app.bookable_resources where id = ${resourceId} for update
+  `;
+  if (!resources[0]) throw new ApiError(404, "RESOURCE_NOT_FOUND", "Resource tidak ditemukan.");
+  const startsAt = new Date(input.starts_at);
+  const endsAt = new Date(input.ends_at);
+  if (startsAt.getTime() < now.getTime() - blackoutStartGraceMs) {
+    throw new ApiError(422, "BLACKOUT_IN_PAST", "Waktu mulai penutupan sudah lewat. Mulai dari sekarang atau waktu yang akan datang.", {
+      starts_at: ["Waktu mulai penutupan sudah lewat."],
+    });
+  }
+
+  const affected = await tx<Array<{ id: string; status: string; version: number }>>`
+    select id, status, version from app.bookings
+    where resource_id = ${resourceId}
+      and status in ('PENDING_APPROVAL', 'APPROVED', 'CHECKED_IN')
+      and tstzrange(starts_at, ends_at, '[)') && tstzrange(${startsAt}, ${endsAt}, '[)')
+    order by starts_at, id
+    for update
+  `;
+  if (affected.some((booking) => booking.status === "CHECKED_IN")) {
+    throw new ApiError(409, "BLACKOUT_ROOM_IN_USE", "Ruang sedang dipakai oleh booking yang sudah check-in pada rentang ini. Selesaikan booking itu terlebih dahulu atau mulai penutupan setelahnya.");
+  }
+  const approved = affected.filter((booking) => booking.status === "APPROVED");
+  const pending = affected.filter((booking) => booking.status === "PENDING_APPROVAL");
+  if (affected.length && !input.resolve_conflicts) {
+    throw new ApiError(409, "BLACKOUT_CONFLICT", conflictMessage(approved.length, pending.length));
+  }
+
+  const reason = `Ruang ditutup: ${input.reason}`;
+  for (const booking of approved) {
+    await cancelBooking(tx, actor, booking.id, { expected_version: booking.version, reason }, requestId);
+  }
+  for (const booking of pending) {
+    await decideBooking(tx, actor, booking.id, { decision: "REJECT", expected_version: booking.version, reason }, requestId);
+  }
+
+  const rows = await tx<Array<{ id: string; starts_at: Date; ends_at: Date; reason: string }>>`
+    insert into app.resource_blackouts (resource_id, starts_at, ends_at, reason, created_by)
+    values (${resourceId}, ${startsAt}, ${endsAt}, ${input.reason}, ${actor.id})
+    returning id, starts_at, ends_at, reason
+  `;
+  await audit(tx, actor, resourceId, "RESOURCE_BLACKOUT_CREATED", {
+    blackout_id: rows[0].id,
+    starts_at: startsAt.toISOString(),
+    ends_at: endsAt.toISOString(),
+    reason: input.reason,
+    cancelled_booking_ids: approved.map((booking) => booking.id),
+    rejected_booking_ids: pending.map((booking) => booking.id),
+  }, requestId, "bookable_resource");
+  return { ...rows[0], cancelled: approved.length, rejected: pending.length };
+}
+
+/** Removes a closure entered by mistake. One that has ended stays as history. */
+export async function deleteResourceBlackout(
+  tx: TransactionSql,
+  actor: Actor,
+  resourceId: string,
+  blackoutId: string,
+  requestId: string,
+  now = new Date(),
+) {
+  const rows = await tx<Array<{ id: string; starts_at: Date; ends_at: Date; reason: string }>>`
+    delete from app.resource_blackouts
+    where id = ${blackoutId} and resource_id = ${resourceId} and ends_at > ${now}
+    returning id, starts_at, ends_at, reason
+  `;
+  if (!rows[0]) {
+    const ended = await tx`select id from app.resource_blackouts where id = ${blackoutId} and resource_id = ${resourceId}`;
+    if (ended[0]) throw new ApiError(409, "BLACKOUT_ENDED", "Penutupan yang sudah berakhir disimpan sebagai riwayat dan tidak dapat dihapus.");
+    throw new ApiError(404, "BLACKOUT_NOT_FOUND", "Penutupan tidak ditemukan.");
+  }
+  await audit(tx, actor, resourceId, "RESOURCE_BLACKOUT_DELETED", {
+    blackout_id: rows[0].id,
+    starts_at: rows[0].starts_at.toISOString(),
+    ends_at: rows[0].ends_at.toISOString(),
+    reason: rows[0].reason,
+  }, requestId, "bookable_resource");
+  return { id: rows[0].id };
 }

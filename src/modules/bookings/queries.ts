@@ -80,6 +80,80 @@ export async function bookingDetail(tx: TransactionSql, bookingId: string) {
   return { booking: bookings[0], history };
 }
 
+export type ResourceAdminDetail = {
+  resource: {
+    id: string; code: string; name: string; resource_type: string; description: string | null; capacity: number;
+    min_duration_minutes: number; max_duration_minutes: number; lead_time_minutes: number;
+    cancellation_cutoff_minutes: number; check_in_before_minutes: number; check_in_after_minutes: number;
+    is_active: boolean; revision: string; room_name: string; building_name: string;
+  };
+  features: Array<{ id: string; name: string; selected: boolean }>;
+  hours: Array<{ day_of_week: number; opens_at: string; closes_at: string; is_active: boolean }>;
+  blackouts: Array<{ id: string; starts_at: Date; ends_at: Date; reason: string; created_by_name: string | null }>;
+  pastBlackouts: Array<{ id: string; starts_at: Date; ends_at: Date; reason: string; created_by_name: string | null }>;
+  upcomingBookings: Array<{ id: string; starts_at: Date; ends_at: Date; status: string; purpose: string; participant_count: number; requester_name: string }>;
+};
+
+/** Everything the Admin needs to manage one bookable room. Admin only (RLS). */
+export async function resourceAdminDetail(tx: TransactionSql, resourceId: string, now = new Date()): Promise<ResourceAdminDetail> {
+  const resources = await tx<Array<ResourceAdminDetail["resource"]>>`
+    select resource.id, resource.code, resource.name, resource.resource_type, resource.description, resource.capacity,
+      resource.min_duration_minutes, resource.max_duration_minutes, resource.lead_time_minutes,
+      resource.cancellation_cutoff_minutes, resource.check_in_before_minutes, resource.check_in_after_minutes,
+      resource.is_active, resource.updated_at::text as revision,
+      room.name as room_name, building.name as building_name
+    from app.bookable_resources resource
+    join app.rooms room on room.id = resource.room_id
+    join app.buildings building on building.id = room.building_id
+    where resource.id = ${resourceId}
+  `;
+  if (!resources[0]) throw new ApiError(404, "RESOURCE_NOT_FOUND", "Resource tidak ditemukan.");
+  const features = await tx<ResourceAdminDetail["features"]>`
+    select feature.id, feature.name,
+      exists (
+        select 1 from app.bookable_resource_features mapping
+        where mapping.resource_id = ${resourceId} and mapping.feature_id = feature.id
+      ) as selected
+    from app.resource_features feature
+    where feature.is_active
+    order by feature.name
+  `;
+  const hours = await tx<ResourceAdminDetail["hours"]>`
+    select day_of_week, to_char(opens_at, 'HH24:MI') as opens_at, to_char(closes_at, 'HH24:MI') as closes_at, is_active
+    from app.resource_availability_rules
+    where resource_id = ${resourceId}
+    order by day_of_week
+  `;
+  // Closures still to come or running, plus those that ended in the last 180 days as history.
+  const blackouts = await tx<ResourceAdminDetail["blackouts"]>`
+    select blackout.id, blackout.starts_at, blackout.ends_at, blackout.reason,
+      app.display_name(blackout.created_by) as created_by_name
+    from app.resource_blackouts blackout
+    where blackout.resource_id = ${resourceId}
+      and blackout.ends_at > ${now}::timestamptz - interval '180 days'
+    order by blackout.starts_at, blackout.id
+  `;
+  const upcomingBookings = await tx<ResourceAdminDetail["upcomingBookings"]>`
+    select booking.id, booking.starts_at, booking.ends_at, booking.status, booking.purpose, booking.participant_count,
+      app.display_name(booking.requester_id) as requester_name
+    from app.bookings booking
+    where booking.resource_id = ${resourceId}
+      and booking.status in ('PENDING_APPROVAL', 'APPROVED', 'CHECKED_IN')
+      and booking.ends_at > ${now}
+    order by booking.starts_at, booking.id
+    limit 50
+  `;
+  const ended = (blackout: (typeof blackouts)[number]) => blackout.ends_at.getTime() <= now.getTime();
+  return {
+    resource: resources[0],
+    features,
+    hours,
+    blackouts: blackouts.filter((blackout) => !ended(blackout)),
+    pastBlackouts: blackouts.filter(ended).reverse().slice(0, 10),
+    upcomingBookings,
+  };
+}
+
 export type ScheduleSlot = { kind: "BOOKED" | "PENDING" | "BLACKOUT"; starts_at: Date; ends_at: Date; is_mine: boolean; note: string | null };
 
 /** One campus week (Monday to Sunday) of a resource: opening hours and busy ranges without requester details. */

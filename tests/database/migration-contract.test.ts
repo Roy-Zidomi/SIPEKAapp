@@ -17,6 +17,7 @@ const notificationCompatibilityMigration = readFileSync(resolve("supabase/migrat
 const notificationPolicyFixMigration = readFileSync(resolve("supabase/migrations/202609300012_ticket_notification_policy_fix.sql"), "utf8");
 const notificationIdempotencyMigration = readFileSync(resolve("supabase/migrations/202610070013_notification_idempotency_function.sql"), "utf8");
 const pushMonitoringMigration = readFileSync(resolve("supabase/migrations/202610070014_push_delivery_admin_monitoring.sql"), "utf8");
+const resourceManagementMigration = readFileSync(resolve("supabase/migrations/202610290026_booking_resource_management.sql"), "utf8");
 
 describe("database migration contract", () => {
   it("menyimpan domain pada schema privat dan menutup akses browser langsung", () => {
@@ -126,6 +127,13 @@ describe("database migration contract", () => {
     expect(notificationIdempotencyMigration).toContain("create function app.create_notification_if_absent");
     expect(notificationIdempotencyMigration).toContain("security invoker");
     expect(notificationIdempotencyMigration).toContain("violated_constraint = 'notifications_event_key_key'");
+  });
+
+  it("mengizinkan Admin menghapus penutupan ruang dan fitur ruang tanpa membuka tabel lain", () => {
+    expect(bookingMigration).toContain("create policy resource_blackouts_admin on app.resource_blackouts for all");
+    expect(bookingMigration).toContain("create policy bookable_resource_features_admin_write on app.bookable_resource_features for all");
+    expect(resourceManagementMigration).toContain("grant delete on app.resource_blackouts, app.bookable_resource_features to fixflow_runtime");
+    expect(resourceManagementMigration).not.toMatch(/grant delete on app\.bookings/);
   });
 
   it("membatasi monitoring outbox push hanya untuk Administrator", () => {
