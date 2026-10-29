@@ -62,3 +62,37 @@ test("Admin mengatur aturan ruang booking lalu menutup dan membuka kembali jadwa
   await mutate(page, `/api/v1/admin/bookable-resources/${resourceId}`, { is_active: false, reason: "Selesai pengujian E2E" }, "PATCH");
   await mutate(page, `/api/v1/admin/master-data/rooms/${roomId}`, { is_active: false, reason: "Selesai pengujian E2E" }, "PATCH");
 });
+
+test("Admin menelusuri log aktivitas per kategori dan pelaku", async ({ page }, testInfo) => {
+  test.skip(!adminEmail || !adminPassword, "Kredensial admin E2E tidak tersedia.");
+  test.skip(testInfo.project.name.includes("mobile"), "Workflow mutasi dijalankan satu kali pada project desktop.");
+  test.setTimeout(60_000);
+
+  await login(page, adminEmail!, adminPassword!);
+  const run = Date.now().toString(36).toUpperCase();
+  const room = await mutate<{ id: string }>(page, "/api/v1/admin/master-data/rooms", {
+    building_id: tultBuildingId, code: `LOG-${run}`, name: `Ruang Log ${run}`,
+  });
+
+  await page.goto("/app/admin");
+  await page.getByRole("link", { name: "Log aktivitas" }).first().click();
+  await page.waitForURL("**/app/admin/activity");
+  await page.getByLabel("Kategori").selectOption({ label: "Akun, data induk & pengaturan" });
+  await page.getByLabel("Pelaku").fill("Administrator SIPEKA");
+  await page.getByRole("button", { name: "Terapkan" }).click();
+  await page.waitForURL(/category=admin/);
+
+  const entry = page.locator("li", { hasText: "Data induk ditambahkan" }).filter({ hasText: room.id.slice(0, 8) });
+  await expect(entry).toBeVisible();
+  await expect(entry).toContainText("Administrator SIPEKA");
+  await expect(entry).toContainText("Ruangan");
+  await entry.getByText("Rincian perubahan").click();
+  await expect(entry.locator("pre")).toContainText("building_id");
+
+  await page.getByLabel("Kategori").selectOption({ label: "Job otomatis" });
+  await page.getByRole("button", { name: "Terapkan" }).click();
+  await page.waitForURL(/category=automation/);
+  await expect(page.locator("li", { hasText: "Data induk ditambahkan" })).toHaveCount(0);
+
+  await mutate(page, `/api/v1/admin/master-data/rooms/${room.id}`, { is_active: false, reason: "Selesai pengujian E2E" }, "PATCH");
+});

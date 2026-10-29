@@ -18,6 +18,7 @@ const notificationPolicyFixMigration = readFileSync(resolve("supabase/migrations
 const notificationIdempotencyMigration = readFileSync(resolve("supabase/migrations/202610070013_notification_idempotency_function.sql"), "utf8");
 const pushMonitoringMigration = readFileSync(resolve("supabase/migrations/202610070014_push_delivery_admin_monitoring.sql"), "utf8");
 const resourceManagementMigration = readFileSync(resolve("supabase/migrations/202610290026_booking_resource_management.sql"), "utf8");
+const activityBrowsingMigration = readFileSync(resolve("supabase/migrations/202610290027_activity_log_browsing.sql"), "utf8");
 
 describe("database migration contract", () => {
   it("menyimpan domain pada schema privat dan menutup akses browser langsung", () => {
@@ -134,6 +135,14 @@ describe("database migration contract", () => {
     expect(bookingMigration).toContain("create policy bookable_resource_features_admin_write on app.bookable_resource_features for all");
     expect(resourceManagementMigration).toContain("grant delete on app.resource_blackouts, app.bookable_resource_features to fixflow_runtime");
     expect(resourceManagementMigration).not.toMatch(/grant delete on app\.bookings/);
+  });
+
+  it("menjaga log aktivitas hanya terbaca Admin dan terindeks untuk ditelusuri", () => {
+    expect(migration).toContain("create policy activity_admin_read on app.activity_logs for select to fixflow_runtime");
+    expect(migration).toContain("create trigger activity_logs_append_only");
+    expect(activityBrowsingMigration).toContain("activity_logs (created_at desc, id desc)");
+    expect(activityBrowsingMigration).toContain("activity_logs (actor_id, created_at desc) where actor_id is not null");
+    expect(activityBrowsingMigration).not.toMatch(/grant|policy/i);
   });
 
   it("membatasi monitoring outbox push hanya untuk Administrator", () => {

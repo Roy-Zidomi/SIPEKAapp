@@ -3,7 +3,10 @@ import postgres, { type Sql, type TransactionSql } from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { Actor } from "@/lib/auth/actor";
+import { campusDayAndMinutes } from "@/lib/format/datetime";
 import { ApiError } from "@/lib/http/api-error";
+import { pageFromParam } from "@/lib/http/pagination";
+import { listActivity } from "@/modules/audit/queries";
 import {
   createBookableResource, createBooking, createResourceBlackout, decideBooking, deleteResourceBlackout,
   updateBookableResourcePolicy,
@@ -299,5 +302,39 @@ suite("Admin operations through the runtime role", () => {
       decision: "REJECT", expected_version: booking.version, reason: "Kapasitas ruang dikurangi",
     }, crypto.randomUUID()));
     expect(rejected.status).toBe("REJECTED");
+  });
+
+  it("log aktivitas hanya terbaca Admin dan dapat difilter per kategori, tanggal, dan pelaku", async () => {
+    const page = pageFromParam(undefined, 50);
+    const today = campusDayAndMinutes(new Date()).day;
+    const requestId = crypto.randomUUID();
+    await sql`
+      insert into app.activity_logs (actor_id, action, resource_type, resource_id, safe_changes, request_id)
+      values (null, 'HOUSEKEEPING_JOB', 'AUTOMATION', 'housekeeping', '{"status": "SUCCEEDED"}'::jsonb, ${requestId})
+    `;
+
+    // The run's own email: fixtures of earlier runs share the display name.
+    const bookings = await actorTransaction(actors.admin, (tx) => listActivity(tx, { category: "bookings", q: actors.admin.email }, page));
+    const actionsOnRoom = bookings.items.filter((entry) => entry.resource_id === resourceId).map((entry) => entry.action);
+    expect(actionsOnRoom).toEqual(expect.arrayContaining([
+      "BOOKABLE_RESOURCE_CREATED", "BOOKABLE_RESOURCE_POLICY_UPDATED", "RESOURCE_BLACKOUT_CREATED", "RESOURCE_BLACKOUT_DELETED",
+    ]));
+    expect(bookings.items.every((entry) => entry.actor_name === "ops admin" && entry.actor_role === "ADMIN")).toBe(true);
+    expect(bookings.items.some((entry) => entry.action.startsWith("TICKET_"))).toBe(false);
+    // Newest first.
+    const times = bookings.items.map((entry) => entry.created_at.getTime());
+    expect([...times].sort((a, b) => b - a)).toEqual(times);
+
+    const system = await actorTransaction(actors.admin, (tx) => listActivity(tx, { category: "automation", q: "sist" }, page));
+    expect(system.items.find((entry) => entry.request_id === requestId)).toEqual(expect.objectContaining({ actor_name: null, actor_role: null }));
+
+    const todays = await actorTransaction(actors.admin, (tx) => listActivity(tx, { from: today, to: today, q: actors.admin.email }, page));
+    expect(todays.total).toBeGreaterThanOrEqual(actionsOnRoom.length);
+    const future = await actorTransaction(actors.admin, (tx) => listActivity(tx, { from: "2099-01-01", q: actors.admin.email }, page));
+    expect(future.total).toBe(0);
+
+    const coordinatorView = await actorTransaction(actors.coordinator, (tx) => listActivity(tx, {}, page));
+    expect(coordinatorView.total).toBe(0);
+    expect(coordinatorView.items).toHaveLength(0);
   });
 });

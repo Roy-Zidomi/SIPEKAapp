@@ -40,6 +40,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     { href: "/app/notifications", label: unreadNotificationCount ? `Notifikasi (${unreadNotificationCount})` : "Notifikasi" },
     ...(actor.role === "ADMIN" ? [{ href: "/app/admin", label: "Administrasi" }] : []),
     ...(actor.role === "ADMIN" ? [{ href: "/app/admin/services", label: "Layanan" }] : []),
+    ...(actor.role === "ADMIN" ? [{ href: "/app/admin/activity", label: "Log aktivitas" }] : []),
   ];
 
   // Rendered in the sidebar and in the mobile drawer, so each copy needs its own id.
