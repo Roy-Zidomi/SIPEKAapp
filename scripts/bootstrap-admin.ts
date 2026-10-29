@@ -9,6 +9,9 @@ if (existsSync(".env.local")) loadEnvFile(".env.local");
 const required = ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SECRET_KEY", "DATABASE_MIGRATION_URL", "BOOTSTRAP_ADMIN_EMAIL", "BOOTSTRAP_ADMIN_PASSWORD"] as const;
 for (const name of required) {
   if (!process.env[name]) throw new Error(`${name} wajib tersedia di .env.local.`);
+  if (/replace-with|YOUR_PROJECT_REF|YOUR_DATABASE_PASSWORD|YOUR_POOLER_HOST/.test(process.env[name]!)) {
+    throw new Error(`${name} masih berupa contoh. Isi konfigurasi sebelum bootstrap admin.`);
+  }
 }
 
 const email = process.env.BOOTSTRAP_ADMIN_EMAIL!.trim().toLowerCase();
@@ -18,7 +21,9 @@ if (password.length < 12) throw new Error("BOOTSTRAP_ADMIN_PASSWORD minimal 12 k
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
-const sql = postgres(process.env.DATABASE_MIGRATION_URL!, { prepare: false, max: 1 });
+const migrationUrl = process.env.DATABASE_MIGRATION_URL!;
+const isLocalDatabase = ["localhost", "127.0.0.1", "[::1]"].includes(new URL(migrationUrl).hostname);
+const sql = postgres(migrationUrl, { prepare: false, max: 1, ssl: isLocalDatabase ? false : "require" });
 
 try {
   let authUser = null;

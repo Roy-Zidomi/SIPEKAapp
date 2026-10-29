@@ -72,6 +72,8 @@ npm run test:e2e
 
 Target paling sederhana adalah Vercel untuk Next.js dan satu project Supabase Free untuk Auth, PostgreSQL, serta Storage. Langkah lengkap dan guardrail terdapat di [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
+Untuk mulai dari pembuatan akun, ikuti [Panduan deploy Vercel + Supabase dari awal](docs/DEPLOY_VERCEL_SUPABASE.md). Jalankan `npm.cmd run deploy:prepare` untuk membuat template cloud di `.env.vercel.local`, empat secret acak, serta file bootstrap admin terpisah di `.env.bootstrap.local`. Konfigurasi development di `.env.local` tetap dapat digunakan.
+
 Repository ini hanya disiapkan agar dapat dideploy. Tidak ada project cloud, akun eksternal, database produksi, atau deployment publik yang dibuat otomatis.
 
 ## Batas MVP

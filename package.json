@@ -22,6 +22,8 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "bootstrap:admin": "tsx scripts/bootstrap-admin.ts",
+    "bootstrap:admin:production": "node --env-file=.env.vercel.local --env-file=.env.bootstrap.local --import tsx scripts/bootstrap-admin.ts",
+    "deploy:prepare": "node scripts/prepare-deploy.mjs",
     "seed:demo": "tsx scripts/seed-demo.ts",
     "push:keys": "web-push generate-vapid-keys --json",
     "verify": "npm run lint && npm run typecheck && npm run test && npm run build"
@@ -33,6 +35,7 @@
     "geist": "1.7.2",
     "motion": "13.4.0",
     "next": "16.3.8",
+    "nodemailer": "10.0.15",
     "postgres": "3.4.9",
     "react": "19.3.0",
     "react-dom": "19.3.0",

@@ -1,6 +1,8 @@
 # Runbook deployment demo: Vercel + Supabase Free
 
-Terakhir diverifikasi: 7 Oktober 2026. Periksa kembali pricing dan limit sebelum deployment karena kebijakan penyedia dapat berubah.
+Untuk langkah dari pembuatan akun sampai login pertama, mulai dari [panduan deploy dari awal](DEPLOY_VERCEL_SUPABASE.md). Runbook ini memuat detail operasional dan pemeriksaan tambahan.
+
+Periksa kembali pricing dan limit sebelum deployment karena kebijakan penyedia dapat berubah.
 
 ## 1. Kelayakan free tier
 
@@ -15,7 +17,7 @@ Rp0 berarti tidak ada biaya wajib pada skala demo, bukan jaminan layanan selalu 
 
 ## 2. Buat project Supabase
 
-Tindakan berikut mengubah layanan eksternal dan harus dilakukan pemilik project:
+Jalankan langkah berikut pada akun dan project tujuan yang sudah dipilih:
 
 1. Buat project Supabase Free di organisasi yang sesuai.
 2. Catat Project URL, publishable key, dan secret key. Secret key hanya untuk server.
@@ -30,13 +32,14 @@ npx supabase link --project-ref YOUR_PROJECT_REF
 npx supabase db push
 ```
 
-5. Isi `.env.local` dengan konfigurasi cloud, lalu jalankan satu kali:
+5. Jalankan `npm.cmd run deploy:prepare`, isi `.env.vercel.local` dengan konfigurasi cloud dan `.env.bootstrap.local` dengan koneksi session/direct serta kredensial admin, lalu jalankan satu kali:
 
 ```powershell
-npm run bootstrap:admin
+npm.cmd run bootstrap:admin:production
 ```
 
-6. Hapus `BOOTSTRAP_ADMIN_PASSWORD` dari environment lokal setelah bootstrap bila tidak akan dipakai lagi. Rotasi secret jika pernah terekspos.
+6. `db push` biasa tidak menjalankan `supabase/seed.sql`. Untuk demo dengan data referensi fiktif, gunakan `npx.cmd supabase db push --include-seed` saat setup awal. Untuk data operasional, isi master data melalui halaman Admin.
+7. Hapus `BOOTSTRAP_ADMIN_PASSWORD` dari `.env.bootstrap.local` setelah bootstrap bila tidak akan dipakai lagi. Rotasi secret jika pernah terekspos. File bootstrap tidak perlu diunggah ke Vercel.
 
 ## 3. Konfigurasi Auth
 
