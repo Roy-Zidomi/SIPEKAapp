@@ -4,6 +4,8 @@ import {
   actionsInCategory, activityCategory, activityLabel, activityResourceHref, activityResourceLabel, isActivityCategory,
 } from "@/modules/audit/catalog";
 import { activityRange, isCalendarDay, parseActivityFilters } from "@/modules/audit/queries";
+import { bookingDecisionSchema, bookingTransitionSchema } from "@/modules/bookings/schemas";
+import { transitionSchema, triageSchema } from "@/modules/tickets/schemas";
 
 describe("katalog log aktivitas", () => {
   it("memberi label dan kategori untuk aksi yang dikenal, dan teks terbaca untuk yang belum", () => {
@@ -21,6 +23,18 @@ describe("katalog log aktivitas", () => {
     expect(actionsInCategory("tickets")).not.toContain("BOOKING_APPROVE");
     expect(isActivityCategory("bookings")).toBe(true);
     expect(isActivityCategory("toString")).toBe(false);
+  });
+
+  it("mengenali setiap aksi yang disusun dari aksi permintaan tiket dan booking", () => {
+    // Commands record `TICKET_${action}` and `BOOKING_${decision}`; read the codes from the schemas themselves.
+    const codes = [
+      ...triageSchema.options.map((option) => `TICKET_${option.shape.action.value}`),
+      ...transitionSchema.options.map((option) => `TICKET_${option.shape.action.value}`),
+      ...bookingDecisionSchema.options.map((option) => `BOOKING_${option.shape.decision.value}`),
+      ...bookingTransitionSchema.shape.action.options.map((action) => `BOOKING_${action}`),
+    ];
+    expect(codes).toContain("TICKET_TRIAGE");
+    for (const code of codes) expect(activityCategory(code), code).toBeDefined();
   });
 
   it("hanya menautkan objek yang dapat dibuka Admin", () => {

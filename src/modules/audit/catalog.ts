@@ -17,7 +17,7 @@ const actions: Record<string, { label: string; category: ActivityCategory }> = {
   TICKET_CREATED: { label: "Laporan fasilitas dibuat", category: "tickets" },
   HELPDESK_TICKET_CREATED: { label: "Permintaan helpdesk dibuat", category: "tickets" },
   TICKET_REQUEST_INFORMATION: { label: "Informasi tambahan diminta", category: "tickets" },
-  TICKET_ACCEPT: { label: "Laporan ditriage", category: "tickets" },
+  TICKET_TRIAGE: { label: "Laporan ditriage", category: "tickets" },
   TICKET_REJECT: { label: "Laporan ditolak", category: "tickets" },
   TICKET_ASSIGNED: { label: "Pelaksana ditugaskan", category: "tickets" },
   TICKET_REASSIGNED: { label: "Pelaksana dialihkan", category: "tickets" },
