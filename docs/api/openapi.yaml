@@ -18,6 +18,7 @@ tags:
   - name: Helpdesk
   - name: Attachments
   - name: Admin
+  - name: Exports
   - name: Internal
 paths:
   /health:
@@ -423,6 +424,96 @@ paths:
     patch:
       tags: [Admin]
       responses: { "200": { description: Service settings updated and audited } }
+  /admin/bookable-resources/{resourceId}/policy:
+    put:
+      tags: [Admin, Bookings]
+      description: >-
+        Replaces the room's rules, weekly hours and features. Approved bookings keep their terms; a waiting
+        request is checked against the current capacity when an Admin approves it (CAPACITY_EXCEEDED).
+        expected_revision is the revision read with the room; a stale one is refused with VERSION_CONFLICT.
+      parameters:
+        - { in: path, name: resourceId, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResourcePolicy" }
+      responses:
+        "200": { description: Policy replaced and audited with its reason; returns the new revision }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/bookable-resources/{resourceId}/blackouts:
+    post:
+      tags: [Admin, Bookings]
+      description: >-
+        Closes the room for an exam, repair or event. A closure over approved or waiting bookings is refused
+        (BLACKOUT_CONFLICT) unless resolve_conflicts is true, which cancels approved bookings and rejects waiting
+        requests with the reason "Ruang ditutup: ..." and notifies each requester. A closure cannot start in the
+        past (BLACKOUT_IN_PAST) or cover a checked-in booking (BLACKOUT_ROOM_IN_USE).
+      parameters:
+        - { in: path, name: resourceId, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateBlackout" }
+      responses:
+        "201": { description: Closure created and audited, with the counts of cancelled and rejected bookings }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/bookable-resources/{resourceId}/blackouts/{blackoutId}:
+    delete:
+      tags: [Admin, Bookings]
+      description: Removes a current or upcoming closure. Bookings it cancelled stay cancelled; an ended closure is kept as history (BLACKOUT_ENDED).
+      parameters:
+        - { in: path, name: resourceId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: blackoutId, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Closure removed and audited }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /exports/{dataset}:
+    get:
+      tags: [Exports]
+      description: >-
+        Downloads one dataset as CSV: UTF-8 with a byte order mark, CRLF lines, RFC 4180 quoting, campus-time
+        dates as "YYYY-MM-DD HH:MM", and text starting with = + - @ prefixed with an apostrophe. tickets is for
+        Coordinators; bookings, loans and activity are for Admins. Rows are read through the caller's RLS. Each
+        download is audited as DATA_EXPORTED and limited to 30 per hour per account.
+      parameters:
+        - { in: path, name: dataset, required: true, schema: { type: string, enum: [tickets, bookings, loans, activity] } }
+        - in: query
+          name: from
+          description: First campus day, inclusive. Defaults to the first day of the current campus month.
+          schema: { type: string, format: date }
+        - in: query
+          name: to
+          description: Last campus day, inclusive, at most 366 days from `from`. Defaults to the last day of the current campus month.
+          schema: { type: string, format: date }
+        - in: query
+          name: delimiter
+          description: semicolon suits Excel with Indonesian regional settings.
+          schema: { type: string, enum: [semicolon, comma], default: semicolon }
+        - in: query
+          name: category
+          description: Activity category; read only for the activity dataset.
+          schema: { type: string, enum: [tickets, readiness, bookings, loans, admin, account, automation] }
+      responses:
+        "200":
+          description: CSV attachment named sipeka-{dataset}-{from}_{to}.csv
+          content:
+            text/csv:
+              schema: { type: string }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422":
+          description: Invalid period (VALIDATION_ERROR) or more than 20,000 rows (EXPORT_TOO_LARGE)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "429": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     cookieSession:
@@ -471,6 +562,56 @@ components:
         urgent_flag: { type: boolean, default: false }
         related_ticket_id: { type: [string, "null"], format: uuid }
         attachment_ids: { type: array, maxItems: 3, items: { type: string, format: uuid } }
+    ResourcePolicy:
+      type: object
+      required:
+        - expected_revision
+        - name
+        - resource_type
+        - capacity
+        - min_duration_minutes
+        - max_duration_minutes
+        - lead_time_minutes
+        - cancellation_cutoff_minutes
+        - check_in_before_minutes
+        - check_in_after_minutes
+        - feature_ids
+        - hours
+        - reason
+      properties:
+        expected_revision: { type: string, minLength: 10, maxLength: 64 }
+        name: { type: string, minLength: 2, maxLength: 160 }
+        resource_type: { type: string, enum: [ROOM, LAB] }
+        description: { type: [string, "null"], maxLength: 3000 }
+        capacity: { type: integer, minimum: 1, maximum: 1000 }
+        min_duration_minutes: { type: integer, minimum: 15, maximum: 1440 }
+        max_duration_minutes: { type: integer, minimum: 30, maximum: 10080 }
+        lead_time_minutes: { type: integer, minimum: 0, maximum: 43200 }
+        cancellation_cutoff_minutes: { type: integer, minimum: 0, maximum: 10080 }
+        check_in_before_minutes: { type: integer, minimum: 0, maximum: 240 }
+        check_in_after_minutes: { type: integer, minimum: 0, maximum: 240 }
+        feature_ids: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+        hours:
+          type: array
+          description: Open days in campus time; a day left out is closed. day_of_week 0 is Sunday.
+          minItems: 1
+          maxItems: 7
+          items:
+            type: object
+            required: [day_of_week, opens_at, closes_at]
+            properties:
+              day_of_week: { type: integer, minimum: 0, maximum: 6 }
+              opens_at: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" }
+              closes_at: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" }
+        reason: { type: string, minLength: 3, maxLength: 1000 }
+    CreateBlackout:
+      type: object
+      required: [starts_at, ends_at, reason]
+      properties:
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time, description: After starts_at and at most 366 days later. }
+        reason: { type: string, minLength: 3, maxLength: 500, description: Shown on the room schedule and in cancellation notices. }
+        resolve_conflicts: { type: boolean, default: false }
     ErrorEnvelope:
       type: object
       required: [error, request_id]

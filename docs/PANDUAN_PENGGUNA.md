@@ -49,6 +49,9 @@ Vendor adalah data pihak eksternal dan tidak mempunyai akun login pada versi apl
 | Membuat helpdesk | Ya | Melakukan triage/verifikasi | Mengerjakan jika ditugaskan | Mengelola katalog pendukung |
 | Memeriksa kesiapan ruang | Melihat status | Ya | Ya, sesuai cakupan gedung | Mengelola template |
 | Melihat data induk sistem | Terbatas sebagai pilihan form | Terbatas sesuai pekerjaan | Terbatas sesuai pekerjaan | Ya |
+| Mengatur aturan dan penutupan ruang booking | Tidak | Tidak | Tidak | Ya |
+| Melihat log aktivitas | Tidak | Tidak | Tidak | Ya |
+| Mengekspor data (CSV) | Tidak | Laporan dan helpdesk | Tidak | Booking, peminjaman, dan log aktivitas |
 | Mengelola foto profil, nama, dan kata sandi sendiri | Ya | Ya | Ya | Ya |
 
 ### 3.1 Mengelola profil pengguna
@@ -183,6 +186,20 @@ Ketika pelaksana mengajukan hasil, status berubah menjadi **Menunggu verifikasi*
 
 Laporan tidak dianggap selesai hanya karena teknisi telah mengajukan hasil. Status selesai adalah **Ditutup** setelah verifikasi Koordinator.
 
+### 5.4 Mengekspor data laporan
+
+Menu **Ekspor data** mengunduh laporan fasilitas dan helpdesk sebagai file CSV untuk laporan bulanan atau olahan di spreadsheet. Rentang tanggal mengikuti tanggal laporan dikirim dan terisi bulan berjalan; tombol **Bulan ini** dan **Bulan lalu** mengisinya otomatis.
+
+Setiap baris memuat nomor tiket, judul, domain layanan, kategori, prioritas, status, asal laporan, gedung dan ruangan, pelapor, waktu dikirim, ditriage, mulai dikerjakan, dan ditutup, target selesai beserta statusnya (**Tepat waktu**, **Terlambat**, **Melewati target**, **Berjalan**, atau **Tidak dinilai** untuk laporan yang ditolak atau dibatalkan), pelaksana terakhir, jumlah pengikut, dan penilaian pelapor. Uraian, foto, dan percakapan tidak ikut diekspor.
+
+Ketentuan file ekspor, juga untuk ekspor Administrator:
+
+- Format **Excel (titik koma)** langsung terbuka rapi di Excel berpengaturan bahasa Indonesia. Pilih **CSV standar (koma)** untuk aplikasi yang memakai koma sebagai pemisah, misalnya Excel berpengaturan bahasa Inggris.
+- Waktu ditulis dalam WIB dengan format `2026-10-09 08:30` agar dapat diurutkan dan dikenali sebagai tanggal.
+- Rentang paling lama 366 hari dan paling banyak 20.000 baris. Bila lebih, persempit rentang lalu ekspor per bagian; sistem tidak pernah memotong data diam-diam.
+- Teks yang diawali `=`, `+`, `-`, atau `@` diberi tanda petik satu di depannya agar spreadsheet tidak menjalankannya sebagai rumus.
+- Setiap ekspor tercatat di log aktivitas sebagai **Data diekspor**, dan satu akun dapat mengekspor paling banyak 30 kali per jam.
+
 ## 6. Panduan Teknisi
 
 Teknisi melihat pekerjaan yang menjadi penugasannya pada menu **Laporan** dengan judul **Penugasan Anda**. Halaman **Ringkasan** juga menampilkan tugas aktif dengan prioritas tertinggi lebih dahulu. Saat dipilih oleh Koordinator, teknisi tersebut juga menerima notifikasi privat pada menu **Notifikasi**. Teknisi lain tidak menerima notifikasi penugasan itu.
@@ -221,7 +238,7 @@ Halaman **Layanan** dipakai untuk mengelola katalog layanan:
 
 - target waktu penyelesaian per prioritas, dalam jam atau hari kerja. Perubahan hanya berlaku untuk laporan yang ditriage setelahnya;
 - template checklist kesiapan ruang;
-- ruang yang dapat dipesan, termasuk menonaktifkannya sementara, misalnya saat renovasi. Booking mendatang tetap berlaku dan perlu dibatalkan satu per satu bila ruang tidak dapat dipakai;
+- ruang yang dapat dipesan. **Kelola aturan & penutupan** membuka aturan, jam operasional, fitur, dan penutupan jadwal setiap ruang (lihat 7.5). Untuk ujian, perbaikan, atau renovasi, pakai penutupan jadwal. Menonaktifkan ruang hanya mengeluarkannya dari katalog; booking mendatang tetap berlaku;
 - jenis alat dan aset serial pinjaman.
 
 Administrator tidak melihat antrean laporan, tidak melakukan triage, tidak menugaskan teknisi, dan tidak memverifikasi hasil. Untuk menjalankan pekerjaan tersebut harus digunakan akun dengan role Koordinator.
@@ -268,6 +285,40 @@ Bagian **Otomasi pengingat** hanya terlihat oleh Administrator. Bagian ini menun
 Pelapor menggunakan menu **Helpdesk** untuk masalah akun kampus, Wi-Fi, LMS, software laboratorium, atau perangkat pembelajaran. Lokasi wajib untuk kategori yang terkait jaringan/perangkat fisik dan opsional untuk layanan jarak jauh seperti akun atau LMS.
 
 Alurnya tetap: Pelapor mengajukan → Koordinator triage/menugaskan → Teknisi terpilih mengerjakan → Koordinator memverifikasi. Antrean helpdesk dipisahkan dari laporan fasilitas, tetapi status dan kontrol aksesnya sama.
+
+### 7.5 Aturan ruang dan penutupan jadwal
+
+Pada halaman **Layanan**, pilih **Kelola aturan & penutupan** pada ruang yang dapat dipesan.
+
+Bagian **Aturan dan jam operasional** memuat nama, jenis, deskripsi, kapasitas, durasi minimum dan maksimum, batas waktu pengajuan, batas pembatalan mandiri, jendela check-in, jam operasional per hari, dan fitur ruang. Hari yang tidak dicentang tertutup untuk booking. **Alasan perubahan** wajib diisi dan tercatat di log aktivitas.
+
+- Aturan baru berlaku untuk pengajuan berikutnya. Booking yang sudah disetujui tidak berubah.
+- Permintaan yang masih menunggu diperiksa ulang terhadap aturan baru saat disetujui. Permintaan di luar jam operasional atau durasi yang baru tampil sebagai slot yang tidak tersedia, dan permintaan dengan peserta melebihi kapasitas baru disebutkan jumlahnya. Tolak permintaan tersebut atau sesuaikan kembali aturannya.
+- Bila Administrator lain menyimpan perubahan lebih dulu, sistem meminta halaman dimuat ulang agar perubahan tersebut tidak tertimpa.
+
+Bagian **Penutupan jadwal** menutup ruang pada rentang waktu tertentu, misalnya untuk ujian, perbaikan, atau acara kampus:
+
+1. Isi waktu **Mulai** dan **Selesai**, paling lama 366 hari, serta **Alasan**. Alasan ditampilkan kepada pemohon pada jadwal ruang.
+2. Bila rentang itu mengenai booking yang sudah disetujui atau permintaan yang menunggu, penutupan ditolak dan sistem menyebutkan jumlahnya. Centang **Batalkan booking yang bentrok pada rentang ini dan beri tahu pemohonnya** untuk melanjutkan. Booking yang disetujui dibatalkan, permintaan yang menunggu ditolak, keduanya dengan alasan "Ruang ditutup: …", dan setiap pemohon menerima notifikasi.
+3. Penutupan tidak dapat dimulai pada waktu yang sudah lewat dan tidak dapat mengenai booking yang sedang digunakan (sudah check-in). Selesaikan booking tersebut terlebih dahulu atau mulai penutupan setelahnya.
+
+Penutupan yang sedang berlaku atau dijadwalkan dapat dihapus melalui **Hapus**. Ruang langsung dapat dipesan kembali, tetapi booking yang sudah dibatalkan tidak dipulihkan. Penutupan yang sudah berakhir disimpan sebagai riwayat. Halaman yang sama menampilkan booking mendatang di ruang tersebut.
+
+### 7.6 Log aktivitas
+
+Menu **Log aktivitas** menampilkan jejak setiap tindakan penting, terbaru di atas: waktu, pelaku dan rolenya, aktivitas, objek, serta **Rincian perubahan**. Log dapat difilter berdasarkan kategori, rentang tanggal, dan pelaku (nama, email, atau "Sistem" untuk job otomatis). Booking, peminjaman, dan ruang booking dapat dibuka langsung dari log.
+
+Log tidak dapat diubah atau dihapus. Isi laporan tidak ditampilkan karena Administrator tidak membaca laporan; log hanya mencatat bahwa tindakan pada laporan terjadi.
+
+### 7.7 Ekspor data
+
+Menu **Ekspor data**, atau tombol **Ekspor log (CSV)** pada log aktivitas, mengunduh file CSV:
+
+- **Booking ruang**, menurut waktu mulai penggunaan: ruang, pemohon, tujuan, peserta, waktu dan durasi, status, keputusan, pembatalan, check-in, dan waktu selesai digunakan.
+- **Peminjaman alat**, menurut waktu mulai peminjaman: peminjam, alat yang diminta, aset yang dialokasikan, keputusan, serah terima, pengembalian, keterlambatan, dan kondisi aset saat kembali.
+- **Log aktivitas**, menurut waktu aktivitas, dapat dibatasi pada satu kategori.
+
+Format dan batasnya sama dengan ekspor Koordinator (lihat 5.4). Ekspor laporan dan helpdesk hanya tersedia untuk Koordinator.
 
 ## 8. Arti status laporan
 
