@@ -12,11 +12,18 @@ import {
   updateBookableResourcePolicy,
 } from "@/modules/bookings/commands";
 import { resourceAdminDetail } from "@/modules/bookings/queries";
+import { exportDatasets, type ExportDataset } from "@/modules/exports/catalog";
+import { csvCell } from "@/modules/exports/csv";
+import { loadExport } from "@/modules/exports/datasets";
+import { parseExportPeriod } from "@/modules/exports/period";
+import { cancelLoan, createLoanRequest, decideLoan } from "@/modules/loans/commands";
+import { createTicket } from "@/modules/tickets/commands";
 
 const run = process.env.RUN_DB_INTEGRATION === "1";
 const suite = run ? describe : describe.skip;
 
 const tultBuildingId = "10000000-0000-4000-8000-000000000003";
+const projectorTypeId = "85000000-0000-4000-8000-000000000001";
 
 const weekdays = [1, 2, 3, 4, 5].map((day) => ({ day_of_week: day, opens_at: "08:00", closes_at: "16:00" }));
 
@@ -28,8 +35,10 @@ suite("Admin operations through the runtime role", () => {
   const authUsers: User[] = [];
   const actors = {} as Record<"reporter" | "coordinator" | "admin", Actor>;
   let roomId = "";
+  let roomName = "";
   let resourceId = "";
   let featureId = "";
+  let assetId = "";
 
   async function actorTransaction<T>(actor: Actor, callback: (tx: TransactionSql) => Promise<T>) {
     return sql.begin(async (tx) => {
@@ -99,12 +108,19 @@ suite("Admin operations through the runtime role", () => {
       on conflict (id) do nothing
     `;
     // A room of its own, so these tests never compete with seeded resources or other suites.
-    const rooms = await sql<Array<{ id: string }>>`
+    const rooms = await sql<Array<{ id: string; name: string }>>`
       insert into app.rooms (building_id, code, name)
       values (${tultBuildingId}, ${`OPS-${runId}`.toUpperCase()}, ${`Ruang Integrasi ${runId}`})
-      returning id
+      returning id, name
     `;
     roomId = rooms[0].id;
+    roomName = rooms[0].name;
+    const assets = await sql<Array<{ id: string }>>`
+      insert into app.equipment_assets (equipment_type_id, home_room_id, asset_code, name, condition)
+      values (${projectorTypeId}, ${roomId}, ${`PRJ-OPS-${runId}`.toUpperCase()}, 'Proyektor Integrasi Admin', 'GOOD')
+      returning id
+    `;
+    assetId = assets[0].id;
     const features = await sql<Array<{ id: string }>>`select id from app.resource_features where is_active order by code limit 1`;
     featureId = features[0].id;
     const created = await actorTransaction(actors.admin, (tx) => createBookableResource(tx, actors.admin, {
@@ -125,6 +141,7 @@ suite("Admin operations through the runtime role", () => {
     if (sql) {
       // Keep the fixture room out of the booking catalog and the active-user lists other suites count.
       await sql`update app.bookable_resources set is_active = false where id = ${resourceId}`.catch(() => undefined);
+      await sql`update app.equipment_assets set status = 'RETIRED', is_active = false where id = ${assetId}`.catch(() => undefined);
       await sql`update app.rooms set is_active = false where id = ${roomId}`.catch(() => undefined);
       for (const user of authUsers) {
         await sql`update app.users set is_active = false where id = ${user.id}`.catch(() => undefined);
@@ -336,5 +353,82 @@ suite("Admin operations through the runtime role", () => {
     const coordinatorView = await actorTransaction(actors.coordinator, (tx) => listActivity(tx, {}, page));
     expect(coordinatorView.total).toBe(0);
     expect(coordinatorView.items).toHaveLength(0);
+  });
+
+  it("ekspor CSV memuat data sesuai rentang dan hak baca peran, satu kolom per judul", async () => {
+    const at = (dataset: ExportDataset, column: string) => (exportDatasets[dataset].columns as readonly string[]).indexOf(column);
+    const period = (from: string, to: string) => parseExportPeriod(new URLSearchParams({ from, to }));
+    const today = campusDayAndMinutes(new Date()).day;
+
+    // Tickets: for Coordinators, with location and reporter but without the description.
+    const ticket = await actorTransaction(actors.reporter, (tx) => createTicket(tx, actors.reporter, {
+      room_id: roomId, title: "Proyektor ruang integrasi mati", description: "Uraian yang tidak ikut diekspor ke CSV.",
+      urgent_flag: false, attachment_ids: [],
+    }, crypto.randomUUID()));
+    const tickets = await actorTransaction(actors.coordinator, (tx) => loadExport(tx, "tickets", period(today, today)));
+    const ticketRow = tickets.rows.find((row) => row[at("tickets", "Nomor tiket")] === ticket.ticket_number);
+    expect(ticketRow?.[at("tickets", "Judul")]).toBe("Proyektor ruang integrasi mati");
+    expect(ticketRow?.[at("tickets", "Status")]).toBe("Dikirim");
+    expect(ticketRow?.[at("tickets", "Ruangan")]).toBe(roomName);
+    expect(ticketRow?.[at("tickets", "Pelapor")]).toBe("ops reporter");
+    expect(JSON.stringify(tickets.rows)).not.toContain("Uraian yang tidak ikut diekspor");
+    // Admins do not read reports, whatever the export asks for.
+    const adminTickets = await actorTransaction(actors.admin, (tx) => loadExport(tx, "tickets", period(today, today)));
+    expect(adminTickets.rows.some((row) => row[at("tickets", "Nomor tiket")] === ticket.ticket_number)).toBe(false);
+
+    // Bookings: the period follows the start of use; earlier tests left this room's January 2037 history.
+    const [{ code }] = await sql<Array<{ code: string }>>`select code from app.bookable_resources where id = ${resourceId}`;
+    const bookings = await actorTransaction(actors.admin, (tx) => loadExport(tx, "bookings", period("2037-01-01", "2037-01-31")));
+    const roomBookings = bookings.rows.filter((row) => row[at("bookings", "Kode ruang")] === code);
+    const cancelled = roomBookings.find((row) => row[at("bookings", "Tujuan")] === "Rapat himpunan integrasi");
+    expect(cancelled?.[at("bookings", "Status")]).toBe("Dibatalkan");
+    expect(cancelled?.[at("bookings", "Durasi (menit)")]).toBe(120);
+    expect(cancelled?.[at("bookings", "Dibatalkan oleh")]).toBe("ops admin");
+    expect(cancelled?.[at("bookings", "Alasan pembatalan")]).toBe("Ruang ditutup: Dipakai ujian akhir semester");
+    expect(csvCell(cancelled?.[at("bookings", "Mulai")], ";")).toBe("2037-01-12 09:00");
+    expect(roomBookings.map((row) => row[at("bookings", "Tujuan")])).toEqual(expect.arrayContaining([
+      "Latihan presentasi integrasi", "Kelas tambahan integrasi",
+    ]));
+    const starts = bookings.rows.map((row) => (row[at("bookings", "Mulai")] as Date).getTime());
+    expect([...starts].sort((a, b) => a - b)).toEqual(starts);
+    const outside = await actorTransaction(actors.admin, (tx) => loadExport(tx, "bookings", period("2037-02-01", "2037-02-28")));
+    expect(outside.rows.some((row) => row[at("bookings", "Kode ruang")] === code)).toBe(false);
+
+    // Loans: requested types, allocated assets and the decision.
+    const loan = await actorTransaction(actors.reporter, (tx) => createLoanRequest(tx, actors.reporter, {
+      purpose: "Presentasi ekspor integrasi", needed_from: "2037-02-02T09:00:00+07:00", due_at: "2037-02-02T15:00:00+07:00",
+      items: [{ equipment_type_id: projectorTypeId, quantity: 1 }],
+    }, crypto.randomUUID()));
+    const approved = await actorTransaction(actors.admin, (tx) => decideLoan(tx, actors.admin, loan.id, {
+      decision: "APPROVE", expected_version: loan.version, asset_ids: [assetId],
+    }, crypto.randomUUID()));
+    const [asset] = await sql<Array<{ asset_code: string }>>`select asset_code from app.equipment_assets where id = ${assetId}`;
+    const loans = await actorTransaction(actors.admin, (tx) => loadExport(tx, "loans", period("2037-02-01", "2037-02-28")));
+    const loanRow = loans.rows.find((row) => row[at("loans", "ID peminjaman")] === loan.id);
+    expect(loanRow?.[at("loans", "Alat diminta")]).toBe("Proyektor Portabel x1");
+    expect(loanRow?.[at("loans", "Aset dialokasikan")]).toBe(asset.asset_code);
+    expect(loanRow?.[at("loans", "Status")]).toBe("Disetujui");
+    expect(loanRow?.[at("loans", "Diputuskan oleh")]).toBe("ops admin");
+    expect(csvCell(loanRow?.[at("loans", "Batas kembali")], ";")).toBe("2037-02-02 15:00");
+    await actorTransaction(actors.admin, (tx) => cancelLoan(tx, actors.admin, loan.id, {
+      expected_version: approved.version, reason: "Selesai pengujian ekspor",
+    }, crypto.randomUUID()));
+
+    // Activity: one category, oldest first, with system jobs named as such.
+    const activity = await actorTransaction(actors.admin, (tx) => loadExport(tx, "activity", period(today, today), { category: "bookings" }));
+    expect(activity.rows.length).toBeGreaterThan(0);
+    expect(activity.rows.every((row) => row[at("activity", "Kategori")] === "Booking ruang")).toBe(true);
+    expect(activity.rows.filter((row) => row[at("activity", "ID objek")] === resourceId).map((row) => row[at("activity", "Kode aksi")]))
+      .toEqual(expect.arrayContaining(["BOOKABLE_RESOURCE_CREATED", "RESOURCE_BLACKOUT_CREATED", "RESOURCE_BLACKOUT_DELETED"]));
+    const times = activity.rows.map((row) => (row[at("activity", "Waktu")] as Date).getTime());
+    expect([...times].sort((a, b) => a - b)).toEqual(times);
+    const jobs = await actorTransaction(actors.admin, (tx) => loadExport(tx, "activity", period(today, today), { category: "automation" }));
+    expect(jobs.rows.find((row) => row[at("activity", "Kode aksi")] === "HOUSEKEEPING_JOB")?.slice(1, 3)).toEqual(["Sistem", "Job otomatis"]);
+    const coordinatorActivity = await actorTransaction(actors.coordinator, (tx) => loadExport(tx, "activity", period(today, today)));
+    expect(coordinatorActivity.rows).toHaveLength(0);
+
+    for (const table of [tickets, bookings, loans, activity, jobs]) {
+      expect(table.rows.every((row) => row.length === table.header.length)).toBe(true);
+    }
   });
 });

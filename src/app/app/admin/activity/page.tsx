@@ -31,6 +31,7 @@ export default async function ActivityLogPage({ searchParams }: { searchParams: 
         <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">Log aktivitas</h1>
         <p className="mt-3 max-w-3xl leading-7 text-[var(--foreground-muted)]">Jejak setiap tindakan penting: siapa, kapan, dan apa yang berubah. Log tidak dapat diubah atau dihapus. Isi laporan tidak ditampilkan di sini.</p>
       </div>
+      <Link className="button button-secondary" href="/app/exports#activity">Ekspor log (CSV)</Link>
     </div>
 
     <form className="panel mt-6 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[14rem_10rem_10rem_minmax(0,1fr)_auto] lg:items-end" method="get">

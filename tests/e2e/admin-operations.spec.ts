@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { expect, test, type Page } from "@playwright/test";
 
 import { adminEmail, adminPassword, login, mutate } from "./helpers";
@@ -93,6 +95,47 @@ test("Admin menelusuri log aktivitas per kategori dan pelaku", async ({ page }, 
   await page.getByRole("button", { name: "Terapkan" }).click();
   await page.waitForURL(/category=automation/);
   await expect(page.locator("li", { hasText: "Data induk ditambahkan" })).toHaveCount(0);
+
+  await mutate(page, `/api/v1/admin/master-data/rooms/${room.id}`, { is_active: false, reason: "Selesai pengujian E2E" }, "PATCH");
+});
+
+test("Admin mengunduh log aktivitas sebagai CSV dan unduhan itu ikut tercatat", async ({ page }, testInfo) => {
+  test.skip(!adminEmail || !adminPassword, "Kredensial admin E2E tidak tersedia.");
+  test.skip(testInfo.project.name.includes("mobile"), "Workflow mutasi dijalankan satu kali pada project desktop.");
+  test.setTimeout(60_000);
+
+  await login(page, adminEmail!, adminPassword!);
+  const run = Date.now().toString(36).toUpperCase();
+  const room = await mutate<{ id: string }>(page, "/api/v1/admin/master-data/rooms", {
+    building_id: tultBuildingId, code: `CSV-${run}`, name: `Ruang CSV ${run}`,
+  });
+
+  await page.goto("/app/admin/activity");
+  await page.getByRole("link", { name: "Ekspor log (CSV)" }).click();
+  await page.waitForURL("**/app/exports#activity");
+  const section = page.locator("section#activity");
+  await section.getByLabel("Kategori").selectOption({ label: "Akun, data induk & pengaturan" });
+  const downloading = page.waitForEvent("download");
+  await section.getByRole("button", { name: "Unduh CSV" }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toMatch(/^sipeka-activity-\d{4}-\d{2}-01_\d{4}-\d{2}-\d{2}\.csv$/);
+  await expect(section.getByRole("status")).toHaveText(`${download.suggestedFilename()} diunduh.`);
+
+  const csv = await readFile(await download.path(), "utf8");
+  expect(csv.startsWith("﻿Waktu;Pelaku;Peran;Kategori;Aktivitas;Kode aksi;")).toBe(true);
+  const line = csv.split("\r\n").find((row) => row.includes(room.id));
+  expect(line).toContain("Administrator SIPEKA;Administrator;Akun, data induk & pengaturan;Data induk ditambahkan;MASTER_CREATED;Ruangan;");
+
+  // A range longer than a year is refused in place, with the reason.
+  await section.getByLabel("Dari tanggal").fill("2024-01-01");
+  await section.getByRole("button", { name: "Unduh CSV" }).click();
+  await expect(section.getByRole("alert")).toHaveText("Rentang ekspor paling lama 366 hari.");
+
+  // Reports stay with Coordinators.
+  expect((await page.request.get("/api/v1/exports/tickets")).status()).toBe(403);
+
+  await page.goto("/app/admin/activity?category=admin");
+  await expect(page.locator("li", { hasText: "Data diekspor" }).first()).toBeVisible();
 
   await mutate(page, `/api/v1/admin/master-data/rooms/${room.id}`, { is_active: false, reason: "Selesai pengujian E2E" }, "PATCH");
 });

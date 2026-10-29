@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { TransactionSql } from "@/lib/db/transaction";
-import { addCalendarDays, campusLocalToIso } from "@/lib/format/datetime";
+import { addCalendarDays, campusLocalToIso, isCalendarDay } from "@/lib/format/datetime";
 import { toPage, type PageRequest } from "@/lib/http/pagination";
 import { actionsInCategory, isActivityCategory, type ActivityCategory } from "@/modules/audit/catalog";
 
@@ -22,13 +22,6 @@ export type ActivityEntry = {
 type Params = Record<string, string | string[] | undefined>;
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
-
-/** A calendar day such as "2026-10-09"; impossible dates like "2026-02-31" are refused. */
-export function isCalendarDay(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
 
 /** Filters from the activity page's query string; anything invalid is dropped rather than rejected. */
 export function parseActivityFilters(params: Params): ActivityFilters {

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { isCalendarDay } from "@/lib/format/datetime";
 import {
   actionsInCategory, activityCategory, activityLabel, activityResourceHref, activityResourceLabel, isActivityCategory,
 } from "@/modules/audit/catalog";
-import { activityRange, isCalendarDay, parseActivityFilters } from "@/modules/audit/queries";
+import { activityRange, parseActivityFilters } from "@/modules/audit/queries";
 import { bookingDecisionSchema, bookingTransitionSchema } from "@/modules/bookings/schemas";
 import { transitionSchema, triageSchema } from "@/modules/tickets/schemas";
 

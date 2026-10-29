@@ -78,6 +78,21 @@ export function campusDayAndMinutes(value: Date | string): { day: string; minute
   return { day: `${part("year")}-${part("month")}-${part("day")}`, minutes: Number(part("hour")) * 60 + Number(part("minute")) };
 }
 
+/** A calendar day such as "2026-10-09"; impossible dates like "2026-02-31" are refused. */
+export function isCalendarDay(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+/** First and last day of the month containing `day`, moved by `offset` months ("2026-10-09", -1 → September). */
+export function monthRange(day: string, offset = 0): { from: string; to: string } {
+  const [year, month] = day.split("-").map(Number);
+  const start = new Date(Date.UTC(year, month - 1 + offset, 1)).toISOString().slice(0, 10);
+  const next = new Date(Date.UTC(year, month + offset, 1)).toISOString().slice(0, 10);
+  return { from: start, to: addCalendarDays(next, -1) };
+}
+
 /** Adds whole days to a calendar day string ("2026-10-09" + 3 = "2026-10-12"). */
 export function addCalendarDays(day: string, days: number): string {
   const date = new Date(`${day}T00:00:00Z`);
