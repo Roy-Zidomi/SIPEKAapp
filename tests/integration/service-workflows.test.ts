@@ -16,7 +16,7 @@ import { resourceWeekSchedule } from "@/modules/bookings/queries";
 import { createReadinessCheck } from "@/modules/readiness/commands";
 import { recurringProblems, roomHistory } from "@/modules/rooms/history";
 import {
-  assignTicket, createTicket, submitResolution, transitionTicket, triageTicket, verifyResolution,
+  addComment, assignTicket, createTicket, submitResolution, supplyInformation, transitionTicket, triageTicket, verifyResolution,
 } from "@/modules/tickets/commands";
 import { submitTicketFeedback } from "@/modules/tickets/feedback";
 import { followedTicketSummary, followTicket, roomOpenTickets, unfollowTicket } from "@/modules/tickets/followers";
@@ -724,6 +724,60 @@ suite("Service workflows through the runtime role", () => {
     expect(coordinatorUpdate).toHaveLength(0);
     await sql`update app.priority_targets set target_hours = null, target_working_days = 1 where priority = 'HIGH'`;
     await sql`update app.priority_targets set target_hours = 4 where priority = 'CRITICAL'`;
+  });
+
+  it("pelapor dapat berkomentar pada laporannya sampai laporan berakhir (PRD FR-016)", async () => {
+    const technicianMaster = (await sql<Array<{ id: string }>>`select id from app.technicians where user_id = ${actors.technician.id}`)[0];
+    const ticket = await actorTransaction(actors.reporter, (tx) => createTicket(tx, actors.reporter, {
+      room_id: tultRoomId, facility_id: null, title: "Proyektor kelas berkedip",
+      description: "Proyektor di depan kelas berkedip setiap beberapa menit.", urgent_flag: false, attachment_ids: [],
+    }, crypto.randomUUID()));
+    const triaged = await actorTransaction(actors.coordinator, (tx) => triageTicket(tx, actors.coordinator, ticket.id, {
+      action: "TRIAGE", category_id: electricalCategoryId, priority: "MEDIUM", expected_version: ticket.version,
+    }, crypto.randomUUID()));
+    const assigned = await actorTransaction(actors.coordinator, (tx) => assignTicket(tx, actors.coordinator, ticket.id, {
+      handler_type: "INTERNAL", internal_technician_id: technicianMaster.id, expected_version: triaged.version,
+    }, crypto.randomUUID()));
+    const started = await actorTransaction(actors.technician, (tx) => transitionTicket(tx, actors.technician, ticket.id, {
+      action: "START", expected_version: assigned.version,
+    }, crypto.randomUUID()));
+
+    // While the work runs, the reporter can still add details and the technician hears about them.
+    const comment = await actorTransaction(actors.reporter, (tx) => addComment(tx, actors.reporter, ticket.id, {
+      body: "Kedipnya makin sering setelah pukul sepuluh.", visibility: "PUBLIC",
+    }, crypto.randomUUID()));
+    expect(comment.visibility).toBe("PUBLIC");
+    const notice = await sql`select id from app.notifications where recipient_id = ${actors.technician.id} and event_key = ${`TICKET:COMMENT:${comment.id}`}`;
+    expect(notice).toHaveLength(1);
+    await expect(actorTransaction(actors.reporter, (tx) => addComment(tx, actors.reporter, ticket.id, {
+      body: "Catatan untuk tim saja.", visibility: "INTERNAL",
+    }, crypto.randomUUID()))).rejects.toMatchObject({ code: "FORBIDDEN_VISIBILITY" });
+
+    // Once the report ends, a comment is refused with that reason instead of "not found".
+    await actorTransaction(actors.coordinator, (tx) => transitionTicket(tx, actors.coordinator, ticket.id, {
+      action: "CANCEL", reason: "Proyektor diganti unit baru oleh bagian aset", expected_version: started.version,
+    }, crypto.randomUUID()));
+    await expect(actorTransaction(actors.reporter, (tx) => addComment(tx, actors.reporter, ticket.id, {
+      body: "Terima kasih.", visibility: "PUBLIC",
+    }, crypto.randomUUID()))).rejects.toMatchObject({ code: "TERMINAL_TICKET" });
+  });
+
+  it("tindakan pelapor dari halaman lama ditolak dengan alasan, bukan 'tidak ditemukan'", async () => {
+    const ticket = await actorTransaction(actors.reporter, (tx) => createTicket(tx, actors.reporter, {
+      room_id: tultRoomId, facility_id: null, title: "Kursi kelas patah",
+      description: "Satu kursi di barisan depan patah kakinya.", urgent_flag: false, attachment_ids: [],
+    }, crypto.randomUUID()));
+    const asked = await actorTransaction(actors.coordinator, (tx) => triageTicket(tx, actors.coordinator, ticket.id, {
+      action: "REQUEST_INFORMATION", question: "Kursi di meja nomor berapa?", expected_version: ticket.version,
+    }, crypto.randomUUID()));
+    await actorTransaction(actors.coordinator, (tx) => transitionTicket(tx, actors.coordinator, ticket.id, {
+      action: "CANCEL", reason: "Laporan ganda dengan tiket lain", expected_version: asked.version,
+    }, crypto.randomUUID()));
+
+    // The reporter answers from a page opened before the cancellation.
+    await expect(actorTransaction(actors.reporter, (tx) => supplyInformation(tx, actors.reporter, ticket.id, {
+      body: "Meja nomor tiga.", expected_version: asked.version, attachment_ids: [],
+    }, crypto.randomUUID()))).rejects.toMatchObject({ code: "INVALID_TICKET_STATE" });
   });
 
   it("pelapor menilai laporan yang ditutup sekali saja dan dapat membuat laporan lanjutan", async () => {

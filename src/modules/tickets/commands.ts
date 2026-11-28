@@ -64,6 +64,18 @@ async function lockedTicket(tx: TransactionSql, ticketId: string): Promise<Locke
     select id, ticket_number, title, reporter_id, status, version, origin_type
     from app.tickets where id = ${ticketId} for update
   `;
+  if (rows[0]) return rows[0];
+  // FOR UPDATE also applies the actor's UPDATE policy, so a report that has moved
+  // past the stages its reporter may change comes back empty although they can read it.
+  await readTicket(tx, ticketId);
+  throw new ApiError(409, "INVALID_TICKET_STATE", "Status laporan sudah berubah sehingga tindakan ini tidak tersedia lagi. Muat ulang halaman.");
+}
+
+async function readTicket(tx: TransactionSql, ticketId: string): Promise<LockedTicket> {
+  const rows = await tx<Array<LockedTicket>>`
+    select id, ticket_number, title, reporter_id, status, version, origin_type
+    from app.tickets where id = ${ticketId}
+  `;
   if (!rows[0]) throw new ApiError(404, "TICKET_NOT_FOUND", "Laporan tidak ditemukan.");
   return rows[0];
 }
@@ -655,7 +667,11 @@ export async function addComment(
   input: CommentInput,
   requestId: string,
 ) {
-  const ticket = await lockedTicket(tx, ticketId);
+  // A comment never changes the ticket. Reporters cannot lock their report once it moves
+  // past the stages they may change (see lockedTicket), yet PRD FR-016 lets them comment
+  // until it ends, so their check reads it without a lock. Staff keep the lock, which
+  // orders a comment after a concurrent closure.
+  const ticket = actor.role === "REPORTER" ? await readTicket(tx, ticketId) : await lockedTicket(tx, ticketId);
   if (["CLOSED", "REJECTED", "CANCELLED"].includes(ticket.status)) {
     throw new ApiError(409, "TERMINAL_TICKET", "Ticket yang sudah terminal tidak menerima komentar baru.");
   }
