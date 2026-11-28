@@ -127,6 +127,10 @@ test("alur terautentikasi laporan sampai CLOSED", async ({ page }, testInfo) => 
   const assigned = await mutate<{ version: number }>(page, `/api/v1/tickets/${ticket.id}/assignments`, {
     handler_type: "INTERNAL", internal_technician_id: technicianMaster!.id, expected_version: triaged.version,
   });
+  // PRD BR-011: internal work belongs to the assigned technician, so the coordinator gets no work forms.
+  await page.goto(`/app/tickets/${ticket.id}`);
+  await expect(page.getByText(/Pekerjaan teknisi internal dimulai, dicatat, dan diajukan oleh teknisi yang ditugaskan/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mulai pekerjaan" })).toHaveCount(0);
   await logout(page);
 
   await login(page, initialUsers.TECHNICIAN.email, changedPasswords.TECHNICIAN);
@@ -134,6 +138,8 @@ test("alur terautentikasi laporan sampai CLOSED", async ({ page }, testInfo) => 
   await expect(page.getByRole("heading", { level: 1, name: "Notifikasi Anda" })).toBeVisible();
   await expect(page.getByText(/Penugasan baru SIPEKA-/)).toBeVisible();
   await expect(page.getByText("Anda ditugaskan menangani: Lampu ruang uji tidak menyala")).toBeVisible();
+  await page.goto(`/app/tickets/${ticket.id}`);
+  await expect(page.getByRole("button", { name: "Mulai pekerjaan" })).toBeVisible();
   const started = await mutate<{ version: number }>(page, `/api/v1/tickets/${ticket.id}/transitions`, {
     action: "START", expected_version: assigned.version,
   });

@@ -15,6 +15,7 @@ import type {
   workLogSchema,
 } from "@/modules/tickets/schemas";
 import { assertExpectedVersion, reporterCanCancel, type TicketStatus } from "@/modules/tickets/domain";
+import { activeAssignment, canRecordWork, type ActiveAssignment } from "@/modules/tickets/work-handler";
 import type { z } from "zod";
 
 type CreateTicketInput = z.infer<typeof createTicketSchema>;
@@ -48,17 +49,6 @@ type LockedTicket = {
   origin_type: string;
 };
 
-type ActiveAssignment = {
-  id: string;
-  ticket_id: string;
-  handler_type: "INTERNAL" | "EXTERNAL";
-  internal_technician_id: string | null;
-  vendor_id: string | null;
-  external_technician_id: string | null;
-  technician_user_id: string | null;
-  handler_snapshot: Record<string, unknown>;
-};
-
 async function lockedTicket(tx: TransactionSql, ticketId: string): Promise<LockedTicket> {
   const rows = await tx<Array<LockedTicket>>`
     select id, ticket_number, title, reporter_id, status, version, origin_type
@@ -80,22 +70,13 @@ async function readTicket(tx: TransactionSql, ticketId: string): Promise<LockedT
   return rows[0];
 }
 
-async function activeAssignment(tx: TransactionSql, ticketId: string): Promise<ActiveAssignment | null> {
-  const rows = await tx<Array<ActiveAssignment>>`
-    select a.id, a.ticket_id, a.handler_type, a.internal_technician_id, a.vendor_id,
-      a.external_technician_id, tech.user_id as technician_user_id, a.handler_snapshot
-    from app.ticket_assignments a
-    left join app.technicians tech on tech.id = a.internal_technician_id
-    where a.ticket_id = ${ticketId} and a.status = 'ACTIVE'
-  `;
-  return rows[0] ?? null;
-}
-
 function assertActiveHandler(actor: Actor, assignment: ActiveAssignment | null): asserts assignment is ActiveAssignment {
   if (!assignment) throw new ApiError(409, "ACTIVE_ASSIGNMENT_REQUIRED", "Tidak ada penugasan aktif.");
-  if (actor.role === "TECHNICIAN" && assignment.technician_user_id !== actor.id) {
-    throw new ApiError(403, "NOT_ACTIVE_HANDLER", "Penugasan ini tidak lagi menjadi tanggung jawab Anda.");
+  if (canRecordWork(actor, assignment)) return;
+  if (actor.role === "COORDINATOR") {
+    throw new ApiError(403, "INTERNAL_WORK_BY_TECHNICIAN", "Pekerjaan penugasan internal dicatat oleh teknisi yang ditugaskan. Ganti pelaksana bila teknisi berhalangan.");
   }
+  throw new ApiError(403, "NOT_ACTIVE_HANDLER", "Penugasan ini tidak lagi menjadi tanggung jawab Anda.");
 }
 
 async function history(

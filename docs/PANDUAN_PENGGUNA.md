@@ -175,7 +175,7 @@ Setelah triage, Koordinator dapat:
 - memilih vendor eksternal;
 - mengganti pelaksana dengan alasan yang tercatat.
 
-Untuk pekerjaan vendor, Koordinator bertindak sebagai pencatat progres dan hasil karena vendor belum memiliki akun login.
+Untuk pekerjaan vendor, Koordinator bertindak sebagai pencatat progres dan hasil karena vendor belum memiliki akun login. Pekerjaan teknisi internal dimulai, dicatat, dan diajukan oleh teknisi yang ditugaskan; Koordinator tidak dapat mencatatnya atas nama teknisi. Bila teknisi berhalangan, pilih **Ganti pelaksana**.
 
 ### 5.3 Memverifikasi hasil
 

@@ -29,8 +29,13 @@ function ActionForm({ title, children, onSubmit, pending, tone = "secondary" }: 
 }
 
 export function TicketActions({
-  role, ticketId, status, version, buildingId, categoryId, serviceDomainId, pendingResolutionId, originType, targetAt,
-}: { role: Role; ticketId: string; status: string; version: number; buildingId?: string; categoryId?: string; serviceDomainId?: string; pendingResolutionId?: string; originType?: string; targetAt?: string }) {
+  role, recordsWork = false, ticketId, status, version, buildingId, categoryId, serviceDomainId, pendingResolutionId, originType, targetAt,
+}: {
+  role: Role;
+  /** True when the viewer is the active handler (PRD BR-011): the assigned technician, or a coordinator for vendor work. */
+  recordsWork?: boolean;
+  ticketId: string; status: string; version: number; buildingId?: string; categoryId?: string; serviceDomainId?: string; pendingResolutionId?: string; originType?: string; targetAt?: string;
+}) {
   const router = useRouter();
   const [confirm, confirmDialog] = useConfirm();
   const [categories, setCategories] = useState<Option[]>([]);
@@ -112,10 +117,14 @@ export function TicketActions({
         <input aria-label={status === "TRIAGED" ? "Catatan penugasan" : "Alasan pergantian"} className="form-control" name="reason" placeholder={status === "TRIAGED" ? "Catatan penugasan (opsional)" : "Alasan pergantian (wajib)"} required={status !== "TRIAGED"} />
       </ActionForm> : null}
 
-      {(role === "TECHNICIAN" || role === "COORDINATOR") && status === "ASSIGNED" ?
+      {!recordsWork && (role === "TECHNICIAN" || role === "COORDINATOR") && ["ASSIGNED", "IN_PROGRESS", "WAITING"].includes(status) ? <p className="text-sm text-[var(--foreground-muted)]">{role === "COORDINATOR"
+        ? "Pekerjaan teknisi internal dimulai, dicatat, dan diajukan oleh teknisi yang ditugaskan. Ganti pelaksana bila teknisi berhalangan."
+        : "Penugasan ini tidak lagi menjadi tanggung jawab Anda."}</p> : null}
+
+      {recordsWork && status === "ASSIGNED" ?
         <ActionForm title="Mulai pekerjaan" pending={pending} onSubmit={(_data, form) => void transition(form, "START")}><p className="text-sm text-[var(--foreground-muted)]">Waktu mulai pertama akan dicatat oleh server.</p></ActionForm> : null}
 
-      {(role === "TECHNICIAN" || role === "COORDINATOR") && status === "IN_PROGRESS" ? <>
+      {recordsWork && status === "IN_PROGRESS" ? <>
         <ActionForm title="Catat progres" pending={pending} onSubmit={(data, form) => void run(form, () => mutateApi(`/api/v1/tickets/${ticketId}/work-logs`, { event_type: data.get("event_type"), visibility: data.get("visibility"), description: data.get("description"), occurred_at: new Date().toISOString(), attachment_ids: [] }), "Catatan pekerjaan tersimpan.")}>
           <select aria-label="Jenis catatan" className="form-control" name="event_type"><option value="INSPECTION">Pemeriksaan</option><option value="PROGRESS">Progres</option><option value="ACTION">Tindakan</option></select>
           <select aria-label="Visibilitas" className="form-control" name="visibility"><option value="PUBLIC">Dapat dilihat pelapor</option><option value="INTERNAL">Internal tim</option></select>
@@ -137,7 +146,7 @@ export function TicketActions({
         </ActionForm>
       </> : null}
 
-      {(role === "TECHNICIAN" || role === "COORDINATOR") && status === "WAITING" ? <ActionForm title="Lanjutkan pekerjaan" pending={pending} onSubmit={(data, form) => void transition(form, "RESUME", { description: data.get("description") })}>
+      {recordsWork && status === "WAITING" ? <ActionForm title="Lanjutkan pekerjaan" pending={pending} onSubmit={(data, form) => void transition(form, "RESUME", { description: data.get("description") })}>
         <textarea aria-label="Alasan dilanjutkan" className="form-control min-h-20" name="description" required placeholder="Apa yang memungkinkan pekerjaan dilanjutkan?" />
       </ActionForm> : null}
 

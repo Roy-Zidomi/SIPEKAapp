@@ -17,6 +17,7 @@ import { labelOf, priorityLabels, resolutionStatusLabels, workLogTypeLabels } fr
 import { ticketFeedback, withinFeedbackWindow } from "@/modules/tickets/feedback";
 import { followedTicketSummary, type FollowedTicket } from "@/modules/tickets/followers";
 import { ticketDetail } from "@/modules/tickets/queries";
+import { activeAssignment as loadActiveAssignment, canRecordWork } from "@/modules/tickets/work-handler";
 import { formatDateTime } from "@/lib/format/datetime";
 
 export const metadata: Metadata = { title: "Detail laporan" };
@@ -71,6 +72,7 @@ export default async function TicketDetailPage({ params, searchParams }: { param
         followers: actor.role === "COORDINATOR"
           ? Number((await tx<Array<{ count: number }>>`select count(*)::int as count from app.ticket_followers where ticket_id = ${ticketId}`)[0]?.count ?? 0)
           : 0,
+        recordsWork: actor.role !== "REPORTER" && canRecordWork(actor, await loadActiveAssignment(tx, ticketId)),
       };
     } catch (error) {
       // Someone who follows this report may not read it, but may see its progress.
@@ -82,7 +84,7 @@ export default async function TicketDetailPage({ params, searchParams }: { param
     }
   }));
   if ("followed" in loaded && loaded.followed) return <FollowedTicketView ticket={loaded.followed} />;
-  const { detail, feedback, followers } = loaded;
+  const { detail, feedback, followers, recordsWork } = loaded;
   const ticket = detail.ticket;
   const activeAssignment = detail.assignments.find((item) => item.status === "ACTIVE");
   const pendingResolution = detail.resolutions.find((item) => item.status === "PENDING");
@@ -125,7 +127,7 @@ export default async function TicketDetailPage({ params, searchParams }: { param
         {detail.resolutions.length ? <section className="panel p-5 sm:p-6"><h2 className="text-lg font-semibold">Hasil dan verifikasi</h2><ul className="mt-4 grid gap-4">{detail.resolutions.map((resolution) => <li className="rounded-[var(--radius-control)] border border-[var(--border)] p-4" key={String(resolution.id)}><div className="flex justify-between gap-3"><strong>{labelOf(resolutionStatusLabels, resolution.status)}</strong><span className="text-xs text-[var(--foreground-muted)]">{formatDateTime(resolution.recorded_at, "—")}</span></div><p className="mt-3 text-sm"><strong>Tindakan:</strong> {String(resolution.action_summary)}</p><p className="mt-2 text-sm"><strong>Hasil uji:</strong> {String(resolution.test_result)}</p>{resolution.verification_notes ? <p className="mt-3 border-t border-[var(--border)] pt-3 text-sm"><strong>Verifikasi:</strong> {String(resolution.verification_notes)}</p> : null}</li>)}</ul></section> : null}
         <section className="panel p-5 sm:p-6"><h2 className="text-lg font-semibold">Percakapan</h2>{detail.comments.length ? <ul className="mt-4 grid gap-3">{detail.comments.map((comment) => <li className="rounded-[var(--radius-control)] bg-[var(--surface-muted)] p-4" key={String(comment.id)}><div className="flex justify-between gap-3 text-xs text-[var(--foreground-muted)]"><span>{String(comment.author_name ?? "Pengguna")}</span><span>{formatDateTime(comment.created_at, "—")}</span></div><p className="mt-2 whitespace-pre-wrap text-sm leading-6">{String(comment.body)}</p>{comment.visibility === "INTERNAL" ? <span className="badge badge-warning mt-2">Internal</span> : null}</li>)}</ul> : <p className="mt-3 text-sm text-[var(--foreground-muted)]">Belum ada komentar.</p>}{isTerminal ? <p className="mt-4 text-sm text-[var(--foreground-muted)]">Laporan sudah berakhir sehingga tidak menerima komentar baru.</p> : <CommentForm ticketId={ticketId} role={actor.role} />}</section>
       </div>
-      <div className="lg:sticky lg:top-6"><TicketActions role={actor.role} ticketId={ticketId} status={String(ticket.status)} version={Number(ticket.version)} buildingId={ticket.building_id ? String(ticket.building_id) : undefined} categoryId={ticket.category_id ? String(ticket.category_id) : undefined} serviceDomainId={String(ticket.service_domain_id)} pendingResolutionId={pendingResolution ? String(pendingResolution.id) : undefined} originType={String(ticket.origin_type)} targetAt={ticket.target_at ? (ticket.target_at as Date).toISOString() : undefined} /></div>
+      <div className="lg:sticky lg:top-6"><TicketActions role={actor.role} recordsWork={recordsWork} ticketId={ticketId} status={String(ticket.status)} version={Number(ticket.version)} buildingId={ticket.building_id ? String(ticket.building_id) : undefined} categoryId={ticket.category_id ? String(ticket.category_id) : undefined} serviceDomainId={String(ticket.service_domain_id)} pendingResolutionId={pendingResolution ? String(pendingResolution.id) : undefined} originType={String(ticket.origin_type)} targetAt={ticket.target_at ? (ticket.target_at as Date).toISOString() : undefined} /></div>
     </div>
   </div>;
 }

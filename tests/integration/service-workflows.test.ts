@@ -16,7 +16,7 @@ import { resourceWeekSchedule } from "@/modules/bookings/queries";
 import { createReadinessCheck } from "@/modules/readiness/commands";
 import { recurringProblems, roomHistory } from "@/modules/rooms/history";
 import {
-  addComment, assignTicket, createTicket, submitResolution, supplyInformation, transitionTicket, triageTicket, verifyResolution,
+  addComment, addWorkLog, assignTicket, createTicket, submitResolution, supplyInformation, transitionTicket, triageTicket, verifyResolution,
 } from "@/modules/tickets/commands";
 import { submitTicketFeedback } from "@/modules/tickets/feedback";
 import { followedTicketSummary, followTicket, roomOpenTickets, unfollowTicket } from "@/modules/tickets/followers";
@@ -395,6 +395,96 @@ suite("Service workflows through the runtime role", () => {
       returning id
     `);
     expect(direct).toHaveLength(0);
+  });
+
+  it("Koordinator tidak mencatat pekerjaan teknisi internal, di aplikasi maupun database (PRD BR-011)", async () => {
+    const technicians = await sql<Array<{ id: string; user_id: string }>>`
+      select id, user_id from app.technicians where user_id in ${sql([actors.technician.id, actors.technician2.id])}
+    `;
+    const technicianOf = (userId: string) => technicians.find((item) => item.user_id === userId)!.id;
+    const ticket = await actorTransaction(actors.reporter, (tx) => createTicket(tx, actors.reporter, {
+      room_id: tultRoomId, facility_id: null, title: "Lampu laboratorium mati",
+      description: "Dua lampu di laboratorium tidak menyala sejak kemarin.", urgent_flag: false, attachment_ids: [],
+    }, crypto.randomUUID()));
+    const triaged = await actorTransaction(actors.coordinator, (tx) => triageTicket(tx, actors.coordinator, ticket.id, {
+      action: "TRIAGE", category_id: electricalCategoryId, priority: "MEDIUM", expected_version: ticket.version,
+    }, crypto.randomUUID()));
+    const assigned = await actorTransaction(actors.coordinator, (tx) => assignTicket(tx, actors.coordinator, ticket.id, {
+      handler_type: "INTERNAL", internal_technician_id: technicianOf(actors.technician.id), expected_version: triaged.version,
+    }, crypto.randomUUID()));
+
+    // The application refuses with the reason; the database refuses a direct status change.
+    await expect(actorTransaction(actors.coordinator, (tx) => transitionTicket(tx, actors.coordinator, ticket.id, {
+      action: "START", expected_version: assigned.version,
+    }, crypto.randomUUID()))).rejects.toMatchObject({ code: "INTERNAL_WORK_BY_TECHNICIAN" });
+    await expect(actorTransaction(actors.coordinator, (tx) => tx`
+      update app.tickets set status = 'IN_PROGRESS', version = version + 1 where id = ${ticket.id}
+    `)).rejects.toMatchObject({ code: "42501" });
+
+    // The assigned technician starts. Neither the coordinator nor another technician can log or resolve it.
+    const started = await actorTransaction(actors.technician, (tx) => transitionTicket(tx, actors.technician, ticket.id, {
+      action: "START", expected_version: assigned.version,
+    }, crypto.randomUUID()));
+    expect(started.status).toBe("IN_PROGRESS");
+    await expect(actorTransaction(actors.coordinator, (tx) => addWorkLog(tx, actors.coordinator, ticket.id, {
+      event_type: "PROGRESS", visibility: "PUBLIC", description: "Dicatat atas nama teknisi.",
+      occurred_at: new Date().toISOString(), attachment_ids: [],
+    }, crypto.randomUUID()))).rejects.toMatchObject({ code: "INTERNAL_WORK_BY_TECHNICIAN" });
+    await expect(actorTransaction(actors.coordinator, (tx) => submitResolution(tx, actors.coordinator, ticket.id, {
+      action_summary: "Lampu diganti", test_result: "Lampu menyala", no_photo_reason: "Pengujian integrasi",
+      occurred_at: new Date().toISOString(), attachment_ids: [], expected_version: started.version,
+    }, crypto.randomUUID()))).rejects.toMatchObject({ code: "INTERNAL_WORK_BY_TECHNICIAN" });
+    const assignmentId = (await sql<Array<{ id: string }>>`
+      select id from app.ticket_assignments where ticket_id = ${ticket.id} and status = 'ACTIVE'
+    `)[0].id;
+    for (const outsider of [actors.coordinator, actors.technician2]) {
+      await expect(actorTransaction(outsider, (tx) => tx`
+        insert into app.work_logs (assignment_id, recorded_by, event_type, visibility, description, occurred_at, performer_snapshot)
+        values (${assignmentId}, ${outsider.id}, 'PROGRESS', 'PUBLIC', 'Bukan pelaksana aktif', clock_timestamp(), ${tx.json({ type: "INTERNAL" })})
+      `)).rejects.toMatchObject({ code: "42501" });
+    }
+    const resolution = await actorTransaction(actors.technician, (tx) => submitResolution(tx, actors.technician, ticket.id, {
+      action_summary: "Lampu diganti", test_result: "Lampu menyala", no_photo_reason: "Pengujian integrasi",
+      occurred_at: new Date().toISOString(), attachment_ids: [], expected_version: started.version,
+    }, crypto.randomUUID()));
+    expect(resolution.ticket_status).toBe("RESOLVED");
+  });
+
+  it("Koordinator mencatat pekerjaan vendor dari mulai sampai hasilnya diterima", async () => {
+    const vendorId = "60000000-0000-4000-8000-000000000001";
+    const ticket = await actorTransaction(actors.reporter, (tx) => createTicket(tx, actors.reporter, {
+      room_id: tultRoomId, facility_id: null, title: "Panel listrik berdengung",
+      description: "Panel listrik di lantai dasar berdengung keras sejak pagi.", urgent_flag: false, attachment_ids: [],
+    }, crypto.randomUUID()));
+    const triaged = await actorTransaction(actors.coordinator, (tx) => triageTicket(tx, actors.coordinator, ticket.id, {
+      action: "TRIAGE", category_id: electricalCategoryId, priority: "HIGH", expected_version: ticket.version,
+    }, crypto.randomUUID()));
+    const assigned = await actorTransaction(actors.coordinator, (tx) => assignTicket(tx, actors.coordinator, ticket.id, {
+      handler_type: "EXTERNAL", vendor_id: vendorId, external_technician_id: null, expected_version: triaged.version,
+    }, crypto.randomUUID()));
+
+    // Vendors have no account, so the coordinator records their work.
+    const started = await actorTransaction(actors.coordinator, (tx) => transitionTicket(tx, actors.coordinator, ticket.id, {
+      action: "START", expected_version: assigned.version,
+    }, crypto.randomUUID()));
+    await actorTransaction(actors.coordinator, (tx) => addWorkLog(tx, actors.coordinator, ticket.id, {
+      event_type: "INSPECTION", visibility: "PUBLIC", description: "Vendor memeriksa panel; kontaktor perlu diganti.",
+      occurred_at: new Date().toISOString(), attachment_ids: [],
+    }, crypto.randomUUID()));
+    const waiting = await actorTransaction(actors.coordinator, (tx) => transitionTicket(tx, actors.coordinator, ticket.id, {
+      action: "WAIT", reason_code: "VENDOR_SCHEDULE", description: "Vendor kembali besok membawa suku cadang.", expected_version: started.version,
+    }, crypto.randomUUID()));
+    const resumed = await actorTransaction(actors.coordinator, (tx) => transitionTicket(tx, actors.coordinator, ticket.id, {
+      action: "RESUME", description: "Vendor datang membawa suku cadang.", expected_version: waiting.version,
+    }, crypto.randomUUID()));
+    const resolution = await actorTransaction(actors.coordinator, (tx) => submitResolution(tx, actors.coordinator, ticket.id, {
+      action_summary: "Kontaktor panel diganti vendor", test_result: "Panel tidak berdengung lagi",
+      no_photo_reason: "Pengujian integrasi", occurred_at: new Date().toISOString(), attachment_ids: [], expected_version: resumed.version,
+    }, crypto.randomUUID()));
+    const verified = await actorTransaction(actors.coordinator, (tx) => verifyResolution(tx, actors.coordinator, resolution.id, {
+      decision: "ACCEPTED", notes: "Panel diperiksa ulang setelah penggantian.", verified_at: new Date().toISOString(), expected_version: resolution.version,
+    }, crypto.randomUUID()));
+    expect(verified.ticket_status).toBe("CLOSED");
   });
 
   it("ticket dan booking yang sedang berjalan tetap dapat diproses setelah master data dinonaktifkan", async () => {
