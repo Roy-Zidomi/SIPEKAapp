@@ -5,6 +5,7 @@ import {
   assertTransition,
   canPerform,
   canTransition,
+  reporterCanCancel,
   ticketStatuses,
 } from "@/modules/tickets/domain";
 
@@ -31,6 +32,10 @@ describe("ticket workflow", () => {
     expect(canPerform("ADMIN", "TRIAGE")).toBe(false);
     expect(canPerform("ADMIN", "VERIFY_RESOLUTION")).toBe(false);
     expect(canPerform("COORDINATOR", "VERIFY_RESOLUTION")).toBe(true);
+  });
+
+  it("pelapor dapat membatalkan sampai ada pelaksana (PRD FR-014)", () => {
+    expect(ticketStatuses.filter(reporterCanCancel)).toEqual(["SUBMITTED", "NEED_INFORMATION", "TRIAGED"]);
   });
 
   it("menolak stale write menggunakan expected_version", () => {

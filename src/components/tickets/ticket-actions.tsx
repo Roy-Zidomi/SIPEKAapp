@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useConfirm, type ConfirmOptions } from "@/components/ui/confirm-dialog";
 import { campusLocalToIso, campusLocalValue } from "@/lib/format/datetime";
 import { getApi, mutateApi } from "@/lib/http/client";
-import type { Role } from "@/modules/tickets/domain";
+import { reporterCanCancel, type Role } from "@/modules/tickets/domain";
 
 type Option = { id: string; code?: string; name: string; type?: string; vendor_id?: string | null; building_names?: string; category_names?: string };
 
@@ -159,7 +159,7 @@ export function TicketActions({
         <textarea aria-label="Alasan perubahan target" className="form-control min-h-20" minLength={5} name="reason" required placeholder="Alasan perubahan target, misalnya menunggu suku cadang dari vendor" />
       </ActionForm> : null}
 
-      {(role === "REPORTER" && ["SUBMITTED", "NEED_INFORMATION"].includes(status)) || (role === "COORDINATOR" && !["CLOSED", "REJECTED", "CANCELLED", "RESOLVED"].includes(status)) ? <ActionForm title="Batalkan laporan" tone="danger" pending={pending} onSubmit={(data, form) => void transition(form, "CANCEL", { reason: data.get("reason") }, {
+      {(role === "REPORTER" && reporterCanCancel(status)) || (role === "COORDINATOR" && !["CLOSED", "REJECTED", "CANCELLED", "RESOLVED"].includes(status)) ? <ActionForm title="Batalkan laporan" tone="danger" pending={pending} onSubmit={(data, form) => void transition(form, "CANCEL", { reason: data.get("reason") }, {
         title: "Batalkan laporan ini?",
         body: "Laporan berakhir dan tidak dapat dilanjutkan. Pihak terkait menerima alasan pembatalan.",
         confirmLabel: "Batalkan laporan",

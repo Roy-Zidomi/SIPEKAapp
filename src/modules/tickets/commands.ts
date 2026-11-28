@@ -14,7 +14,7 @@ import type {
   verificationSchema,
   workLogSchema,
 } from "@/modules/tickets/schemas";
-import { assertExpectedVersion, type TicketStatus } from "@/modules/tickets/domain";
+import { assertExpectedVersion, reporterCanCancel, type TicketStatus } from "@/modules/tickets/domain";
 import type { z } from "zod";
 
 type CreateTicketInput = z.infer<typeof createTicketSchema>;
@@ -498,7 +498,7 @@ export async function transitionTicket(
     `;
     await tx`update app.tickets set status = ${next}, version = version + 1 where id = ${ticketId}`;
   } else {
-    if (actor.role === "REPORTER" && (ticket.reporter_id !== actor.id || !["SUBMITTED", "NEED_INFORMATION"].includes(ticket.status))) {
+    if (actor.role === "REPORTER" && (ticket.reporter_id !== actor.id || !reporterCanCancel(ticket.status))) {
       throw new ApiError(403, "CANCELLATION_NOT_ALLOWED", "Laporan tidak dapat Anda batalkan pada tahap ini.");
     }
     if (["CLOSED", "REJECTED", "CANCELLED", "RESOLVED"].includes(ticket.status)) {

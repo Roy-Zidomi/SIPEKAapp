@@ -60,6 +60,13 @@ const actionRoles: Readonly<Record<TicketAction, readonly Role[]>> = {
   CANCEL: ["REPORTER", "COORDINATOR"],
 };
 
+/** PRD FR-014: a reporter may cancel their own report until someone is assigned. */
+const reporterCancellableStatuses: readonly string[] = ["SUBMITTED", "NEED_INFORMATION", "TRIAGED"] satisfies readonly TicketStatus[];
+
+export function reporterCanCancel(status: string): boolean {
+  return reporterCancellableStatuses.includes(status);
+}
+
 export function canTransition(from: TicketStatus, to: TicketStatus): boolean {
   return transitionGraph[from].includes(to);
 }

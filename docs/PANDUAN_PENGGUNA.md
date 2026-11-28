@@ -122,7 +122,7 @@ Pelapor dapat:
 - membaca catatan yang diperbolehkan untuk Pelapor;
 - menambahkan komentar publik;
 - mengirim informasi tambahan ketika status **Perlu informasi**;
-- membatalkan laporan ketika masih berstatus **Dikirim** atau **Perlu informasi**;
+- membatalkan laporan selama belum ada pelaksana, yaitu ketika berstatus **Dikirim**, **Perlu informasi**, atau **Ditriage**. Setelah teknisi atau vendor ditugaskan, pembatalan hanya dapat dilakukan Koordinator;
 - memberi **penilaian** bintang 1–5 dan komentar setelah laporan ditutup. Penilaian hanya dapat diberikan sekali, paling lambat 30 hari setelah laporan ditutup, dan hanya terlihat oleh Koordinator;
 - membuat **laporan lanjutan** bila masalah muncul lagi. Lokasi dan judul diisi dari laporan sebelumnya, dan kedua laporan saling terhubung.
 

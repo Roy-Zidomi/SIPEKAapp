@@ -356,6 +356,47 @@ suite("Service workflows through the runtime role", () => {
     expect(notifications).toContainEqual(expect.objectContaining({ recipient_id: actors.technician2.id, title: expect.stringContaining("Dibatalkan") }));
   });
 
+  it("pelapor dapat membatalkan laporan sampai ada pelaksana, sesudahnya hanya Koordinator", async () => {
+    const technicianMaster = (await sql<Array<{ id: string }>>`select id from app.technicians where user_id = ${actors.technician.id}`)[0];
+    const report = (title: string) => actorTransaction(actors.reporter, (tx) => createTicket(tx, actors.reporter, {
+      room_id: tultRoomId, facility_id: null, title, description: "Uraian laporan untuk uji pembatalan oleh pelapor.",
+      urgent_flag: false, attachment_ids: [],
+    }, crypto.randomUUID()));
+    const triage = (ticketId: string, version: number) => actorTransaction(actors.coordinator, (tx) => triageTicket(tx, actors.coordinator, ticketId, {
+      action: "TRIAGE", category_id: electricalCategoryId, priority: "LOW", expected_version: version,
+    }, crypto.randomUUID()));
+
+    // Triaged but not yet assigned (PRD FR-014): the reporter may still withdraw it, and coordinators are told.
+    const withdrawn = await report("Lampu koridor berkedip");
+    const triaged = await triage(withdrawn.id, withdrawn.version);
+    const cancelled = await actorTransaction(actors.reporter, (tx) => transitionTicket(tx, actors.reporter, withdrawn.id, {
+      action: "CANCEL", reason: "Lampu sudah normal kembali", expected_version: triaged.version,
+    }, crypto.randomUUID()));
+    expect(cancelled.status).toBe("CANCELLED");
+    const notice = await sql`
+      select id from app.notifications where recipient_id = ${actors.coordinator.id} and ticket_id = ${withdrawn.id} and title like '%Dibatalkan'
+    `;
+    expect(notice).toHaveLength(1);
+
+    // Once a handler is assigned, cancelling belongs to coordinators, in the application and in the database.
+    // The reporter's page may still show the button, so the refusal says the report has moved on.
+    const assignedTicket = await report("Stopkontak laboratorium rusak");
+    const triagedAgain = await triage(assignedTicket.id, assignedTicket.version);
+    const assigned = await actorTransaction(actors.coordinator, (tx) => assignTicket(tx, actors.coordinator, assignedTicket.id, {
+      handler_type: "INTERNAL", internal_technician_id: technicianMaster.id, expected_version: triagedAgain.version,
+    }, crypto.randomUUID()));
+    await expect(actorTransaction(actors.reporter, (tx) => transitionTicket(tx, actors.reporter, assignedTicket.id, {
+      action: "CANCEL", reason: "Tidak jadi diperbaiki", expected_version: triagedAgain.version,
+    }, crypto.randomUUID()))).rejects.toMatchObject({ code: "INVALID_TICKET_STATE" });
+    expect((await sql`select status from app.tickets where id = ${assignedTicket.id}`)[0].status).toBe(assigned.ticket_status);
+    const direct = await actorTransaction(actors.reporter, (tx) => tx`
+      update app.tickets set status = 'CANCELLED', terminal_reason = 'Langsung', terminated_at = clock_timestamp(), version = version + 1
+      where id = ${assignedTicket.id}
+      returning id
+    `);
+    expect(direct).toHaveLength(0);
+  });
+
   it("ticket dan booking yang sedang berjalan tetap dapat diproses setelah master data dinonaktifkan", async () => {
     const runId = crypto.randomUUID().slice(0, 8).toUpperCase();
     const categories = await sql<Array<{ id: string }>>`
