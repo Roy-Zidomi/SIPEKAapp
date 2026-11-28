@@ -3,7 +3,9 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const server = spawn(process.execPath, [resolve(root, "node_modules/next/dist/bin/next"), "dev", "--hostname", "127.0.0.1"], {
+// Same default and override as playwright.config.ts.
+const baseURL = new URL(process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000");
+const server = spawn(process.execPath, [resolve(root, "node_modules/next/dist/bin/next"), "dev", "--hostname", "127.0.0.1", "--port", baseURL.port], {
   cwd: root,
   env: process.env,
   stdio: ["ignore", "pipe", "pipe"],
@@ -18,7 +20,7 @@ async function waitForServer() {
   while (Date.now() < deadline) {
     if (server.exitCode !== null) throw new Error(`Next.js berhenti sebelum siap (exit ${server.exitCode}).`);
     try {
-      const response = await fetch("http://127.0.0.1:3000/api/v1/health", { signal: AbortSignal.timeout(1_000) });
+      const response = await fetch(new URL("/api/v1/health", baseURL), { signal: AbortSignal.timeout(1_000) });
       if (response.ok) return;
     } catch {
       // Server masih melakukan bootstrap.

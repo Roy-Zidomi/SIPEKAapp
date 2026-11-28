@@ -68,6 +68,8 @@ npm run test:e2e
 
 `npm run verify` menjalankan lint, type-check, unit test, lalu production build. Uji database dan E2E memerlukan Docker/Supabase lokal; browser Playwright dipasang sekali dengan `npx playwright install chromium`.
 
+E2E memakai port 3000. Bila port itu sudah dipakai aplikasi lain, isi `PLAYWRIGHT_BASE_URL` dan `APP_ORIGIN` dengan alamat yang sama pada port lain, misalnya `http://127.0.0.1:3100`, sebelum menjalankan `npm run test:e2e`.
+
 ## Deployment demo Rp0
 
 Target paling sederhana adalah Vercel untuk Next.js dan satu project Supabase Free untuk Auth, PostgreSQL, serta Storage. Langkah lengkap dan guardrail terdapat di [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).

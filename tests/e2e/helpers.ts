@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 export const adminEmail = process.env.E2E_ADMIN_EMAIL;
 export const adminPassword = process.env.E2E_ADMIN_PASSWORD;
-export const origin = "http://127.0.0.1:3000";
+export const origin = new URL(process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000").origin;
 // One documentation-range address per run keeps the login rate limit per test run.
 const testNetwork = `198.51.100.${Math.floor(Math.random() * 200) + 1}`;
 
