@@ -71,6 +71,8 @@ const actions: Record<string, { label: string; category: ActivityCategory }> = {
   MASTER_UPDATED: { label: "Data induk diubah", category: "admin" },
   SERVICE_SETTINGS_UPDATED: { label: "Pengaturan layanan diubah", category: "admin" },
   PRIORITY_TARGETS_UPDATED: { label: "Target waktu prioritas diubah", category: "admin" },
+  SERVICE_HOLIDAY_ADDED: { label: "Hari libur layanan ditambahkan", category: "admin" },
+  SERVICE_HOLIDAY_REMOVED: { label: "Hari libur layanan dihapus", category: "admin" },
   ATTACHMENT_CLEANUP: { label: "Lampiran terbengkalai dibersihkan", category: "admin" },
   DATA_EXPORTED: { label: "Data diekspor", category: "admin" },
 

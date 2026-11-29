@@ -69,3 +69,6 @@ export type PriorityTarget = { priority: string; target_hours: number | null; ta
 export function describeTarget(target: Pick<PriorityTarget, "target_hours" | "target_working_days">): string {
   return target.target_hours !== null ? `${target.target_hours} jam` : `${target.target_working_days} hari kerja`;
 }
+
+/** A campus day off that working-day targets skip, besides Saturday and Sunday. */
+export type ServiceHoliday = { holiday_date: string; name: string };

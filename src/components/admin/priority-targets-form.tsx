@@ -45,7 +45,7 @@ export function PriorityTargetsForm({ targets }: { targets: PriorityTarget[] }) 
         </div>
       </fieldset>)}
     </div>
-    <p className="text-sm text-[var(--foreground-muted)]">Dihitung sejak laporan dikirim. Hari kerja adalah Senin–Jumat WIB, tanpa memperhitungkan hari libur nasional. Tenggat disimpan pada setiap laporan saat triage, sehingga perubahan di sini tidak menggeser tenggat laporan yang sudah berjalan.</p>
+    <p className="text-sm text-[var(--foreground-muted)]">Dihitung sejak laporan dikirim. Hari kerja adalah Senin–Jumat WIB di luar hari libur layanan di bawah. Tenggat disimpan pada setiap laporan saat triage, sehingga perubahan di sini tidak menggeser tenggat laporan yang sudah berjalan.</p>
     {error ? <p className="alert alert-error" role="alert">{error}</p> : null}
     {notice ? <p className="alert alert-info" role="status">{notice}</p> : null}
     <button className="button button-primary justify-self-start" disabled={pending} type="submit">{pending ? "Menyimpan…" : "Simpan target waktu"}</button>

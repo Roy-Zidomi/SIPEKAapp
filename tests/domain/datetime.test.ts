@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  addCalendarDays, calendarWeekday, campusDayAndMinutes, campusLocalToIso, campusWeekStart, formatDate, formatDateTime,
+  addCalendarDays, calendarWeekday, campusDayAndMinutes, campusLocalToIso, campusWeekStart, formatCalendarDay, formatDate, formatDateTime,
 } from "@/lib/format/datetime";
 
 describe("campus time", () => {
+  it("menulis hari kalender lengkap dengan nama harinya tanpa bergeser zona waktu", () => {
+    expect(formatCalendarDay("2026-12-25")).toBe("Jumat, 25 Desember 2026");
+    expect(formatCalendarDay("2027-01-01")).toBe("Jumat, 1 Januari 2027");
+    expect(formatCalendarDay("bukan-tanggal")).toBe("bukan-tanggal");
+  });
+
   it("menafsirkan input datetime-local sebagai WIB, bukan zona perangkat", () => {
     expect(campusLocalToIso("2026-10-09T08:30")).toBe("2026-10-09T01:30:00.000Z");
     expect(campusLocalToIso("2026-10-09T00:15")).toBe("2026-10-08T17:15:00.000Z");

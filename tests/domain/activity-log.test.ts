@@ -20,6 +20,7 @@ describe("katalog log aktivitas", () => {
 
   it("mengelompokkan aksi per kategori tanpa tumpang tindih", () => {
     expect(actionsInCategory("bookings")).toEqual(expect.arrayContaining(["BOOKING_APPROVE", "RESOURCE_BLACKOUT_DELETED"]));
+    expect(actionsInCategory("admin")).toEqual(expect.arrayContaining(["SERVICE_HOLIDAY_ADDED", "SERVICE_HOLIDAY_REMOVED"]));
     expect(actionsInCategory("automation")).toEqual(["HOUSEKEEPING_JOB", "LOAN_REMINDER_JOB"]);
     expect(actionsInCategory("tickets")).not.toContain("BOOKING_APPROVE");
     expect(isActivityCategory("bookings")).toBe(true);

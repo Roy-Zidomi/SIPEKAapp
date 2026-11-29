@@ -5,12 +5,13 @@ import { ActivationToggle } from "@/components/admin/activation-toggle";
 import { AssetStatusActions } from "@/components/admin/asset-status-actions";
 import { PriorityTargetsForm } from "@/components/admin/priority-targets-form";
 import { ReadinessTemplateForm } from "@/components/admin/readiness-template-form";
+import { ServiceHolidays } from "@/components/admin/service-holidays";
 import { BookableResourceForm } from "@/components/admin/bookable-resource-form";
 import { EquipmentCatalogForms } from "@/components/admin/equipment-catalog-forms";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { assetConditionLabels, assetStatusLabels, labelOf, ticketStatusLabels } from "@/lib/labels";
-import { listPriorityTargets } from "@/modules/tickets/target-settings";
+import { holidayWindow, listPriorityTargets, listServiceHolidays } from "@/modules/tickets/target-settings";
 
 const assetStatusBadges: Record<string, string> = {
   AVAILABLE: "badge-success",
@@ -28,8 +29,10 @@ function ActiveBadge({ active }: { active: unknown }) {
 
 export default async function AdminServicesPage() {
   const actor = await requirePageActor(["ADMIN"]);
-  const { targets, templates, rooms, features, resources, equipmentTypes, equipmentAssets, facilityCategories } = await withActorTransaction(actor, async (tx) => ({
+  const holidayRange = holidayWindow();
+  const { targets, holidays, templates, rooms, features, resources, equipmentTypes, equipmentAssets, facilityCategories } = await withActorTransaction(actor, async (tx) => ({
     targets: await listPriorityTargets(tx),
+    holidays: await listServiceHolidays(tx, holidayRange.earliest),
     templates: await tx`
       select template.id, template.code, template.name, template.version,
         template.valid_for_minutes, template.is_active,
@@ -94,14 +97,17 @@ export default async function AdminServicesPage() {
   const inServiceAssets = equipmentAssets.filter((asset) => asset.status !== "RETIRED");
   const retiredAssets = equipmentAssets.filter((asset) => asset.status === "RETIRED");
   const maintenanceCount = equipmentAssets.filter((asset) => asset.status === "MAINTENANCE").length;
+  const upcomingHolidays = holidays.filter((holiday) => holiday.holiday_date >= holidayRange.today);
+  const pastHolidays = holidays.filter((holiday) => holiday.holiday_date < holidayRange.today).reverse();
 
   return <div className="grid gap-6">
     <div>
       <p className="eyebrow">Administrasi layanan</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">Layanan dan katalog</h1>
-      <p className="mt-3 max-w-3xl leading-7 text-[var(--foreground-muted)]">Atur target waktu penyelesaian, checklist kesiapan ruang, ruang yang dapat dipesan, dan inventaris alat pinjaman. Katalog tidak dihapus; nonaktifkan bila tidak lagi dipakai.</p>
+      <p className="mt-3 max-w-3xl leading-7 text-[var(--foreground-muted)]">Atur target waktu penyelesaian dan hari libur, checklist kesiapan ruang, ruang yang dapat dipesan, dan inventaris alat pinjaman. Katalog tidak dihapus; nonaktifkan bila tidak lagi dipakai.</p>
       <nav aria-label="Bagian halaman" className="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
         <a className="status-chip" href="#target">Target waktu</a>
+        <a className="status-chip" href="#libur">Hari libur</a>
         <a className="status-chip" href="#kesiapan">Kesiapan ruang</a>
         <a className="status-chip" href="#booking">Ruang booking</a>
         <a className="status-chip" href="#alat">Alat pinjaman{maintenanceCount ? ` · ${maintenanceCount} perawatan` : ""}</a>
@@ -109,6 +115,7 @@ export default async function AdminServicesPage() {
     </div>
 
     <section className="panel scroll-mt-6 p-5 sm:p-6" id="target"><h2 className="text-xl font-semibold">Target waktu penyelesaian</h2><p className="mb-5 mt-2 text-sm text-[var(--foreground-muted)]">Pelapor melihat target ini pada progres laporannya, dan Koordinator memantau laporan yang mendekati atau melewati batas.</p><PriorityTargetsForm targets={targets} /></section>
+    <section className="panel scroll-mt-6 p-5 sm:p-6" id="libur"><h2 className="text-xl font-semibold">Hari libur layanan</h2><p className="mb-5 mt-2 text-sm text-[var(--foreground-muted)]">Target dalam hari kerja melewati tanggal-tanggal ini selain Sabtu dan Minggu, misalnya libur nasional, cuti bersama, atau libur kampus. Hari libur berlaku untuk tenggat yang dihitung setelah disimpan; tenggat laporan yang sudah berjalan tidak bergeser.</p><ServiceHolidays earliest={holidayRange.earliest} latest={holidayRange.latest} past={pastHolidays} upcoming={upcomingHolidays} /></section>
 
     <section className="panel overflow-hidden scroll-mt-6" id="kesiapan"><div className="border-b border-[var(--border)] p-5"><h2 className="text-xl font-semibold">Template kesiapan ruang</h2><p className="mt-1 text-sm text-[var(--foreground-muted)]">Setiap temuan checklist terhubung dengan kategori laporan fasilitas.</p></div>{templates.length ? <ul className="divide-y divide-[var(--border)]">{templates.map((template) => <li className="grid gap-2 p-4 sm:grid-cols-[1fr_auto] sm:items-center" key={String(template.id)}><div><strong>{String(template.name)}</strong><p className="mt-1 font-mono text-xs text-[var(--foreground-muted)]">{String(template.code)} v{String(template.version)}</p></div><p className="text-sm text-[var(--foreground-muted)]">{String(template.item_count)} item, {String(template.room_count)} ruangan, berlaku {String(template.valid_for_minutes)} menit</p></li>)}</ul> : <p className="p-6 text-sm text-[var(--foreground-muted)]">Belum ada template.</p>}</section>
     <section className="panel p-5 sm:p-6"><h2 className="text-xl font-semibold">Buat template baru</h2><p className="mb-5 mt-2 text-sm text-[var(--foreground-muted)]">Template yang sudah digunakan tidak dapat diubah. Buat versi baru bila checklist perlu diperbarui.</p><ReadinessTemplateForm /></section>

@@ -100,6 +100,14 @@ export function addCalendarDays(day: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+// A calendar day carries no time, so it is formatted at UTC midnight in UTC.
+const calendarDayFormat = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/** "Jumat, 25 Desember 2026" for the calendar day "2026-12-25"; anything else is returned as given. */
+export function formatCalendarDay(day: string): string {
+  return isCalendarDay(day) ? calendarDayFormat.format(new Date(`${day}T00:00:00Z`)) : day;
+}
+
 /** Day of week of a calendar day string, 0 = Sunday as in PostgreSQL `extract(dow)`. */
 export function calendarWeekday(day: string): number {
   return new Date(`${day}T00:00:00Z`).getUTCDay();

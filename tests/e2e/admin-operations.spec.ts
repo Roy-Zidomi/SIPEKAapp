@@ -139,3 +139,38 @@ test("Admin mengunduh log aktivitas sebagai CSV dan unduhan itu ikut tercatat", 
 
   await mutate(page, `/api/v1/admin/master-data/rooms/${room.id}`, { is_active: false, reason: "Selesai pengujian E2E" }, "PATCH");
 });
+
+test("Admin mencatat hari libur layanan lalu menghapusnya, dan keduanya tercatat di log aktivitas", async ({ page }, testInfo) => {
+  test.skip(!adminEmail || !adminPassword, "Kredensial admin E2E tidak tersedia.");
+  test.skip(testInfo.project.name.includes("mobile"), "Workflow mutasi dijalankan satu kali pada project desktop.");
+  test.setTimeout(90_000);
+
+  // A random day 400 to 700 days ahead, so runs sharing one database rarely pick the same date.
+  const day = new Date(Date.now() + (400 + Math.floor(Math.random() * 300)) * 86_400_000).toISOString().slice(0, 10);
+  const name = `Libur kampus E2E ${Date.now().toString(36)}`;
+  await login(page, adminEmail!, adminPassword!);
+  await page.goto("/app/admin/services#libur");
+  const holidays = page.locator("#libur");
+  await holidays.getByLabel("Tanggal", { exact: true }).fill(day);
+  await holidays.getByLabel("Keterangan", { exact: true }).fill(name);
+  await holidays.getByRole("button", { name: "Tambah hari libur" }).click();
+  await expect(holidays.getByRole("status")).toContainText("dicatat sebagai hari libur");
+  const entry = holidays.getByRole("listitem").filter({ hasText: name });
+  await expect(entry).toBeVisible();
+
+  // The same date again is refused at the date field.
+  await holidays.getByLabel("Tanggal", { exact: true }).fill(day);
+  await holidays.getByLabel("Keterangan", { exact: true }).fill(`${name} ulang`);
+  await holidays.getByRole("button", { name: "Tambah hari libur" }).click();
+  await expect(holidays.getByRole("alert")).toHaveText("Tanggal ini sudah tercatat sebagai hari libur.");
+  await expect(holidays.getByLabel("Tanggal", { exact: true })).toHaveAttribute("aria-invalid", "true");
+
+  await entry.getByRole("button", { name: /^Hapus hari libur/ }).click();
+  await page.getByRole("dialog", { name: /^Hapus hari libur/ }).getByRole("button", { name: "Hapus hari libur" }).click();
+  await expect(holidays.getByRole("status")).toContainText("dihapus");
+  await expect(holidays.getByRole("listitem").filter({ hasText: name })).toHaveCount(0);
+
+  await page.goto("/app/admin/activity?category=admin");
+  await expect(page.locator("li", { hasText: "Hari libur layanan ditambahkan" }).filter({ hasText: day }).first()).toBeVisible();
+  await expect(page.locator("li", { hasText: "Hari libur layanan dihapus" }).filter({ hasText: day }).first()).toBeVisible();
+});

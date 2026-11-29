@@ -483,6 +483,62 @@ paths:
     patch:
       tags: [Admin]
       responses: { "200": { description: Service settings updated and audited } }
+  /admin/priority-targets:
+    get:
+      tags: [Admin]
+      description: Target resolution time per priority, for Admins and Coordinators.
+      responses: { "200": { description: "Four targets, CRITICAL first: { items: [PriorityTarget] }" } }
+    put:
+      tags: [Admin]
+      description: >-
+        Replaces the four targets (Admin only). Each sets hours or working days, not both. Due times already on
+        tickets stay; tickets triaged afterwards use the new rule. Audited as PRIORITY_TARGETS_UPDATED.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targets]
+              properties:
+                targets: { type: array, minItems: 4, maxItems: 4, items: { $ref: "#/components/schemas/PriorityTarget" } }
+      responses:
+        "200": { description: Targets replaced and audited }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/service-holidays:
+    get:
+      tags: [Admin]
+      description: Campus holidays from one year back onwards, earliest first, for Admins and Coordinators.
+      responses: { "200": { description: "{ items: [ServiceHoliday] }" } }
+    post:
+      tags: [Admin]
+      description: >-
+        Records a campus holiday (Admin only). Working-day targets computed afterwards skip it besides Saturday and
+        Sunday; due times already on tickets stay. The date must lie from one year back to two years ahead in campus
+        time (HOLIDAY_OUT_OF_RANGE) and be recorded once (SERVICE_HOLIDAY_EXISTS). Audited as SERVICE_HOLIDAY_ADDED.
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ServiceHoliday" }
+      responses:
+        "201": { description: Holiday recorded }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/service-holidays/{day}:
+    delete:
+      tags: [Admin]
+      description: >-
+        Removes a holiday entered by mistake (Admin only), from today onwards; one that has passed is kept as history
+        (SERVICE_HOLIDAY_PASSED). Due times already on tickets stay. Audited as SERVICE_HOLIDAY_REMOVED.
+      parameters:
+        - { in: path, name: day, required: true, schema: { type: string, format: date } }
+      responses:
+        "200": { description: Holiday removed }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
   /admin/bookable-resources/{resourceId}/policy:
     put:
       tags: [Admin, Bookings]
@@ -658,6 +714,20 @@ components:
     TicketStatus:
       type: string
       enum: [SUBMITTED, NEED_INFORMATION, TRIAGED, ASSIGNED, IN_PROGRESS, WAITING, RESOLVED, CLOSED, REJECTED, CANCELLED]
+    PriorityTarget:
+      type: object
+      required: [priority, target_hours, target_working_days]
+      description: Exactly one of target_hours and target_working_days is set.
+      properties:
+        priority: { type: string, enum: [CRITICAL, HIGH, MEDIUM, LOW] }
+        target_hours: { type: [integer, "null"], minimum: 1, maximum: 720 }
+        target_working_days: { type: [integer, "null"], minimum: 1, maximum: 60, description: Monday to Friday in campus time, skipping recorded holidays }
+    ServiceHoliday:
+      type: object
+      required: [holiday_date, name]
+      properties:
+        holiday_date: { type: string, format: date, description: Campus calendar day }
+        name: { type: string, minLength: 3, maxLength: 120, examples: [Hari Raya Natal] }
     TicketListPage:
       type: object
       required: [data, request_id]

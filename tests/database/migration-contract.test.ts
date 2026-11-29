@@ -19,6 +19,7 @@ const notificationIdempotencyMigration = readFileSync(resolve("supabase/migratio
 const pushMonitoringMigration = readFileSync(resolve("supabase/migrations/202610070014_push_delivery_admin_monitoring.sql"), "utf8");
 const resourceManagementMigration = readFileSync(resolve("supabase/migrations/202610290026_booking_resource_management.sql"), "utf8");
 const activityBrowsingMigration = readFileSync(resolve("supabase/migrations/202610290027_activity_log_browsing.sql"), "utf8");
+const holidayMigration = readFileSync(resolve("supabase/migrations/202611290031_service_holidays.sql"), "utf8");
 
 describe("database migration contract", () => {
   it("menyimpan domain pada schema privat dan menutup akses browser langsung", () => {
@@ -143,6 +144,16 @@ describe("database migration contract", () => {
     expect(activityBrowsingMigration).toContain("activity_logs (created_at desc, id desc)");
     expect(activityBrowsingMigration).toContain("activity_logs (actor_id, created_at desc) where actor_id is not null");
     expect(activityBrowsingMigration).not.toMatch(/grant|policy/i);
+  });
+
+  it("melewati hari libur yang dicatat Admin saat menghitung hari kerja", () => {
+    expect(holidayMigration).toContain("create table app.service_holidays");
+    expect(holidayMigration).toMatch(/create policy service_holidays_admin_insert[\s\S]+app\.current_actor_role\(\) = 'ADMIN' and created_by = app\.current_actor_id\(\)/);
+    expect(holidayMigration).toMatch(/create policy service_holidays_admin_delete[\s\S]+using \(app\.current_actor_role\(\) = 'ADMIN'\)/);
+    expect(holidayMigration).toContain("grant select, insert, delete on app.service_holidays to fixflow_runtime");
+    expect(holidayMigration).not.toMatch(/grant[^;]*update[^;]*service_holidays/);
+    expect(holidayMigration).toContain("create or replace function app.add_working_days(p_from timestamptz, p_days integer)");
+    expect(holidayMigration).toContain("where holiday.holiday_date = local_time::date");
   });
 
   it("membatasi monitoring outbox push hanya untuk Administrator", () => {

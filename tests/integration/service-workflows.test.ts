@@ -22,7 +22,10 @@ import { duplicateCandidates, duplicateCount, duplicateTarget, ticketDetail } fr
 import { submitTicketFeedback } from "@/modules/tickets/feedback";
 import { followedTicketSummary, followTicket, roomOpenTickets, unfollowTicket } from "@/modules/tickets/followers";
 import { listTickets, parseTicketFilters } from "@/modules/tickets/list";
-import { reviseTicketTarget, updatePriorityTargets } from "@/modules/tickets/target-settings";
+import {
+  addServiceHoliday, holidayWindow, listServiceHolidays, removeServiceHoliday, reviseTicketTarget, updatePriorityTargets,
+} from "@/modules/tickets/target-settings";
+import { addCalendarDays, calendarWeekday } from "@/lib/format/datetime";
 
 const run = process.env.RUN_DB_INTEGRATION === "1";
 const suite = run ? describe : describe.skip;
@@ -856,6 +859,73 @@ suite("Service workflows through the runtime role", () => {
     expect(coordinatorUpdate).toHaveLength(0);
     await sql`update app.priority_targets set target_hours = null, target_working_days = 1 where priority = 'HIGH'`;
     await sql`update app.priority_targets set target_hours = 4 where priority = 'CRITICAL'`;
+  });
+
+  it("hari libur yang dicatat Admin dilewati target hari kerja yang dihitung setelahnya", async () => {
+    // A Friday about 200 days back and the Monday after it: an Admin entering a holiday late, for reports
+    // filed before it and triaged after. Old dates keep these test reports off the top of "newest" lists.
+    const { today } = holidayWindow();
+    const earlier = addCalendarDays(today, -200);
+    const friday = addCalendarDays(earlier, -((calendarWeekday(earlier) - 5 + 7) % 7));
+    const monday = addCalendarDays(friday, 3);
+    const upcoming = addCalendarDays(today, 150);
+    const fridayTen = `${friday}T10:00:00+07:00`;
+    const dueAt = async (days: number) => (await sql<Array<{ due: Date }>>`select app.add_working_days(${fridayTen}::timestamptz, ${days}) as due`)[0].due;
+    const runId = crypto.randomUUID().slice(0, 8);
+    const insertHigh = async (title: string) => (await sql<Array<{ id: string; target_due_at: Date; target_basis: string }>>`
+      insert into app.tickets (reporter_id, room_id, category_id, title, description, priority, status, location_snapshot, submitted_at)
+      values (${actors.reporter.id}, ${tultRoomId}, ${electricalCategoryId}, ${`${title} ${runId}`},
+        'Uraian laporan untuk pengujian hari libur.', 'HIGH', 'TRIAGED', ${sql.json({ room: { name: "TULT" } })}, ${fridayTen})
+      returning id, target_due_at, target_basis
+    `)[0];
+    await sql`update app.priority_targets set target_hours = null, target_working_days = 1 where priority = 'HIGH'`;
+
+    try {
+      expect((await dueAt(1)).toISOString()).toBe(new Date(`${monday}T10:00:00+07:00`).toISOString());
+      const before = await insertHigh("Laporan sebelum hari libur");
+      expect(before.target_due_at.toISOString()).toBe(new Date(`${monday}T10:00:00+07:00`).toISOString());
+
+      // Only an Admin records a holiday, and each date once.
+      await expect(actorTransaction(actors.coordinator, (tx) => addServiceHoliday(tx, actors.coordinator, {
+        holiday_date: monday, name: "Libur uji koordinator",
+      }, crypto.randomUUID()))).rejects.toThrow(/row-level security/);
+      const requestId = crypto.randomUUID();
+      const added = await actorTransaction(actors.admin, (tx) => addServiceHoliday(tx, actors.admin, { holiday_date: monday, name: "Cuti bersama uji" }, requestId));
+      expect(added).toEqual({ holiday_date: monday, name: "Cuti bersama uji" });
+      await expect(actorTransaction(actors.admin, (tx) => addServiceHoliday(tx, actors.admin, {
+        holiday_date: monday, name: "Cuti bersama kedua",
+      }, crypto.randomUUID()))).rejects.toMatchObject({ code: "SERVICE_HOLIDAY_EXISTS" });
+      await expect(actorTransaction(actors.admin, (tx) => addServiceHoliday(tx, actors.admin, {
+        holiday_date: addCalendarDays(holidayWindow().today, 731), name: "Tahun salah ketik",
+      }, crypto.randomUUID()))).rejects.toMatchObject({ code: "HOLIDAY_OUT_OF_RANGE" });
+      const audit = await sql`select resource_id, safe_changes from app.activity_logs where action = 'SERVICE_HOLIDAY_ADDED' and request_id = ${requestId}`;
+      expect(audit).toEqual([{ resource_id: monday, safe_changes: { holiday_date: monday, name: "Cuti bersama uji" } }]);
+      const seen = await actorTransaction(actors.coordinator, (tx) => listServiceHolidays(tx, friday));
+      expect(seen).toContainEqual({ holiday_date: monday, name: "Cuti bersama uji" });
+
+      // Working days now skip Monday. The earlier ticket keeps its due time (PRD BR-023); a new one gets Tuesday.
+      expect((await dueAt(1)).toISOString()).toBe(new Date(`${addCalendarDays(monday, 1)}T10:00:00+07:00`).toISOString());
+      expect((await dueAt(3)).toISOString()).toBe(new Date(`${addCalendarDays(monday, 3)}T10:00:00+07:00`).toISOString());
+      const kept = await sql<Array<{ target_due_at: Date }>>`select target_due_at from app.tickets where id = ${before.id}`;
+      expect(kept[0].target_due_at.toISOString()).toBe(before.target_due_at.toISOString());
+      const after = await insertHigh("Laporan setelah hari libur");
+      expect(after.target_due_at.toISOString()).toBe(new Date(`${addCalendarDays(monday, 1)}T10:00:00+07:00`).toISOString());
+      expect(after.target_basis).toBe("1 hari kerja");
+
+      // A holiday that has passed stays as history; an upcoming one entered by mistake can be removed.
+      await expect(actorTransaction(actors.admin, (tx) => removeServiceHoliday(tx, actors.admin, monday, crypto.randomUUID())))
+        .rejects.toMatchObject({ code: "SERVICE_HOLIDAY_PASSED" });
+      await actorTransaction(actors.admin, (tx) => addServiceHoliday(tx, actors.admin, { holiday_date: upcoming, name: "Libur kampus uji" }, crypto.randomUUID()));
+      const removeRequest = crypto.randomUUID();
+      const removed = await actorTransaction(actors.admin, (tx) => removeServiceHoliday(tx, actors.admin, upcoming, removeRequest));
+      expect(removed).toEqual({ holiday_date: upcoming, name: "Libur kampus uji" });
+      await expect(actorTransaction(actors.admin, (tx) => removeServiceHoliday(tx, actors.admin, upcoming, crypto.randomUUID())))
+        .rejects.toMatchObject({ code: "SERVICE_HOLIDAY_NOT_FOUND" });
+      const removedLog = await sql`select resource_id from app.activity_logs where action = 'SERVICE_HOLIDAY_REMOVED' and request_id = ${removeRequest}`;
+      expect(removedLog).toEqual([{ resource_id: upcoming }]);
+    } finally {
+      await sql`delete from app.service_holidays where holiday_date in (${monday}::date, ${upcoming}::date)`;
+    }
   });
 
   it("pelapor dapat berkomentar pada laporannya sampai laporan berakhir (PRD FR-016)", async () => {
