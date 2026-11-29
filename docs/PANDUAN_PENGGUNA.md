@@ -99,6 +99,12 @@ Gangguan yang sedang ditangani dan pemeliharaan terjadwal diumumkan oleh Koordin
 
 Bila masalah Anda sama dengan pengumuman yang berlaku, tim sudah mengetahuinya dan Anda tidak perlu melapor lagi. Pengumuman tidak dikirim sebagai notifikasi, push, atau email per akun.
 
+### 3.4 Tampilan terang dan gelap
+
+Pilih **Terang**, **Gelap**, atau **Sistem** di bagian bawah menu navigasi, di atas tombol **Keluar**. Di ponsel, pilihan ini ada di menu yang dibuka dari tombol menu di kiri atas. **Sistem** menjadi pilihan awal dan mengikuti pengaturan perangkat, misalnya otomatis gelap pada malam hari bila perangkat diatur begitu.
+
+Pilihan disimpan di browser dan perangkat yang dipakai, sehingga laptop dan ponsel boleh memakai tampilan berbeda. Halaman depan dan halaman masuk ikut memakai pilihan yang sama. Hasil cetak, termasuk label QR ruang, selalu terang.
+
 ## 4. Panduan Pelapor
 
 ### 4.1 Membuat akun
