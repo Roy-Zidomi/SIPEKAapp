@@ -93,12 +93,12 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
             <Link className="bg-[var(--warning-soft)] p-5 transition-opacity hover:opacity-90" href="/app/loans?deadline=DUE_SOON">
               <p className="metric-label text-[var(--warning)]">Jatuh tempo 48 jam</p>
               <p className="mt-2 text-2xl font-semibold tracking-[-0.03em]">{result.summary.dueSoon}</p>
-              <p className="mt-1 text-sm text-[#6b4f00]">Siapkan pengingat pengembalian.</p>
+              <p className="mt-1 text-sm text-[var(--warning-text)]">Siapkan pengingat pengembalian.</p>
             </Link>
             <Link className="bg-[var(--danger-soft)] p-5 transition-opacity hover:opacity-90" href="/app/loans?deadline=OVERDUE">
               <p className="metric-label text-[var(--danger)]">Terlambat</p>
               <p className="mt-2 text-2xl font-semibold tracking-[-0.03em]">{result.summary.overdue}</p>
-              <p className="mt-1 text-sm text-[#7a271a]">Tindak lanjuti pengembalian hari ini.</p>
+              <p className="mt-1 text-sm text-[var(--danger-text)]">Tindak lanjuti pengembalian hari ini.</p>
             </Link>
           </div>
         </section>

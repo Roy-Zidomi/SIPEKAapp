@@ -23,9 +23,9 @@ const clock = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(
 const localValue = (day: string, minutes: number) => `${day}T${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
 const slotStyles: Record<Slot["kind"], string> = {
-  BOOKED: "border-[var(--accent-strong)] bg-[var(--accent)] text-white",
-  PENDING: "border-[#b58105] bg-[var(--warning-soft)] text-[#6b4f00]",
-  BLACKOUT: "border-[#b42318] bg-[var(--danger-soft)] text-[#7a271a]",
+  BOOKED: "border-[var(--accent-solid-hover)] bg-[var(--accent-solid)] text-[var(--on-accent)]",
+  PENDING: "border-[var(--warning)] bg-[var(--warning-soft)] text-[var(--warning-text)]",
+  BLACKOUT: "border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--danger-text)]",
 };
 const slotLabels: Record<Slot["kind"], string> = { BOOKED: "Terisi", PENDING: "Menunggu persetujuan", BLACKOUT: "Ditutup" };
 

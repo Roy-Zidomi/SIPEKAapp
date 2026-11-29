@@ -51,9 +51,9 @@ export function RoomOpenTickets({ roomId }: { roomId: string }) {
   const items = result?.roomId === roomId ? result.items : [];
   if (!items.length) return null;
   const shown = showAll ? items : items.slice(0, collapsedCount);
-  return <section aria-labelledby="room-open-title" className="rounded-[var(--radius-control)] border border-[#e9c46a] bg-[var(--warning-soft)] p-4">
-    <h2 className="font-semibold text-[#6b4f00]" id="room-open-title">Sudah ada {items.length} laporan aktif di ruangan ini</h2>
-    <p className="mt-1 text-sm text-[#6b4f00]">Bila masalahnya sama, pilih <strong>Saya juga mengalami</strong>. Anda akan menerima kabar perkembangannya tanpa membuat laporan baru.</p>
+  return <section aria-labelledby="room-open-title" className="rounded-[var(--radius-control)] border border-[var(--warning-border)] bg-[var(--warning-soft)] p-4">
+    <h2 className="font-semibold text-[var(--warning-text)]" id="room-open-title">Sudah ada {items.length} laporan aktif di ruangan ini</h2>
+    <p className="mt-1 text-sm text-[var(--warning-text)]">Bila masalahnya sama, pilih <strong>Saya juga mengalami</strong>. Anda akan menerima kabar perkembangannya tanpa membuat laporan baru.</p>
     <ul className="mt-3 grid gap-2">
       {shown.map((ticket) => <li className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] bg-[var(--surface)] p-3" key={ticket.id}>
         <div className="min-w-0">
@@ -66,7 +66,7 @@ export function RoomOpenTickets({ roomId }: { roomId: string }) {
           : <button className="button button-primary button-compact" disabled={pending === ticket.id} type="button" onClick={() => void follow(ticket)}>{pending === ticket.id ? "Memproses…" : "Saya juga mengalami"}</button>}
       </li>)}
     </ul>
-    {items.length > collapsedCount ? <button className="mt-3 text-sm font-semibold text-[#6b4f00] underline" type="button" onClick={() => setShowAll(!showAll)}>{showAll ? "Tampilkan lebih sedikit" : `Tampilkan semua (${items.length})`}</button> : null}
+    {items.length > collapsedCount ? <button className="mt-3 text-sm font-semibold text-[var(--warning-text)] underline" type="button" onClick={() => setShowAll(!showAll)}>{showAll ? "Tampilkan lebih sedikit" : `Tampilkan semua (${items.length})`}</button> : null}
     {followed ? <p className="alert alert-info mt-3" role="status">Anda mengikuti {followed}. Tidak perlu membuat laporan baru bila masalahnya sama.</p> : null}
     {error ? <p className="alert alert-error mt-3" role="alert">{error}</p> : null}
   </section>;

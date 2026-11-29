@@ -54,9 +54,9 @@ export default async function RoomHistoryPage({ params, searchParams }: {
       </div>
     </section>
 
-    {recurring.length ? <section aria-labelledby="recurring-title" className="rounded-[var(--radius-panel)] border border-[#fda29b] bg-[var(--danger-soft)] p-5">
-      <h2 className="font-semibold text-[#7a271a]" id="recurring-title">Masalah berulang</h2>
-      <p className="mt-1 text-sm text-[#7a271a]">Kategori yang dilaporkan {recurringThreshold} kali atau lebih dalam {historyWindowDays} hari. Pertimbangkan pemeriksaan menyeluruh atau penggantian, bukan perbaikan satu per satu.</p>
+    {recurring.length ? <section aria-labelledby="recurring-title" className="rounded-[var(--radius-panel)] border border-[var(--danger-border)] bg-[var(--danger-soft)] p-5">
+      <h2 className="font-semibold text-[var(--danger-text)]" id="recurring-title">Masalah berulang</h2>
+      <p className="mt-1 text-sm text-[var(--danger-text)]">Kategori yang dilaporkan {recurringThreshold} kali atau lebih dalam {historyWindowDays} hari. Pertimbangkan pemeriksaan menyeluruh atau penggantian, bukan perbaikan satu per satu.</p>
       <ul className="mt-3 grid gap-2">{recurring.map((item) => <li className="rounded-[var(--radius-control)] bg-[var(--surface)] p-3 text-sm" key={item.category_name}><strong>{item.category_name}</strong>: {item.total} laporan, terakhir {formatDate(item.last_submitted_at)}</li>)}</ul>
     </section> : null}
 
