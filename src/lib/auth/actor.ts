@@ -2,6 +2,7 @@ import "server-only";
 
 import type { User } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 
 import { ApiError } from "@/lib/http/api-error";
 import { database } from "@/lib/db/client";
@@ -51,12 +52,17 @@ async function profileFor(user: User): Promise<Actor> {
   };
 }
 
-export async function currentActor(): Promise<Actor | null> {
+/**
+ * The signed-in user's profile, or null. Memoized for one server render, so a
+ * layout and its page share a single Supabase Auth check and profile query.
+ * Route handlers are not a render pass: there every call checks again.
+ */
+export const currentActor = cache(async (): Promise<Actor | null> => {
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) return null;
   return profileFor(data.user);
-}
+});
 
 export async function requireActor(allowed?: readonly Role[], options: { allowPasswordChange?: boolean } = {}): Promise<Actor> {
   const actor = await currentActor();
