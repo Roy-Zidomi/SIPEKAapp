@@ -134,6 +134,18 @@ Jika Koordinator menandai laporan Anda sebagai duplikat, laporan itu berstatus *
 
 Pelapor tidak dapat menentukan prioritas, memilih teknisi/vendor, mencatat pekerjaan teknis, atau menutup laporan sendiri.
 
+### 4.4 Memindai QR ruang
+
+Label QR di pintu atau dinding ruang membuka halaman ruang tersebut. Bila belum masuk, Anda diminta masuk atau mendaftar terlebih dahulu, lalu langsung dibawa kembali ke ruang yang dipindai. Halaman ruang menampilkan:
+
+- status kesiapan ruang beserta waktu pemeriksaan dan masa berlakunya;
+- fasilitas yang terdaftar di ruang itu;
+- laporan aktif di ruang itu. Bila masalahnya sama, pilih **Saya juga mengalami** agar tidak membuat laporan ganda;
+- tombol **Laporkan kerusakan** dan **Minta bantuan teknologi**, dengan lokasi yang sudah terisi;
+- tautan **Lihat jadwal** dan **Ajukan booking** bila ruang itu dapat dipesan.
+
+QR hanya berisi alamat ruang. Memindainya tidak memberi akses tambahan, tidak menggantikan check-in booking, dan tidak menampilkan catatan internal maupun identitas petugas pemeriksa.
+
 ## 5. Panduan Koordinator
 
 Laporan baru berstatus **Dikirim** tampil pada menu **Laporan** milik Koordinator dengan judul **Antrean operasional**.
@@ -322,6 +334,12 @@ Menu **Ekspor data**, atau tombol **Ekspor log (CSV)** pada log aktivitas, mengu
 - **Log aktivitas**, menurut waktu aktivitas, dapat dibatasi pada satu kategori.
 
 Format dan batasnya sama dengan ekspor Koordinator (lihat 5.4). Ekspor laporan dan helpdesk hanya tersedia untuk Koordinator.
+
+### 7.8 Label QR ruang
+
+Pilih **Cetak label QR** pada halaman **Kesiapan ruang** (untuk gedung yang sedang difilter), atau **Cetak label QR ruang ini** pada halaman sebuah ruang. Halaman **Label QR ruang** menampilkan satu label per ruang aktif, berisi kode QR, kode dan nama ruang, gedung, petunjuk singkat, serta alamat tertulis bagi yang tidak dapat memindai. Pilih **Cetak label** untuk mencetak di kertas A4. Navigasi tidak ikut tercetak, label tersusun dua per baris, dan kode QR berukuran sekitar 4,5 cm.
+
+Alamat pada label memakai alamat aplikasi yang sedang berjalan, jadi cetak label dari aplikasi produksi. Label tetap berlaku selama ruangnya ada. Ruang yang dinonaktifkan tidak lagi muncul untuk dicetak, dan pemindaian labelnya berakhir di halaman tidak ditemukan.
 
 ## 8. Arti status laporan
 

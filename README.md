@@ -12,6 +12,7 @@ Pusat layanan operasional pembelajaran kampus: pelaporan fasilitas, kesiapan rua
 - UI responsif untuk pelapor, koordinator, teknisi, dan admin.
 - Teknisi internal memiliki cakupan gedung dan bidang; pilihan Koordinator otomatis difilter dan divalidasi ulang oleh database.
 - Kesiapan ruang berbasis checklist; temuan kritis otomatis membuat laporan fasilitas terkait.
+- QR per ruang: Administrator mencetak label, dan pemindaian (setelah login) membuka status ruang, fasilitas, laporan aktif, jadwal booking, serta tombol lapor dengan lokasi terisi.
 - Booking ruang/laboratorium dengan pemeriksaan ketersediaan, persetujuan Admin, anti-double-booking, check-in, dan penyelesaian.
 - Peminjaman alat per aset serial dengan persetujuan, checkout, kondisi pengembalian, dan laporan otomatis untuk alat rusak.
 - Pengingat batas pengembalian otomatis: peminjam diberi tahu dalam 48 jam sebelum jatuh tempo; pinjaman terlambat diberitahukan kepada peminjam dan Administrator. Daftar dan dashboard Admin menyediakan badge, filter, serta kartu prioritas tenggat tanpa mengubah status workflow.
