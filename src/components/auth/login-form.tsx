@@ -6,7 +6,8 @@ import { useState, type FormEvent } from "react";
 
 type ApiErrorBody = { error?: { message?: string; field_errors?: Record<string, string[]> } };
 
-export function LoginForm() {
+/** `next` is a path already checked by safeReturnPath, such as the room page of a scanned QR code. */
+export function LoginForm({ next }: { next?: string }) {
   const router = useRouter();
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
@@ -27,7 +28,7 @@ export function LoginForm() {
         const body = (await response.json()) as ApiErrorBody;
         throw new Error(body.error?.message ?? "Tidak dapat masuk saat ini.");
       }
-      router.replace("/app");
+      router.replace(next ?? "/app");
       router.refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Tidak dapat masuk saat ini.");
@@ -54,7 +55,7 @@ export function LoginForm() {
         {pending ? "Memeriksa..." : "Masuk"}
       </button>
       <p className="text-sm leading-6 text-[var(--foreground-muted)]">
-        Belum memiliki akun? <Link className="font-semibold text-[var(--accent)] underline underline-offset-4" href="/register">Daftar sebagai pelapor</Link>
+        Belum memiliki akun? <Link className="font-semibold text-[var(--accent)] underline underline-offset-4" href={next ? `/register?next=${encodeURIComponent(next)}` : "/register"}>Daftar sebagai pelapor</Link>
       </p>
     </form>
   );

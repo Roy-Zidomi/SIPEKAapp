@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { RegisterForm } from "@/components/auth/register-form";
 import { isSupabaseConfigured } from "@/lib/config/env";
+import { safeReturnPath } from "@/lib/http/return-path";
 
 export const dynamic = "force-dynamic";
 
@@ -11,8 +12,9 @@ export const metadata: Metadata = {
   description: "Buat akun Pelapor SIPEKA Campus dan langsung mulai membuat laporan.",
 };
 
-export default function RegisterPage() {
+export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const configured = isSupabaseConfigured();
+  const next = safeReturnPath((await searchParams).next) ?? undefined;
 
   return (
     <main className="mx-auto grid min-h-[100dvh] max-w-6xl items-center gap-10 px-5 py-10 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
@@ -34,7 +36,7 @@ export default function RegisterPage() {
             Environment Supabase belum dikonfigurasi. Lihat <code>.env.example</code> sebelum mencoba registrasi.
           </div>
         ) : (
-          <RegisterForm />
+          <RegisterForm next={next} />
         )}
       </section>
     </main>

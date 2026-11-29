@@ -3,14 +3,16 @@ import Link from "next/link";
 
 import { LoginForm } from "@/components/auth/login-form";
 import { isSupabaseConfigured } from "@/lib/config/env";
+import { safeReturnPath } from "@/lib/http/return-path";
 
 export const metadata: Metadata = { title: "Masuk" };
 
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ reason?: string }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ reason?: string; next?: string }> }) {
   const configured = isSupabaseConfigured();
-  const { reason } = await searchParams;
+  const { reason, next: requested } = await searchParams;
+  const next = safeReturnPath(requested) ?? undefined;
   return (
     <main className="mx-auto grid min-h-[100dvh] max-w-6xl items-center gap-10 px-5 py-10 lg:grid-cols-[1.05fr_0.95fr] lg:px-8">
       <section className="max-w-xl">
@@ -29,12 +31,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <h2 id="login-title" className="text-2xl font-semibold tracking-[-0.02em]">Selamat datang</h2>
         <p className="mb-6 mt-2 text-sm text-[var(--foreground-muted)]">Masuk dengan akun Anda atau daftar mandiri sebagai pelapor.</p>
         {reason === "session" ? <p className="alert alert-info mb-5" role="status">Sesi Anda telah berakhir. Silakan masuk kembali untuk melanjutkan.</p> : null}
+        {next?.startsWith("/app/readiness/") ? <p className="alert alert-info mb-5" role="status">Masuk untuk melihat status ruang yang Anda pindai dan melaporkan masalah di sana.</p> : null}
         {!configured ? (
           <div className="alert alert-warning" role="status">
             Environment Supabase belum dikonfigurasi. Lihat <code>.env.example</code> sebelum mencoba login.
           </div>
         ) : (
-          <LoginForm />
+          <LoginForm next={next} />
         )}
       </section>
     </main>

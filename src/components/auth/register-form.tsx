@@ -12,7 +12,8 @@ async function errorMessage(response: Response, fallback: string) {
   return firstFieldError ?? body.error?.message ?? fallback;
 }
 
-export function RegisterForm() {
+/** `next` is a path already checked by safeReturnPath, such as the room page of a scanned QR code. */
+export function RegisterForm({ next }: { next?: string }) {
   const router = useRouter();
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
@@ -35,7 +36,7 @@ export function RegisterForm() {
         }),
       });
       if (!response.ok) throw new Error(await errorMessage(response, "Pendaftaran belum dapat diproses."));
-      router.replace("/app");
+      router.replace(next ?? "/app");
       router.refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Pendaftaran belum dapat diproses.");
@@ -69,7 +70,7 @@ export function RegisterForm() {
         {pending ? "Mendaftarkan..." : "Daftar sebagai pelapor"}
       </button>
       <p className="text-sm leading-6 text-[var(--foreground-muted)]">
-        Sudah memiliki akun? <Link className="font-semibold text-[var(--accent)] underline underline-offset-4" href="/login">Masuk</Link>
+        Sudah memiliki akun? <Link className="font-semibold text-[var(--accent)] underline underline-offset-4" href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}>Masuk</Link>
       </p>
     </form>
   );
