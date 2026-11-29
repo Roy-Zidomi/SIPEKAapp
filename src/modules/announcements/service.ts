@@ -15,6 +15,7 @@ export const maxAnnouncementDays = 31;
 export const maxBackdateDays = 7;
 
 const optionalId = z.preprocess((value) => value === "" ? null : value, z.uuid().nullable().default(null));
+const blankToNull = (value: unknown) => typeof value === "string" && value.trim() === "" ? null : value;
 
 export const announcementInputSchema = z.object({
   kind: z.enum(announcementKinds),
@@ -24,6 +25,8 @@ export const announcementInputSchema = z.object({
   service_domain_id: optionalId,
   starts_at: z.iso.datetime({ offset: true }),
   ends_at: z.iso.datetime({ offset: true }),
+  /** The report that tracks the problem, for example "SIPEKA-2026-000123". */
+  ticket_number: z.preprocess(blankToNull, z.string().trim().toUpperCase().min(3).max(40).nullable().default(null)),
 });
 
 export const announcementUpdateSchema = announcementInputSchema.extend({
@@ -32,10 +35,7 @@ export const announcementUpdateSchema = announcementInputSchema.extend({
 
 export const endAnnouncementSchema = z.object({
   expected_version: z.number().int().positive(),
-  note: z.preprocess(
-    (value) => typeof value === "string" && value.trim() === "" ? null : value,
-    z.string().trim().min(3).max(500).nullable().default(null),
-  ),
+  note: z.preprocess(blankToNull, z.string().trim().min(3).max(500).nullable().default(null)),
 });
 
 type AnnouncementInput = z.infer<typeof announcementInputSchema>;
@@ -63,10 +63,15 @@ function selectAnnouncements(tx: TransactionSql) {
       announcement.building_id, building.name as building_name,
       announcement.service_domain_id, domain.name as service_domain_name,
       announcement.starts_at, announcement.ends_at, announcement.ended_at, announcement.end_note,
+      case when linked.id is null then null else jsonb_build_object(
+        'id', linked.id, 'ticket_number', linked.ticket_number, 'status', linked.status,
+        'is_mine', linked.is_mine, 'is_following', linked.is_following, 'can_follow', linked.can_follow
+      ) end as ticket,
       announcement.version, announcement.updated_at
     from app.service_announcements announcement
     left join app.buildings building on building.id = announcement.building_id
     left join app.service_domains domain on domain.id = announcement.service_domain_id
+    left join lateral app.announcement_ticket(announcement.ticket_id) linked on true
   `;
 }
 
@@ -153,7 +158,43 @@ function auditFields(input: AnnouncementInput) {
     service_domain_id: input.service_domain_id,
     starts_at: new Date(input.starts_at).toISOString(),
     ends_at: new Date(input.ends_at).toISOString(),
+    ticket_number: input.ticket_number,
   };
+}
+
+function ticketError(code: string, message: string): never {
+  throw new ApiError(422, code, message, { ticket_number: [message] });
+}
+
+/** The number of the report an announcement links now, read the way its readers see it. */
+async function linkedTicketNumber(tx: TransactionSql, ticketId: string | null): Promise<string | null> {
+  if (!ticketId) return null;
+  const rows = await tx<Array<{ ticket_number: string }>>`select ticket_number from app.announcement_ticket(${ticketId})`;
+  return rows[0]?.ticket_number ?? null;
+}
+
+/**
+ * The report to link. An unchanged number keeps its link whoever edits; a new
+ * one must be an open report, and only a coordinator can name it, since Admins
+ * cannot read reports.
+ */
+async function ticketToLink(
+  tx: TransactionSql,
+  actor: Actor,
+  ticketNumber: string | null,
+  current: { id: string | null; number: string | null } = { id: null, number: null },
+): Promise<string | null> {
+  if (!ticketNumber) return null;
+  if (current.id && current.number === ticketNumber) return current.id;
+  if (actor.role !== "COORDINATOR") ticketError("ANNOUNCEMENT_TICKET_FORBIDDEN", "Hanya Koordinator yang dapat menautkan laporan.");
+  const rows = await tx<Array<{ id: string; status: string }>>`
+    select id, status from app.tickets where ticket_number = ${ticketNumber}
+  `;
+  if (!rows[0]) ticketError("ANNOUNCEMENT_TICKET_NOT_FOUND", "Nomor laporan tidak ditemukan.");
+  if (["CLOSED", "REJECTED", "CANCELLED"].includes(rows[0].status)) {
+    ticketError("ANNOUNCEMENT_TICKET_CLOSED", "Laporan ini sudah selesai. Tautkan laporan yang masih berjalan.");
+  }
+  return rows[0].id;
 }
 
 export async function publishAnnouncement(
@@ -165,11 +206,12 @@ export async function publishAnnouncement(
 ): Promise<Announcement> {
   checkWindow(input, now, true);
   await checkScope(tx, input);
+  const ticketId = await ticketToLink(tx, actor, input.ticket_number);
   const rows = await tx<Array<{ id: string }>>`
     insert into app.service_announcements
-      (kind, title, body, building_id, service_domain_id, starts_at, ends_at, created_by, updated_by)
+      (kind, title, body, building_id, service_domain_id, starts_at, ends_at, ticket_id, created_by, updated_by)
     values (${input.kind}, ${input.title}, ${input.body}, ${input.building_id}, ${input.service_domain_id},
-      ${input.starts_at}, ${input.ends_at}, ${actor.id}, ${actor.id})
+      ${input.starts_at}, ${input.ends_at}, ${ticketId}, ${actor.id}, ${actor.id})
     returning id
   `;
   await audit(tx, actor, "ANNOUNCEMENT_PUBLISHED", rows[0].id, auditFields(input), requestId);
@@ -186,12 +228,13 @@ type LockedAnnouncement = {
   starts_at: Date;
   ends_at: Date;
   ended_at: Date | null;
+  ticket_id: string | null;
   version: number;
 };
 
 async function lockAnnouncement(tx: TransactionSql, id: string, expectedVersion: number, now: Date) {
   const rows = await tx<LockedAnnouncement[]>`
-    select id, kind, title, body, building_id, service_domain_id, starts_at, ends_at, ended_at, version
+    select id, kind, title, body, building_id, service_domain_id, starts_at, ends_at, ended_at, ticket_id, version
     from app.service_announcements where id = ${id}
     for update
   `;
@@ -221,7 +264,11 @@ export async function updateAnnouncement(
   if (current.building_id !== input.building_id || current.service_domain_id !== input.service_domain_id) {
     await checkScope(tx, input);
   }
-  const before = auditFields({ ...current, starts_at: current.starts_at.toISOString(), ends_at: current.ends_at.toISOString() });
+  const currentNumber = await linkedTicketNumber(tx, current.ticket_id);
+  const ticketId = await ticketToLink(tx, actor, input.ticket_number, { id: current.ticket_id, number: currentNumber });
+  const before = auditFields({
+    ...current, starts_at: current.starts_at.toISOString(), ends_at: current.ends_at.toISOString(), ticket_number: currentNumber,
+  });
   const after = auditFields(input);
   const changed = (Object.keys(after) as Array<keyof typeof after>).filter((key) => before[key] !== after[key]);
   const bodyChanged = current.body !== input.body;
@@ -230,7 +277,7 @@ export async function updateAnnouncement(
     update app.service_announcements
     set kind = ${input.kind}, title = ${input.title}, body = ${input.body},
       building_id = ${input.building_id}, service_domain_id = ${input.service_domain_id},
-      starts_at = ${input.starts_at}, ends_at = ${input.ends_at},
+      starts_at = ${input.starts_at}, ends_at = ${input.ends_at}, ticket_id = ${ticketId},
       updated_by = ${actor.id}, version = version + 1
     where id = ${id}
   `;

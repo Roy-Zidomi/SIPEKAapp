@@ -11,6 +11,16 @@ export const announcementKindLabels: Record<AnnouncementKind, string> = {
   INFO: "Informasi",
 };
 
+/** The report an announcement links, as far as the reader may know it. */
+export type AnnouncementTicket = {
+  id: string;
+  ticket_number: string;
+  status: string;
+  is_mine: boolean;
+  is_following: boolean;
+  can_follow: boolean;
+};
+
 export type Announcement = {
   id: string;
   kind: AnnouncementKind;
@@ -24,6 +34,7 @@ export type Announcement = {
   ends_at: string;
   ended_at: string | null;
   end_note: string | null;
+  ticket: AnnouncementTicket | null;
   version: number;
   updated_at: string;
 };

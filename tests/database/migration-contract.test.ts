@@ -22,6 +22,7 @@ const activityBrowsingMigration = readFileSync(resolve("supabase/migrations/2026
 const holidayMigration = readFileSync(resolve("supabase/migrations/202611290031_service_holidays.sql"), "utf8");
 const emailMigration = readFileSync(resolve("supabase/migrations/202611290032_email_notifications.sql"), "utf8");
 const announcementMigration = readFileSync(resolve("supabase/migrations/202611290033_service_announcements.sql"), "utf8");
+const announcementTicketMigration = readFileSync(resolve("supabase/migrations/202611290034_announcement_ticket_link.sql"), "utf8");
 
 describe("database migration contract", () => {
   it("menyimpan domain pada schema privat dan menutup akses browser langsung", () => {
@@ -182,6 +183,15 @@ describe("database migration contract", () => {
     expect(announcementMigration).toContain("grant select, insert, update on app.service_announcements to fixflow_runtime");
     expect(announcementMigration).not.toMatch(/grant[^;]*delete[^;]*service_announcements/);
     expect(announcementMigration).toMatch(/if old\.ended_at is not null then\s+raise exception/);
+  });
+
+  it("laporan yang ditautkan pengumuman hanya membuka nomor, status, dan status ikut kepada pembacanya", () => {
+    expect(announcementTicketMigration).toContain("add column ticket_id uuid references app.tickets(id)");
+    expect(announcementTicketMigration).toMatch(/create function app\.announcement_ticket\(p_ticket_id uuid\)[\s\S]+security definer/);
+    expect(announcementTicketMigration).toContain("returns table (id uuid, ticket_number text, status text, is_mine boolean, is_following boolean, can_follow boolean)");
+    expect(announcementTicketMigration).toMatch(/exists \(select 1 from app\.service_announcements announcement where announcement\.ticket_id = ticket\.id\)/);
+    expect(announcementTicketMigration).toContain("grant execute on function app.announcement_ticket(uuid) to fixflow_runtime");
+    expect(announcementTicketMigration).not.toMatch(/grant[^;]*on app\.tickets/);
   });
 
   it("membatasi monitoring outbox push hanya untuk Administrator", () => {

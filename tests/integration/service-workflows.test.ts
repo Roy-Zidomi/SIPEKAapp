@@ -9,7 +9,7 @@ import {
   cancelLoan, changeEquipmentAssetStatus, checkoutLoan, createLoanRequest, decideLoan, returnLoan, setEquipmentTypeActive,
 } from "@/modules/loans/commands";
 import {
-  currentAnnouncements, endAnnouncement, publishAnnouncement, recentAnnouncements, updateAnnouncement,
+  announcementInputSchema, currentAnnouncements, endAnnouncement, publishAnnouncement, recentAnnouncements, updateAnnouncement,
 } from "@/modules/announcements/service";
 import { loanReminderMonitoring } from "@/modules/loans/reminder-monitoring";
 import { setEmailPreference } from "@/modules/notifications/email-preferences";
@@ -1317,6 +1317,7 @@ suite("Service workflows through the runtime role", () => {
       body: "Akses internet di lantai 2 dan 3 terputus.",
       building_id: gkuBuildingId,
       service_domain_id: itDomainId,
+      ticket_number: null as string | null,
       ...window(-1, 3),
     };
 
@@ -1341,7 +1342,7 @@ suite("Service workflows through the runtime role", () => {
 
       // Everyone signed in reads what is in force; planned work shows ahead only within the horizon.
       const maintenance = await actorTransaction(actors.admin, (tx) => publishAnnouncement(tx, actors.admin, {
-        kind: "MAINTENANCE", title: `Pemeliharaan listrik kampus ${run}`, body: "", building_id: null, service_domain_id: null, ...window(2, 4),
+        kind: "MAINTENANCE", title: `Pemeliharaan listrik kampus ${run}`, body: "", building_id: null, service_domain_id: null, ticket_number: null, ...window(2, 4),
       }, crypto.randomUUID()));
       ids.push(maintenance.id);
       const seenByReporter = await actorTransaction(actors.reporter, (tx) => currentAnnouncements(tx));
@@ -1394,6 +1395,79 @@ suite("Service workflows through the runtime role", () => {
         expected_version: 1, note: null,
       }, crypto.randomUUID()));
       expect(cancelled.ended_at).not.toBeNull();
+    } finally {
+      if (ids.length) await sql`delete from app.service_announcements where id in ${sql(ids)}`;
+    }
+  });
+
+  it("pengumuman menautkan laporan yang dapat diikuti pelapor lain, tanpa membuka laporan itu sendiri", async () => {
+    const run = crypto.randomUUID().slice(0, 8);
+    const email = `svc-reporter3.${run}@example.test`;
+    const { data, error } = await supabase.auth.admin.createUser({ email, password: `Local-${run}-aA1!`, email_confirm: true });
+    if (error || !data.user) throw error ?? new Error("Auth fixture failed");
+    authUsers.push(data.user);
+    await sql`
+      insert into app.users (id, role_id, display_name, email, is_active, must_change_password)
+      select ${data.user.id}, id, 'reporter3', ${email}, true, false from app.roles where code = 'REPORTER'
+    `;
+    const neighbour: Actor = { id: data.user.id, displayName: "reporter3", email, role: "REPORTER", mustChangePassword: false };
+    const ticket = await actorTransaction(actors.reporter, (tx) => createTicket(tx, actors.reporter, {
+      room_id: tultRoomId, facility_id: null, title: `Wi-Fi TULT terputus ${run}`,
+      description: "Jaringan nirkabel di lantai dua terputus sejak pagi.", urgent_flag: false, attachment_ids: [],
+    }, crypto.randomUUID()));
+    const hour = 3_600_000;
+    const input = {
+      kind: "DISRUPTION" as const, title: `Wi-Fi TULT sedang gangguan ${run}`, body: "", building_id: null, service_domain_id: null,
+      starts_at: new Date(Date.now() - hour).toISOString(), ends_at: new Date(Date.now() + 3 * hour).toISOString(),
+      ticket_number: ticket.ticket_number.toLowerCase() as string | null,
+    };
+    const ids: string[] = [];
+    const parsed = announcementInputSchema.parse(input);
+
+    try {
+      // Only a coordinator links a report, and only an open one that exists.
+      await expect(actorTransaction(actors.admin, (tx) => publishAnnouncement(tx, actors.admin, parsed, crypto.randomUUID())))
+        .rejects.toMatchObject({ code: "ANNOUNCEMENT_TICKET_FORBIDDEN" });
+      await expect(actorTransaction(actors.coordinator, (tx) => publishAnnouncement(tx, actors.coordinator, { ...parsed, ticket_number: "SIPEKA-1999-000001" }, crypto.randomUUID())))
+        .rejects.toMatchObject({ code: "ANNOUNCEMENT_TICKET_NOT_FOUND" });
+      const linked = await actorTransaction(actors.coordinator, (tx) => publishAnnouncement(tx, actors.coordinator, parsed, crypto.randomUUID()));
+      ids.push(linked.id);
+      expect(linked.ticket).toMatchObject({ id: ticket.id, ticket_number: ticket.ticket_number, status: "SUBMITTED", can_follow: false, is_mine: false });
+
+      // Readers learn the number and status; the reporter who filed it sees it as theirs, another can follow it.
+      const seenByOwner = (await actorTransaction(actors.reporter, (tx) => currentAnnouncements(tx))).find((item) => item.id === linked.id);
+      expect(seenByOwner?.ticket).toMatchObject({ is_mine: true, can_follow: false, is_following: false });
+      const seenByNeighbour = (await actorTransaction(neighbour, (tx) => currentAnnouncements(tx))).find((item) => item.id === linked.id);
+      expect(seenByNeighbour?.ticket).toMatchObject({ is_mine: false, can_follow: true, is_following: false });
+      expect(Object.keys(seenByNeighbour!.ticket!).sort()).toEqual(["can_follow", "id", "is_following", "is_mine", "status", "ticket_number"]);
+      await actorTransaction(neighbour, (tx) => followTicket(tx, neighbour, ticket.id, crypto.randomUUID()));
+      const followed = (await actorTransaction(neighbour, (tx) => currentAnnouncements(tx))).find((item) => item.id === linked.id);
+      expect(followed?.ticket).toMatchObject({ is_following: true });
+      expect(await actorTransaction(neighbour, (tx) => tx`select id from app.tickets where id = ${ticket.id}`)).toHaveLength(0);
+
+      // The function answers only for linked reports.
+      const other = await actorTransaction(actors.reporter, (tx) => createTicket(tx, actors.reporter, {
+        room_id: tultRoomId, facility_id: null, title: `Stopkontak longgar ${run}`,
+        description: "Stopkontak di dinding belakang longgar.", urgent_flag: false, attachment_ids: [],
+      }, crypto.randomUUID()));
+      expect(await actorTransaction(neighbour, (tx) => tx`select * from app.announcement_ticket(${other.id})`)).toHaveLength(0);
+
+      // An Admin edit that keeps the number keeps the link; a closed report cannot be linked.
+      const retitled = await actorTransaction(actors.admin, (tx) => updateAnnouncement(tx, actors.admin, linked.id, {
+        ...parsed, title: `Wi-Fi TULT masih gangguan ${run}`, starts_at: linked.starts_at, ticket_number: ticket.ticket_number, expected_version: 1,
+      }, crypto.randomUUID()));
+      expect(retitled).toMatchObject({ version: 2, ticket: { id: ticket.id } });
+      const cancelled = await actorTransaction(actors.reporter, (tx) => transitionTicket(tx, actors.reporter, other.id, {
+        action: "CANCEL", reason: "Sudah diperbaiki sendiri", expected_version: other.version,
+      }, crypto.randomUUID()));
+      expect(cancelled.status).toBe("CANCELLED");
+      await expect(actorTransaction(actors.coordinator, (tx) => updateAnnouncement(tx, actors.coordinator, linked.id, {
+        ...parsed, starts_at: linked.starts_at, ticket_number: other.ticket_number, expected_version: 2,
+      }, crypto.randomUUID()))).rejects.toMatchObject({ code: "ANNOUNCEMENT_TICKET_CLOSED" });
+      const unlinked = await actorTransaction(actors.coordinator, (tx) => updateAnnouncement(tx, actors.coordinator, linked.id, {
+        ...parsed, starts_at: linked.starts_at, ticket_number: null, expected_version: 2,
+      }, crypto.randomUUID()));
+      expect(unlinked.ticket).toBeNull();
     } finally {
       if (ids.length) await sql`delete from app.service_announcements where id in ${sql(ids)}`;
     }

@@ -59,7 +59,14 @@ describe("isian pengumuman", () => {
   };
 
   it("merapikan judul, mengosongkan keterangan, dan membaca pilihan kosong sebagai seluruh kampus atau semua layanan", () => {
-    expect(announcementInputSchema.parse(input)).toEqual({ ...input, title: "Wi-Fi GKU sedang gangguan", body: "", service_domain_id: null });
+    expect(announcementInputSchema.parse(input)).toEqual({ ...input, title: "Wi-Fi GKU sedang gangguan", body: "", service_domain_id: null, ticket_number: null });
+  });
+
+  it("membaca nomor laporan terkait dalam huruf besar, dan isian kosong sebagai tanpa laporan", () => {
+    expect(announcementInputSchema.parse({ ...input, ticket_number: "  sipeka-2026-000123 " }).ticket_number).toBe("SIPEKA-2026-000123");
+    expect(announcementInputSchema.parse({ ...input, ticket_number: "" }).ticket_number).toBeNull();
+    expect(announcementInputSchema.parse(input).ticket_number).toBeNull();
+    expect(announcementInputSchema.safeParse({ ...input, ticket_number: "X".repeat(41) }).success).toBe(false);
   });
 
   it("menolak jenis yang tidak dikenal, judul terlalu pendek, dan waktu tanpa zona", () => {
