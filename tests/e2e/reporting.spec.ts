@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { adminEmail, adminPassword, login, logout, mutate, registerReporter } from "./helpers";
+import { activate, adminEmail, adminPassword, login, logout, mutate, registerReporter, staffAccount } from "./helpers";
 
 const electricalCategoryCode = "ELEKTRIKAL";
 
@@ -9,24 +9,6 @@ async function chooseTultRoom(page: Page) {
   await page.locator("#building_id").selectOption(tult!);
   await expect.poll(() => page.locator("#room_id option").count()).toBeGreaterThan(1);
   await page.locator("#room_id").selectOption({ index: 1 });
-}
-
-async function staffAccount(page: Page, role: "COORDINATOR" | "TECHNICIAN", scope: { building: string; category: string }) {
-  const run = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-  const email = `${role.toLowerCase()}.${run}@example.test`;
-  const created = await mutate<{ user: { id: string }; temporary_password: string }>(page, "/api/v1/admin/users", {
-    display_name: `${role} Tahap 4`, email, role,
-    building_ids: role === "TECHNICIAN" ? [scope.building] : [],
-    ticket_category_ids: role === "TECHNICIAN" ? [scope.category] : [],
-  });
-  return { email, password: created.temporary_password, id: created.user.id };
-}
-
-async function activate(page: Page, account: { email: string; password: string }) {
-  await login(page, account.email, account.password);
-  const password = `Tahap4-${Date.now()}-aA1!`;
-  await mutate(page, "/api/v1/auth/password", { password, confirmation: password });
-  account.password = password;
 }
 
 test("laporan diikuti pelapor lain, ditutup, dinilai, lalu dilanjutkan", async ({ page }, testInfo) => {
