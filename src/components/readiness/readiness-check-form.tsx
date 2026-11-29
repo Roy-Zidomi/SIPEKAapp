@@ -77,9 +77,11 @@ export function ReadinessCheckForm({ roomId, templates }: { roomId: string; temp
     </div>
     <fieldset className="grid gap-4">
       <legend className="text-lg font-semibold">Hasil checklist</legend>
-      {selected?.items.map((item) => <div className="rounded-[var(--radius-control)] border border-[var(--border)] p-4" key={item.id}>
+      {/* Each item is its own named group, so "Lulus", "Gagal" and the note say which item they belong to. */}
+      {selected?.items.map((item) => <fieldset className="min-w-0 rounded-[var(--radius-control)] border border-[var(--border)] p-4" key={item.id}>
+        <legend className="sr-only">{item.label}</legend>
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div><p className="font-semibold">{item.label}</p>{item.description ? <p className="mt-1 text-sm text-[var(--foreground-muted)]">{item.description}</p> : null}</div>
+          <div><p aria-hidden="true" className="font-semibold">{item.label}</p>{item.description ? <p className="mt-1 text-sm text-[var(--foreground-muted)]">{item.description}</p> : null}</div>
           <span className={`badge ${item.is_critical ? "badge-danger" : "badge-info"}`}>{item.is_critical ? "Kritis" : "Nonkritis"}</span>
         </div>
         <div className="mt-3 flex flex-wrap gap-4">
@@ -87,9 +89,9 @@ export function ReadinessCheckForm({ roomId, templates }: { roomId: string; temp
           <label className="flex items-center gap-2 text-sm"><input name={`result_${item.id}`} type="radio" value="FAIL" /> Gagal</label>
           {!item.is_required ? <label className="flex items-center gap-2 text-sm"><input name={`result_${item.id}`} type="radio" value="NOT_APPLICABLE" /> Tidak berlaku</label> : null}
         </div>
-        <label className="form-label mt-4" htmlFor={`notes_${item.id}`}>Catatan (wajib jika gagal)</label>
+        <label className="form-label mt-4" htmlFor={`notes_${item.id}`}>Catatan <span className="sr-only">untuk {item.label} </span>(wajib jika gagal)</label>
         <input className="form-control" id={`notes_${item.id}`} name={`notes_${item.id}`} placeholder="Jelaskan kondisi yang ditemukan" />
-      </div>)}
+      </fieldset>)}
     </fieldset>
     <div>
       <label className="form-label" htmlFor="summary-notes">Catatan ringkas pemeriksaan</label>
