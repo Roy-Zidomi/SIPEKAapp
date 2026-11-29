@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  passwordRecoveryOtpSchema,
   reporterRegistrationSchema,
   selfServiceRegistrationSource,
   strongPasswordSchema,
@@ -36,13 +35,7 @@ describe("reporter registration validation", () => {
     }
   });
 
-  it("accepts only a six-digit OTP for password recovery", () => {
-    expect(passwordRecoveryOtpSchema.safeParse({ email: "user@example.com", token: "123456" }).success).toBe(true);
-    expect(passwordRecoveryOtpSchema.safeParse({ email: "user@example.com", token: "12A456" }).success).toBe(false);
-    expect(passwordRecoveryOtpSchema.safeParse({ email: "user@example.com", token: "12345" }).success).toBe(false);
-  });
-
-  it("uses the same strong-password policy for registration and recovery", () => {
+  it("uses the same strong-password policy for registration and password changes", () => {
     expect(strongPasswordSchema.safeParse("KataSandi-Aman1!").success).toBe(true);
     expect(strongPasswordSchema.safeParse("passwordpanjang").success).toBe(false);
   });

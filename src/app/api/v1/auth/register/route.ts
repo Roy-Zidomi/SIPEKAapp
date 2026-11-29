@@ -33,7 +33,7 @@ export async function POST(request: Request) {
         throw new ApiError(429, "REGISTRATION_RATE_LIMITED", "Terlalu banyak percobaan pendaftaran. Coba kembali beberapa saat lagi.");
       }
       if (error.code === "user_already_exists") {
-        throw new ApiError(409, "EMAIL_ALREADY_REGISTERED", "Email sudah terdaftar. Silakan masuk atau gunakan fitur lupa kata sandi.");
+        throw new ApiError(409, "EMAIL_ALREADY_REGISTERED", "Email sudah terdaftar. Silakan masuk, atau hubungi Administrator bila lupa kata sandi.");
       }
       throw new ApiError(502, "REGISTRATION_UNAVAILABLE", "Pendaftaran belum dapat diproses. Coba kembali beberapa saat lagi.");
     }

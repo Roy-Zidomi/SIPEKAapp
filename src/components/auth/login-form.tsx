@@ -44,10 +44,7 @@ export function LoginForm({ next }: { next?: string }) {
         <input className="form-control" id="email" name="email" type="email" autoComplete="username" required />
       </div>
       <div>
-        <div className="flex items-center justify-between gap-3">
-          <label className="form-label" htmlFor="password">Kata sandi</label>
-          <Link className="mb-1 text-xs font-semibold text-[var(--accent)] underline underline-offset-4" href="/forgot-password">Lupa kata sandi?</Link>
-        </div>
+        <label className="form-label" htmlFor="password">Kata sandi</label>
         <input className="form-control" id="password" name="password" type="password" autoComplete="current-password" required />
       </div>
       {error ? <p className="alert alert-error" role="alert">{error}</p> : null}
@@ -56,6 +53,9 @@ export function LoginForm({ next }: { next?: string }) {
       </button>
       <p className="text-sm leading-6 text-[var(--foreground-muted)]">
         Belum memiliki akun? <Link className="font-semibold text-[var(--accent)] underline underline-offset-4" href={next ? `/register?next=${encodeURIComponent(next)}` : "/register"}>Daftar sebagai pelapor</Link>
+      </p>
+      <p className="text-sm leading-6 text-[var(--foreground-muted)]">
+        Lupa kata sandi? Hubungi Administrator SIPEKA untuk mendapatkan kata sandi sementara, lalu ganti setelah masuk.
       </p>
     </form>
   );

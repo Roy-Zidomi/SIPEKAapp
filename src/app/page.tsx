@@ -326,7 +326,6 @@ export default function HomePage() {
               <p className="footer-col-title">Akses Akun</p>
               <Link href="/login">Masuk ke Sistem</Link>
               <Link href="/register">Pendaftaran Pelapor</Link>
-              <Link href="/forgot-password">Pemulihan Sandi</Link>
             </div>
 
             <div className="footer-links-col">

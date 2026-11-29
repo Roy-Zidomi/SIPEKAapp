@@ -32,9 +32,3 @@ export const reporterRegistrationSchema = z
     message: "Konfirmasi kata sandi tidak cocok.",
     path: ["password_confirmation"],
   });
-
-export const passwordRecoveryEmailSchema = z.object({ email: emailSchema });
-
-export const passwordRecoveryOtpSchema = passwordRecoveryEmailSchema.extend({
-  token: z.string().trim().regex(/^\d{6}$/, "OTP harus terdiri dari 6 angka."),
-});

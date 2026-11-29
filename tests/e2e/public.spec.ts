@@ -21,13 +21,13 @@ test("public registration is explicitly limited to reporters", async ({ page }) 
   await expect(page.getByText("langsung masuk sebagai Pelapor")).toBeVisible();
 });
 
-test("password recovery is the only public OTP flow", async ({ page }) => {
+test("a forgotten password goes to the Administrator, with no email recovery", async ({ page }) => {
   await page.goto("/login");
-  await page.getByRole("link", { name: "Lupa kata sandi?" }).click();
-  await expect(page).toHaveURL(/\/forgot-password$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Pulihkan akses akun." })).toBeVisible();
-  await expect(page.getByText("OTP email hanya digunakan ketika Anda lupa kata sandi.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Kirim OTP pemulihan" })).toBeVisible();
+  await expect(page.getByText("Lupa kata sandi? Hubungi Administrator SIPEKA")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Lupa kata sandi?" })).toHaveCount(0);
+  expect((await page.goto("/forgot-password"))?.status()).toBe(404);
+  const recovery = await page.request.post("/api/v1/auth/password/reset/request", { data: { email: "pelapor@example.test" } });
+  expect(recovery.status()).toBe(404);
 });
 
 test("landing theme toggle persists across reloads", async ({ page, isMobile }) => {
@@ -48,7 +48,7 @@ test("landing theme toggle persists across reloads", async ({ page, isMobile }) 
 });
 
 test("public pages do not overflow a mobile viewport", async ({ page }) => {
-  for (const path of ["/", "/login", "/register", "/forgot-password"]) {
+  for (const path of ["/", "/login", "/register"]) {
     await page.goto(path);
     const dimensions = await page.evaluate(() => ({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
     expect(dimensions.scroll, `${path} overflowed horizontally`).toBeLessThanOrEqual(dimensions.width);
