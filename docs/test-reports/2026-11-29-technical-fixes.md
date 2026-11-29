@@ -32,6 +32,28 @@ Route handler bukan bagian dari render React, sehingga `cache()` tidak berpengar
 - Hari libur yang jatuh pada Sabtu atau Minggu boleh dicatat agar daftar libur resmi dapat dimasukkan apa adanya; halaman Admin menandainya sebagai akhir pekan yang tidak mengubah hitungan.
 - Contoh yang diuji: laporan Jumat 10.00 dengan target 1 hari kerja jatuh tempo Senin 10.00; setelah Senin dicatat sebagai hari libur, laporan baru jatuh tempo Selasa 10.00, sedangkan laporan yang sudah memiliki tenggat tetap Senin 10.00.
 
+## Data hari libur 2027
+
+Sumber: SKB Menteri Agama, Menteri Ketenagakerjaan, dan Menteri PANRB Nomor 1205, 3, dan 2 Tahun 2026 tentang Hari Libur Nasional dan Cuti Bersama Tahun 2027 (ditandatangani 15 September 2026), sebagaimana dimuat Kemenko PMK dan Setneg. Tanggalnya sama pada keempat sumber yang diperiksa (Kemenko PMK, Setneg, ANTARA, Hukumonline), dan nama hari setiap tanggal cocok dengan kalender.
+
+- 18 hari libur nasional dan 8 hari cuti bersama, 26 tanggal berbeda. Tujuh tanggal jatuh pada Sabtu atau Minggu sehingga hitungan hari kerja berkurang 19 hari. Cuti bersama ditandai dengan awalan "Cuti bersama" pada keterangannya.
+- Data dimasukkan dengan `scripts/data/service-holidays-2027.sql` melalui `supabase db query`, bukan migration, agar database yang dibangun dari migration (test, CI) tidak berisi hari libur bertanggal. Tanggal yang sudah tercatat dibiarkan, dan hanya tanggal yang ditambahkan yang diaudit. Baris audit tidak memiliki pelaku (tampil sebagai "Sistem") dan mencantumkan SKB sebagai sumber.
+
+| Pemeriksaan (stack terisolasi) | Hasil |
+| --- | --- |
+| Dijalankan sebelum ada Admin aktif | Ditolak (`created_by` wajib diisi), tidak ada baris yang tertulis |
+| Dijalankan pertama kali | 26 tanggal ditambahkan, 26 baris audit dalam satu `request_id` |
+| Dijalankan ulang | 0 ditambahkan, 0 baris audit |
+| Jumat 5 Maret 2027 10.00 + 1 hari kerja | Selasa 16 Maret 10.00 (melewati Nyepi, Idulfitri, dan cuti bersama 8–15 Maret) |
+| Jumat 5 Maret 2027 10.00 + 7 hari kerja | Rabu 24 Maret 10.00 |
+| Kamis 31 Desember 2026 10.00 + 2 hari kerja | Rabu 6 Januari 10.00 (melewati Tahun Baru dan Isra Mikraj) |
+| Jumat 14 Mei 2027 10.00 + 1 hari kerja | Jumat 21 Mei 10.00 |
+| Kamis 23 Desember 2027 10.00 + 1 hari kerja | Senin 27 Desember 10.00 |
+| Halaman Layanan Admin (desktop 1280 px dan Pixel 7) | 26 tanggal, 7 bertanda akhir pekan, tanpa geser horizontal |
+| Log aktivitas Admin | "Hari libur layanan ditambahkan" oleh "Sistem", rincian memuat sumber SKB |
+
+Produksi (Supabase cloud), 29 November 2026: sebelum impor terdapat 0 hari libur dan satu Admin aktif. Impor menambahkan 26 tanggal dengan 26 baris audit dalam satu batch, dan `app.add_working_days` di produksi memberi hasil yang sama untuk contoh 5 Maret dan 31 Desember di atas.
+
 ## Hasil akhir
 
 | Pemeriksaan | Hasil |

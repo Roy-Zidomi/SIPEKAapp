@@ -252,7 +252,7 @@ Data induk tidak pernah dihapus. Data yang dinonaktifkan tidak lagi muncul sebag
 Halaman **Layanan** dipakai untuk mengelola katalog layanan:
 
 - target waktu penyelesaian per prioritas, dalam jam atau hari kerja. Perubahan hanya berlaku untuk laporan yang ditriage setelahnya;
-- **hari libur layanan**, seperti libur nasional, cuti bersama, atau libur kampus. Target dalam hari kerja melewati tanggal ini selain Sabtu dan Minggu. Hari libur dapat dicatat paling lama satu tahun ke belakang dan paling jauh dua tahun ke depan, dan hanya berlaku untuk tenggat yang dihitung setelah disimpan. Hari libur yang belum lewat dapat dihapus bila salah masuk; yang sudah lewat disimpan sebagai riwayat;
+- **hari libur layanan**, seperti libur nasional, cuti bersama, atau libur kampus. Target dalam hari kerja melewati tanggal ini selain Sabtu dan Minggu. Hari libur dapat dicatat paling lama satu tahun ke belakang dan paling jauh dua tahun ke depan, dan hanya berlaku untuk tenggat yang dihitung setelah disimpan. Hari libur yang belum lewat dapat dihapus bila salah masuk; yang sudah lewat disimpan sebagai riwayat. Libur nasional dan cuti bersama 2027 sudah tercatat sesuai SKB 3 Menteri; daftar tahun berikutnya dicatat setelah SKB-nya terbit, biasanya pada bulan September;
 - template checklist kesiapan ruang;
 - ruang yang dapat dipesan. **Kelola aturan & penutupan** membuka aturan, jam operasional, fitur, dan penutupan jadwal setiap ruang (lihat 7.5). Untuk ujian, perbaikan, atau renovasi, pakai penutupan jadwal. Menonaktifkan ruang hanya mengeluarkannya dari katalog; booking mendatang tetap berlaku;
 - jenis alat dan aset serial pinjaman.
