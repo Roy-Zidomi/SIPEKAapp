@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { logout, registerReporter } from "./helpers";
+import { adminEmail, adminPassword, login, logout, registerReporter } from "./helpers";
 
 // Area Umum TULT from seed.sql.
 const roomId = "20000000-0000-4000-8000-000000000004";
@@ -31,4 +31,19 @@ test("QR ruang membawa pelapor masuk, kembali ke ruangnya, lalu melapor dengan l
   // Signed in: the scan opens the room directly.
   await page.goto(`/q/${roomId}`);
   await page.waitForURL(`**/app/readiness/${roomId}`);
+});
+
+test("Admin mencetak label QR ruang dari halaman ruangnya", async ({ page }, testInfo) => {
+  test.skip(!adminEmail || !adminPassword, "Kredensial admin E2E tidak tersedia.");
+  test.skip(testInfo.project.name.includes("mobile"), "Workflow admin dijalankan satu kali pada project desktop.");
+  await login(page, adminEmail!, adminPassword!);
+
+  await page.goto(`/app/readiness/${roomId}`);
+  await page.getByRole("link", { name: "Cetak label QR ruang ini" }).click();
+  await page.waitForURL(`**/app/admin/qr?room=${roomId}`);
+  const labels = page.getByRole("list", { name: "Label QR" });
+  await expect(labels.getByRole("listitem")).toHaveCount(1);
+  await expect(labels.getByRole("img", { name: "Kode QR Area Umum TULT" })).toBeVisible();
+  await expect(labels.getByText(`/q/${roomId}`)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cetak label" })).toBeVisible();
 });

@@ -20,10 +20,13 @@ export default async function ReadinessPage({ searchParams }: { searchParams: Pr
   }));
 
   return <div>
-    <div>
-      <p className="eyebrow">Kesiapan ruang</p>
-      <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">Status ruang perkuliahan</h1>
-      <p className="mt-3 max-w-3xl leading-7 text-[var(--foreground-muted)]">Status adalah hasil pemeriksaan berbatas waktu. Buka ruangan untuk melihat masa berlaku dan tindak lanjutnya.</p>
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p className="eyebrow">Kesiapan ruang</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">Status ruang perkuliahan</h1>
+        <p className="mt-3 max-w-3xl leading-7 text-[var(--foreground-muted)]">Status adalah hasil pemeriksaan berbatas waktu. Buka ruangan untuk melihat masa berlaku dan tindak lanjutnya.</p>
+      </div>
+      {actor.role === "ADMIN" ? <Link className="button button-secondary" href={buildingId ? `/app/admin/qr?building=${buildingId}` : "/app/admin/qr"}>Cetak label QR</Link> : null}
     </div>
     <form className="panel mt-6 grid gap-3 p-4 sm:grid-cols-[1fr_14rem_auto]" method="get">
       <div><label className="form-label" htmlFor="readiness-search">Cari ruangan</label><input className="form-control" defaultValue={q} id="readiness-search" name="q" placeholder="Kode atau nama ruangan" /></div>
