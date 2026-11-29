@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
+import { AnnouncementTicketLink } from "@/components/announcements/announcement-ticket";
 import { announcementBadgeClass } from "@/components/announcements/announcement-views";
 import { campusLocalToIso, campusLocalValue, formatDateTime } from "@/lib/format/datetime";
 import { mutateApi } from "@/lib/http/client";
@@ -14,10 +15,12 @@ import {
   announcementScope,
   type Announcement,
 } from "@/modules/announcements/model";
+import type { Role } from "@/modules/tickets/domain";
 
 type Option = { id: string; name: string };
 
-function AnnouncementForm({ announcement, buildings, domains, now, onDone, onCancel }: {
+function AnnouncementForm({ announcement, buildings, domains, now, viewerRole, onDone, onCancel }: {
+  viewerRole: Role;
   announcement?: Announcement;
   buildings: Option[];
   domains: Option[];
@@ -44,6 +47,7 @@ function AnnouncementForm({ announcement, buildings, domains, now, onDone, onCan
       service_domain_id: form.get("service_domain_id") || null,
       starts_at: campusLocalToIso(form.get("starts_at")),
       ends_at: campusLocalToIso(form.get("ends_at")),
+      ticket_number: form.get("ticket_number") || null,
     };
     try {
       if (announcement) {
@@ -73,6 +77,9 @@ function AnnouncementForm({ announcement, buildings, domains, now, onDone, onCan
       <div><label className="form-label" htmlFor={`${prefix}-starts`}>Mulai</label><input className="form-control" defaultValue={campusLocalValue(announcement?.starts_at ?? now)} id={`${prefix}-starts`} name="starts_at" required type="datetime-local" /></div>
       <div><label className="form-label" htmlFor={`${prefix}-ends`}>Berlaku sampai</label><input className="form-control" defaultValue={campusLocalValue(announcement?.ends_at ?? defaultEnd)} id={`${prefix}-ends`} name="ends_at" required type="datetime-local" /></div>
     </div>
+    {viewerRole === "COORDINATOR"
+      ? <div><label className="form-label" htmlFor={`${prefix}-ticket`}>Nomor laporan terkait (opsional)</label><input className="form-control font-mono" defaultValue={announcement?.ticket?.ticket_number ?? ""} id={`${prefix}-ticket`} maxLength={40} name="ticket_number" placeholder="SIPEKA-2026-000123" /><p className="mt-2 text-xs text-[var(--foreground-muted)]">Laporan yang melacak gangguan ini. Pelapor yang terdampak dapat mengikutinya untuk menerima kabar perkembangan tanpa membuat laporan baru.</p></div>
+      : <input name="ticket_number" type="hidden" value={announcement?.ticket?.ticket_number ?? ""} />}
     <p className="text-xs text-[var(--foreground-muted)]">Waktu dalam WIB. Pengumuman hilang sendiri setelah waktu berlaku habis, paling lama 31 hari; perpanjang dengan mengubahnya atau akhiri lebih awal bila sudah pulih.</p>
     {error ? <p className="alert alert-error" role="alert">{error}</p> : null}
     <div className="flex flex-wrap gap-3">
@@ -115,7 +122,8 @@ function EndForm({ announcement, onDone, onCancel }: { announcement: Announcemen
   </form>;
 }
 
-function AnnouncementItem({ announcement, canManage, buildings, domains, now, onDone }: {
+function AnnouncementItem({ announcement, canManage, buildings, domains, now, viewerRole, onDone }: {
+  viewerRole: Role;
   announcement: Announcement;
   canManage: boolean;
   buildings: Option[];
@@ -134,6 +142,7 @@ function AnnouncementItem({ announcement, canManage, buildings, domains, now, on
     </div>
     <h3 className="text-lg font-semibold [overflow-wrap:anywhere]">{announcement.title}</h3>
     {announcement.body ? <p className="whitespace-pre-line text-sm leading-6 [overflow-wrap:anywhere]">{announcement.body}</p> : null}
+    {announcement.ticket ? <p className="text-sm"><AnnouncementTicketLink ticket={announcement.ticket} viewerRole={viewerRole} /></p> : null}
     <p className="text-sm text-[var(--foreground-muted)]">
       {phase === "OVER"
         ? announcement.ended_at
@@ -148,13 +157,14 @@ function AnnouncementItem({ announcement, canManage, buildings, domains, now, on
         <button className="button button-secondary button-compact" type="button" onClick={() => setMode("END")}>{phase === "UPCOMING" ? "Batalkan" : "Akhiri"}</button>
       </div>
       : mode === "EDIT"
-        ? <AnnouncementForm announcement={announcement} buildings={buildings} domains={domains} now={now} onCancel={() => setMode("VIEW")} onDone={finish} />
+        ? <AnnouncementForm announcement={announcement} buildings={buildings} domains={domains} now={now} viewerRole={viewerRole} onCancel={() => setMode("VIEW")} onDone={finish} />
         : <EndForm announcement={announcement} onCancel={() => setMode("VIEW")} onDone={finish} />
       : null}
   </li>;
 }
 
 function Section({ title, empty, items, ...rest }: {
+  viewerRole: Role;
   title: string;
   empty: string;
   items: Announcement[];
@@ -172,7 +182,8 @@ function Section({ title, empty, items, ...rest }: {
   </section>;
 }
 
-export function AnnouncementManager({ current, recent, canManage, buildings, domains, now }: {
+export function AnnouncementManager({ current, recent, canManage, buildings, domains, now, viewerRole }: {
+  viewerRole: Role;
   current: Announcement[];
   recent: Announcement[];
   canManage: boolean;
@@ -184,14 +195,14 @@ export function AnnouncementManager({ current, recent, canManage, buildings, dom
   const at = new Date(now);
   const active = current.filter((item) => announcementPhase(item, at) === "ACTIVE");
   const upcoming = current.filter((item) => announcementPhase(item, at) === "UPCOMING");
-  const shared = { canManage, buildings, domains, now, onDone: setNotice };
+  const shared = { canManage, buildings, domains, now, viewerRole, onDone: setNotice };
 
   return <div>
     {notice ? <p className="alert alert-info mt-6" role="status">{notice}</p> : null}
     {canManage ? <section aria-labelledby="announcement-new-title" className="panel mt-6 p-5 sm:p-6">
       <h2 className="text-xl font-semibold" id="announcement-new-title">Terbitkan pengumuman</h2>
       <p className="mb-5 mt-1 text-sm text-[var(--foreground-muted)]">Pengumuman tampil di setiap halaman dan pada formulir laporan, helpdesk, serta halaman ruang yang terkait. Tidak ada notifikasi atau email yang dikirim per akun.</p>
-      <AnnouncementForm buildings={buildings} domains={domains} now={now} onDone={setNotice} />
+      <AnnouncementForm buildings={buildings} domains={domains} now={now} viewerRole={viewerRole} onDone={setNotice} />
     </section> : null}
     <Section empty="Tidak ada gangguan atau pemeliharaan yang sedang berlangsung." items={active} title="Sedang berlaku" {...shared} />
     <Section empty="Belum ada pemeliharaan terjadwal." items={upcoming} title="Akan datang" {...shared} />

@@ -83,7 +83,7 @@ export function NewHelpdeskForm({ categories, rooms, related, initialRoomId, ann
     {related ? <p className="alert alert-info">Permintaan lanjutan dari <strong>{related.ticket_number}</strong>. Data awal diisi dari permintaan sebelumnya; jelaskan apa yang terjadi lagi.</p> : null}
     <div><label className="form-label" htmlFor="helpdesk-category">Jenis layanan *</label><select className="form-control" id="helpdesk-category" required value={categoryId} onChange={(event) => setCategoryId(event.target.value)}><option value="">Pilih jenis bantuan</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.domain_name} — {category.name}</option>)}</select></div>
     <div><label className="form-label" htmlFor="helpdesk-room">Lokasi {selectedCategory?.requires_location ? "*" : "(opsional)"}</label><select className="form-control" id="helpdesk-room" name="room_id" required={selectedCategory?.requires_location} value={roomId} onChange={(event) => setRoomId(event.target.value)}><option value="">{selectedCategory?.requires_location ? "Pilih lokasi masalah" : "Tidak terkait lokasi fisik"}</option>{rooms.map((room) => <option key={room.id} value={room.id}>{room.building_name} — {room.name} ({room.code})</option>)}</select><p className="mt-2 text-xs text-[var(--foreground-muted)]">Akun dan LMS dapat ditangani tanpa lokasi; jaringan atau perangkat memerlukan lokasi.</p></div>
-    <KnownIssues items={announcements.filter((item) => announcementApplies(item, {
+    <KnownIssues viewerRole="REPORTER" items={announcements.filter((item) => announcementApplies(item, {
       buildingId: rooms.find((room) => room.id === roomId)?.building_id ?? null,
       serviceDomainId: selectedCategory?.service_domain_id ?? null,
     }))} />

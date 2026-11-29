@@ -35,6 +35,7 @@ export default async function AnnouncementsPage() {
       domains={[...data.domains]}
       now={now.toISOString()}
       recent={data.recent}
+      viewerRole={actor.role}
     />
   </div>;
 }

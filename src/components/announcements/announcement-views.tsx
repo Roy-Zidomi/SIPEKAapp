@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { AnnouncementTicketLink } from "@/components/announcements/announcement-ticket";
 import { formatDateTime } from "@/lib/format/datetime";
 import {
   announcementKindLabels,
@@ -7,6 +8,7 @@ import {
   announcementScope,
   type Announcement,
 } from "@/modules/announcements/model";
+import type { Role } from "@/modules/tickets/domain";
 
 // Presentational pieces shared by server pages and client forms; no state.
 
@@ -42,8 +44,11 @@ export function AnnouncementBanner({ items, now }: { items: Announcement[]; now:
   </section>;
 }
 
-/** Shown next to a report or helpdesk form, so a known problem is not reported again. */
-export function KnownIssues({ items, intro }: { items: Announcement[]; intro?: string }) {
+/**
+ * Shown next to a report or helpdesk form, so a known problem is not reported
+ * again; a linked report can be followed from here instead.
+ */
+export function KnownIssues({ items, intro, viewerRole }: { items: Announcement[]; intro?: string; viewerRole: Role }) {
   if (!items.length) return null;
   return <section aria-label="Gangguan yang sudah diketahui" className="alert alert-warning grid gap-3">
     <div>
@@ -55,6 +60,7 @@ export function KnownIssues({ items, intro }: { items: Announcement[]; intro?: s
         <span className="font-semibold [overflow-wrap:anywhere]">{item.title}</span>
         <span className="block opacity-90">{announcementKindLabels[item.kind]} · {announcementScope(item)} · {announcementTiming(item)}</span>
         {item.body ? <span className="mt-1 block whitespace-pre-line [overflow-wrap:anywhere]">{item.body}</span> : null}
+        {item.ticket ? <AnnouncementTicketLink ticket={item.ticket} viewerRole={viewerRole} /> : null}
       </li>)}
     </ul>
   </section>;

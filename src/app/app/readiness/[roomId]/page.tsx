@@ -42,7 +42,7 @@ export default async function ReadinessRoomPage({ params }: { params: Promise<{ 
       <div><p className="font-mono text-sm font-semibold text-[var(--accent-strong)]">{String(room.room_code)}</p><h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">{String(room.room_name)}</h1><p className="mt-2 text-sm text-[var(--foreground-muted)]">{String(room.building_name)}</p>{actor.role === "COORDINATOR" ? <Link className="mt-2 inline-block text-sm font-semibold text-[var(--accent-strong)]" href={`/app/rooms/${roomId}`}>Riwayat laporan ruangan</Link> : null}{actor.role === "ADMIN" ? <Link className="mt-2 inline-block text-sm font-semibold text-[var(--accent-strong)]" href={`/app/admin/qr?room=${roomId}`}>Cetak label QR ruang ini</Link> : null}</div>
       <ReadinessStatusBadge status={String(room.status)} />
     </div>
-    {announcements.length ? <div className="mt-6"><KnownIssues intro="Pengumuman yang berlaku untuk gedung ini atau seluruh kampus. Bila masalah Anda sama, tim sudah menanganinya." items={announcements} /></div> : null}
+    {announcements.length ? <div className="mt-6"><KnownIssues intro="Pengumuman yang berlaku untuk gedung ini atau seluruh kampus. Bila masalah Anda sama, tim sudah menanganinya." items={announcements} viewerRole={actor.role} /></div> : null}
     {actor.role === "REPORTER" ? <section className="panel mt-6 grid gap-4 p-5 sm:p-6" aria-labelledby="room-report-title">
       <div>
         <h2 id="room-report-title" className="text-lg font-semibold">Ada masalah di ruang ini?</h2>

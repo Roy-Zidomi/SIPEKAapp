@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { activate, adminEmail, adminPassword, login, logout, registerReporter, staffAccount } from "./helpers";
+import { activate, adminEmail, adminPassword, login, logout, mutate, registerReporter, staffAccount } from "./helpers";
 
 // Gedung E and its common area from the seed; no other E2E test works there.
 const roomE = "20000000-0000-4000-8000-000000000008";
@@ -14,9 +14,17 @@ test("koordinator mengumumkan gangguan, pelapor melihatnya sebelum melapor, lalu
   await login(page, adminEmail!, adminPassword!);
   const coordinator = await staffAccount(page, "COORDINATOR", { building: "", category: "" });
   await logout(page);
+
+  // The first person hit files a report; the coordinator links it to the announcement.
+  await registerReporter(page, "pelapor-e");
+  const tracked = await mutate<{ id: string; ticket_number: string }>(page, "/api/v1/tickets", {
+    room_id: roomE, facility_id: null, title: "Wi-Fi Gedung E tidak tersambung",
+    description: "Perangkat tidak mendapat alamat jaringan di lantai dua Gedung E.", urgent_flag: false, attachment_ids: [],
+  });
+  await logout(page);
   await activate(page, coordinator);
 
-  // The coordinator publishes a disruption for one building and one service.
+  // The coordinator publishes a disruption for one building and one service, linked to that report.
   await page.goto("/app/announcements");
   const form = page.getByRole("form", { name: "Terbitkan pengumuman" });
   await form.getByLabel("Jenis").selectOption({ label: "Gangguan" });
@@ -24,10 +32,12 @@ test("koordinator mengumumkan gangguan, pelapor melihatnya sebelum melapor, lalu
   await form.getByLabel("Keterangan (opsional)").fill("Akses internet di Gedung E terputus sejak pagi. Gunakan jaringan seluler sementara.");
   await form.getByLabel("Gedung").selectOption({ label: "Gedung E" });
   await form.getByLabel("Layanan").selectOption({ label: "Teknologi Informasi" });
+  await form.getByLabel("Nomor laporan terkait (opsional)").fill(tracked.ticket_number.toLowerCase());
   await form.getByRole("button", { name: "Terbitkan pengumuman" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Pengumuman diterbitkan" })).toBeVisible();
   const published = page.getByRole("region", { name: "Sedang berlaku" }).getByRole("listitem").filter({ hasText: title });
   await expect(published).toContainText("Gedung E · Teknologi Informasi");
+  await expect(published.getByRole("link", { name: tracked.ticket_number })).toHaveAttribute("href", `/app/tickets/${tracked.id}`);
   const announcementId = (await published.getAttribute("id"))!.replace("pengumuman-", "");
   await logout(page);
 
@@ -51,8 +61,16 @@ test("koordinator mengumumkan gangguan, pelapor melihatnya sebelum melapor, lalu
   await page.locator("#helpdesk-room").selectOption({ label: "Gedung E — Area Umum Gedung E (E-UMUM)" });
   await expect(known).toBeVisible();
 
+  // Instead of filing another report, this reporter follows the linked one.
+  await expect(known).toContainText(`Laporan terkait: ${tracked.ticket_number} · Dikirim`);
+  await known.getByRole("button", { name: "Ikuti perkembangan" }).click();
+  await expect(known).toContainText("Anda mengikuti laporan ini");
+  await page.goto("/app");
+  await expect(page.getByText(tracked.ticket_number).first()).toBeVisible();
+
   await page.goto(`/app/readiness/${roomE}`);
   await expect(known).toBeVisible();
+  await expect(known).toContainText("Anda mengikuti laporan ini");
   await logout(page);
 
   // The coordinator ends it once service is back; it moves to the history with the note.

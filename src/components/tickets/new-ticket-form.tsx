@@ -143,7 +143,7 @@ export function NewTicketForm({ related, initialLocation, announcements = [], fa
           </select>
         </div>
       </div>
-      <KnownIssues items={announcements.filter((item) => announcementApplies(item, { buildingId, serviceDomainId: facilityDomainId }))} />
+      <KnownIssues items={announcements.filter((item) => announcementApplies(item, { buildingId, serviceDomainId: facilityDomainId }))} viewerRole="REPORTER" />
       {roomId && !related ? <RoomOpenTickets roomId={roomId} /> : null}
       <div>
         <label className="form-label" htmlFor="title">Ringkasan masalah *</label>
