@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import "./globals.css";
@@ -20,7 +21,11 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  // Every page is rendered per request, so its scripts can carry the nonce of that
+  // request's Content-Security-Policy (src/proxy.ts). A prerendered page would
+  // ship scripts without one, and the browser would refuse to run them.
+  await connection();
   return (
     <html lang="id" className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body>{children}</body>

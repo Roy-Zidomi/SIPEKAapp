@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+// The browser bundle reads the public Supabase settings through this module. Zod
+// speeds up object parsing with code built by new Function(), and probes for it
+// first; under the strict Content-Security-Policy the browser reports that probe
+// as a violation even though Zod falls back. In the browser it parses without it.
+if (typeof window !== "undefined") z.config({ jitless: true });
+
 const optionalString = (schema: z.ZodString) => z.preprocess(
   (value) => typeof value === "string" && value.trim() === "" ? undefined : value,
   schema.optional(),
