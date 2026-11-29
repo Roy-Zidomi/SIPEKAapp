@@ -17,7 +17,7 @@ import { csvCell } from "@/modules/exports/csv";
 import { loadExport } from "@/modules/exports/datasets";
 import { parseExportPeriod } from "@/modules/exports/period";
 import { cancelLoan, createLoanRequest, decideLoan } from "@/modules/loans/commands";
-import { createTicket } from "@/modules/tickets/commands";
+import { createTicket, markDuplicate } from "@/modules/tickets/commands";
 
 const run = process.env.RUN_DB_INTEGRATION === "1";
 const suite = run ? describe : describe.skip;
@@ -365,12 +365,26 @@ suite("Admin operations through the runtime role", () => {
       room_id: roomId, title: "Proyektor ruang integrasi mati", description: "Uraian yang tidak ikut diekspor ke CSV.",
       urgent_flag: false, attachment_ids: [],
     }, crypto.randomUUID()));
+    // A second report of the same projector, closed as its duplicate (PRD FR-022).
+    const repeat = await actorTransaction(actors.reporter, (tx) => createTicket(tx, actors.reporter, {
+      room_id: roomId, title: "Proyektor ruang integrasi masih mati", description: "Laporan kedua untuk proyektor yang sama.",
+      urgent_flag: false, attachment_ids: [],
+    }, crypto.randomUUID()));
+    await actorTransaction(actors.coordinator, (tx) => markDuplicate(tx, actors.coordinator, repeat.id, {
+      duplicate_of_ticket_number: ticket.ticket_number, reason: "Proyektor dan ruangan yang sama", expected_version: repeat.version,
+    }, crypto.randomUUID()));
     const tickets = await actorTransaction(actors.coordinator, (tx) => loadExport(tx, "tickets", period(today, today)));
     const ticketRow = tickets.rows.find((row) => row[at("tickets", "Nomor tiket")] === ticket.ticket_number);
     expect(ticketRow?.[at("tickets", "Judul")]).toBe("Proyektor ruang integrasi mati");
     expect(ticketRow?.[at("tickets", "Status")]).toBe("Dikirim");
     expect(ticketRow?.[at("tickets", "Ruangan")]).toBe(roomName);
     expect(ticketRow?.[at("tickets", "Pelapor")]).toBe("ops reporter");
+    expect(ticketRow?.[at("tickets", "Duplikat dari")]).toBeNull();
+    expect(ticketRow?.[at("tickets", "Jumlah duplikat")]).toBe(1);
+    const repeatRow = tickets.rows.find((row) => row[at("tickets", "Nomor tiket")] === repeat.ticket_number);
+    expect(repeatRow?.[at("tickets", "Status")]).toBe("Ditolak");
+    expect(repeatRow?.[at("tickets", "Duplikat dari")]).toBe(ticket.ticket_number);
+    expect(repeatRow?.[at("tickets", "Jumlah duplikat")]).toBe(0);
     expect(JSON.stringify(tickets.rows)).not.toContain("Uraian yang tidak ikut diekspor");
     // Admins do not read reports, whatever the export asks for.
     const adminTickets = await actorTransaction(actors.admin, (tx) => loadExport(tx, "tickets", period(today, today)));

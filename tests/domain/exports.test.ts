@@ -102,6 +102,13 @@ describe("katalog ekspor", () => {
     expect(isExportDataset("constructor")).toBe(false);
   });
 
+  it("menambah kolom laporan di akhir agar posisi kolom lama tetap", () => {
+    const columns = exportDatasets.tickets.columns;
+    expect(columns.indexOf("Nomor tiket")).toBe(0);
+    expect(columns.indexOf("Penilaian (1-5)")).toBe(19);
+    expect(columns.slice(-2)).toEqual(["Duplikat dari", "Jumlah duplikat"]);
+  });
+
   it("memberi setiap kolom nama yang unik", () => {
     for (const dataset of Object.values(exportDatasets)) {
       expect(new Set(dataset.columns).size).toBe(dataset.columns.length);

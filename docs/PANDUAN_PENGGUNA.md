@@ -193,7 +193,7 @@ Laporan tidak dianggap selesai hanya karena teknisi telah mengajukan hasil. Stat
 
 Menu **Ekspor data** mengunduh laporan fasilitas dan helpdesk sebagai file CSV untuk laporan bulanan atau olahan di spreadsheet. Rentang tanggal mengikuti tanggal laporan dikirim dan terisi bulan berjalan; tombol **Bulan ini** dan **Bulan lalu** mengisinya otomatis.
 
-Setiap baris memuat nomor tiket, judul, domain layanan, kategori, prioritas, status, asal laporan, gedung dan ruangan, pelapor, waktu dikirim, ditriage, mulai dikerjakan, dan ditutup, target selesai beserta statusnya (**Tepat waktu**, **Terlambat**, **Melewati target**, **Berjalan**, atau **Tidak dinilai** untuk laporan yang ditolak atau dibatalkan), pelaksana terakhir, jumlah pengikut, dan penilaian pelapor. Uraian, foto, dan percakapan tidak ikut diekspor.
+Setiap baris memuat nomor tiket, judul, domain layanan, kategori, prioritas, status, asal laporan, gedung dan ruangan, pelapor, waktu dikirim, ditriage, mulai dikerjakan, dan ditutup, target selesai beserta statusnya (**Tepat waktu**, **Terlambat**, **Melewati target**, **Berjalan**, atau **Tidak dinilai** untuk laporan yang ditolak atau dibatalkan), pelaksana terakhir, jumlah pengikut, penilaian pelapor, **Duplikat dari** (nomor laporan utama bila laporan itu ditandai duplikat), dan **Jumlah duplikat** (banyaknya laporan lain yang dirujuk ke laporan itu). Uraian, foto, dan percakapan tidak ikut diekspor.
 
 Ketentuan file ekspor, juga untuk ekspor Administrator:
 

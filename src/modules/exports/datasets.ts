@@ -46,6 +46,7 @@ async function ticketRows(tx: TransactionSql, period: ExportPeriod, now: Date) {
     status: string; origin_type: string; building_name: string | null; room_name: string | null; reporter_name: string | null;
     submitted_at: Date; first_triaged_at: Date | null; first_started_at: Date | null; closed_at: Date | null;
     terminated_at: Date | null; target_due_at: Date | null; handler: unknown; followers: number; rating: number | null;
+    duplicate_of_number: string | null; duplicates: number;
   }>>`
     select ticket.ticket_number, ticket.title, domain.name as domain_name, category.name as category_name,
       ticket.priority, ticket.status, ticket.origin_type,
@@ -61,10 +62,13 @@ async function ticketRows(tx: TransactionSql, period: ExportPeriod, now: Date) {
         limit 1
       ) as handler,
       (select count(*)::int from app.ticket_followers follower where follower.ticket_id = ticket.id) as followers,
-      (select feedback.rating from app.ticket_feedback feedback where feedback.ticket_id = ticket.id) as rating
+      (select feedback.rating from app.ticket_feedback feedback where feedback.ticket_id = ticket.id) as rating,
+      main.ticket_number as duplicate_of_number,
+      (select count(*)::int from app.tickets repeat_ticket where repeat_ticket.duplicate_of_ticket_id = ticket.id) as duplicates
     from app.tickets ticket
     join app.service_domains domain on domain.id = ticket.service_domain_id
     left join app.ticket_categories category on category.id = ticket.category_id
+    left join app.tickets main on main.id = ticket.duplicate_of_ticket_id
     where ticket.submitted_at >= ${period.startsAt}::timestamptz and ticket.submitted_at < ${period.endsAt}::timestamptz
     order by ticket.submitted_at, ticket.id
     limit ${exportRowLimit + 1}
@@ -75,6 +79,7 @@ async function ticketRows(tx: TransactionSql, period: ExportPeriod, now: Date) {
     row.reporter_name, row.submitted_at, row.first_triaged_at, row.first_started_at, row.closed_at,
     row.status === "CLOSED" ? null : row.terminated_at, row.target_due_at,
     targetOutcome(row.status, row.target_due_at, row.closed_at, now), handlerName(row.handler), row.followers, row.rating,
+    row.duplicate_of_number, row.duplicates,
   ]);
 }
 

@@ -6,13 +6,15 @@ import type { Role } from "@/modules/tickets/domain";
 export const exportDatasets = {
   tickets: {
     label: "Laporan & helpdesk",
-    description: "Laporan fasilitas dan permintaan helpdesk beserta status, target waktu, pelaksana terakhir, jumlah pengikut, dan penilaian pelapor. Isi deskripsi dan foto tidak ikut diekspor.",
+    description: "Laporan fasilitas dan permintaan helpdesk beserta status, target waktu, pelaksana terakhir, jumlah pengikut, penilaian pelapor, dan rujukan duplikat. Isi deskripsi dan foto tidak ikut diekspor.",
     periodBasis: "tanggal laporan dikirim",
     roles: ["COORDINATOR"],
+    // New columns go last so spreadsheets built on earlier exports keep their positions.
     columns: [
       "Nomor tiket", "Judul", "Domain layanan", "Kategori", "Prioritas", "Status", "Asal laporan", "Gedung", "Ruangan",
       "Pelapor", "Dikirim", "Ditriage pertama", "Mulai dikerjakan", "Ditutup", "Berakhir tanpa penyelesaian",
       "Target selesai", "Status target", "Pelaksana terakhir", "Jumlah pengikut", "Penilaian (1-5)",
+      "Duplikat dari", "Jumlah duplikat",
     ],
   },
   bookings: {

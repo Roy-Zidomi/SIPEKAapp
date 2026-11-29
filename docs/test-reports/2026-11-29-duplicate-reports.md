@@ -28,4 +28,4 @@ Lingkungan: Windows, Node.js 24.18.0, Next.js 16.4.6, Supabase CLI 2.117.0 (stac
 
 - Migration 030 perlu diterapkan ke proyek Supabase cloud (`npx supabase db push`) sebelum kode ini di-deploy. Migration ini menambah satu kolom yang boleh kosong, sehingga aplikasi versi lama tetap berjalan setelah migration diterapkan.
 - Dua run E2E gagal pada test kalender booking dan landing page karena server sedang lambat: halaman utama butuh 9,9 detik dan API jadwal 5,4 detik, melewati batas tunggu 5 detik. Kedua test lulus ketika diulang dengan beban normal, dan tidak ada kode di area itu yang berubah.
-- Ekspor CSV laporan belum memuat kolom rujukan duplikat.
+- Ekspor CSV laporan untuk Koordinator memuat kolom **Duplikat dari** dan **Jumlah duplikat**. Keduanya ditambahkan di akhir agar posisi kolom lama tidak bergeser. Integration test ekspor memeriksa kedua kolom pada laporan utama dan laporan duplikatnya.
