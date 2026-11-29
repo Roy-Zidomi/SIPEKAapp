@@ -8,6 +8,7 @@ export const activityCategories = {
   loans: "Peminjaman alat",
   admin: "Akun, data induk & pengaturan",
   account: "Profil & keamanan akun",
+  announcements: "Pengumuman layanan",
   automation: "Job otomatis",
 } as const;
 
@@ -83,6 +84,10 @@ const actions: Record<string, { label: string; category: ActivityCategory }> = {
   EMAIL_NOTIFICATIONS_ENABLED: { label: "Notifikasi email diaktifkan", category: "account" },
   EMAIL_NOTIFICATIONS_DISABLED: { label: "Notifikasi email dinonaktifkan", category: "account" },
 
+  ANNOUNCEMENT_PUBLISHED: { label: "Pengumuman diterbitkan", category: "announcements" },
+  ANNOUNCEMENT_UPDATED: { label: "Pengumuman diubah", category: "announcements" },
+  ANNOUNCEMENT_ENDED: { label: "Pengumuman diakhiri", category: "announcements" },
+
   HOUSEKEEPING_JOB: { label: "Job housekeeping harian", category: "automation" },
   LOAN_REMINDER_JOB: { label: "Job pengingat peminjaman", category: "automation" },
 };
@@ -114,6 +119,7 @@ const resourceTypes: Record<string, string> = {
   service_settings: "Pengaturan layanan",
   maintenance: "Pemeliharaan",
   export: "Ekspor data",
+  announcement: "Pengumuman",
   AUTOMATION: "Otomasi",
 };
 
@@ -149,5 +155,6 @@ export function activityResourceHref(resourceType: string, resourceId: string): 
   if (resourceType === "booking") return `/app/bookings/${resourceId}`;
   if (resourceType === "loan") return `/app/loans/${resourceId}`;
   if (resourceType === "bookable_resource") return `/app/admin/services/resources/${resourceId}`;
+  if (resourceType === "announcement") return `/app/announcements#pengumuman-${resourceId}`;
   return undefined;
 }

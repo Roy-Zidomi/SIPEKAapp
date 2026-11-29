@@ -21,6 +21,7 @@ const resourceManagementMigration = readFileSync(resolve("supabase/migrations/20
 const activityBrowsingMigration = readFileSync(resolve("supabase/migrations/202610290027_activity_log_browsing.sql"), "utf8");
 const holidayMigration = readFileSync(resolve("supabase/migrations/202611290031_service_holidays.sql"), "utf8");
 const emailMigration = readFileSync(resolve("supabase/migrations/202611290032_email_notifications.sql"), "utf8");
+const announcementMigration = readFileSync(resolve("supabase/migrations/202611290033_service_announcements.sql"), "utf8");
 
 describe("database migration contract", () => {
   it("menyimpan domain pada schema privat dan menutup akses browser langsung", () => {
@@ -170,6 +171,17 @@ describe("database migration contract", () => {
     expect(emailMigration).toContain("grant select on app.email_deliveries to fixflow_runtime");
     expect(emailMigration).not.toMatch(/grant[^;]*(insert|update|delete)[^;]*email_deliveries/);
     expect(emailMigration).toContain("revoke all on function app.queue_notification_email() from public, anon, authenticated");
+  });
+
+  it("pengumuman dibaca semua akun, diterbitkan staf, dan dibekukan setelah berakhir", () => {
+    expect(announcementMigration).toContain("create table app.service_announcements");
+    expect(announcementMigration).toContain("check (ends_at > starts_at and ends_at <= starts_at + interval '31 days')");
+    expect(announcementMigration).toMatch(/create policy service_announcements_read[\s\S]+using \(app\.current_actor_role\(\) is not null\)/);
+    expect(announcementMigration).toMatch(/create policy service_announcements_staff_create[\s\S]+app\.current_actor_role\(\) in \('COORDINATOR', 'ADMIN'\)[\s\S]+created_by = app\.current_actor_id\(\)/);
+    expect(announcementMigration).toMatch(/create policy service_announcements_staff_update[\s\S]+updated_by = app\.current_actor_id\(\)/);
+    expect(announcementMigration).toContain("grant select, insert, update on app.service_announcements to fixflow_runtime");
+    expect(announcementMigration).not.toMatch(/grant[^;]*delete[^;]*service_announcements/);
+    expect(announcementMigration).toMatch(/if old\.ended_at is not null then\s+raise exception/);
   });
 
   it("membatasi monitoring outbox push hanya untuk Administrator", () => {

@@ -8,6 +8,9 @@ import { cancelBooking, createBooking, decideBooking, setBookableResourceActive 
 import {
   cancelLoan, changeEquipmentAssetStatus, checkoutLoan, createLoanRequest, decideLoan, returnLoan, setEquipmentTypeActive,
 } from "@/modules/loans/commands";
+import {
+  currentAnnouncements, endAnnouncement, publishAnnouncement, recentAnnouncements, updateAnnouncement,
+} from "@/modules/announcements/service";
 import { loanReminderMonitoring } from "@/modules/loans/reminder-monitoring";
 import { setEmailPreference } from "@/modules/notifications/email-preferences";
 import { dispatchPendingEmails, type OutgoingEmail, type SendEmail } from "@/modules/notifications/email-service";
@@ -1296,6 +1299,104 @@ suite("Service workflows through the runtime role", () => {
     } finally {
       if (notificationIds.length) await sql`delete from app.notifications where id in ${sql(notificationIds)}`;
       await sql`delete from app.notification_preferences where user_id in ${sql([actors.reporter.id, actors.coordinator.id, actors.technician.id])}`;
+    }
+  });
+
+  it("pengumuman gangguan diterbitkan staf, dibaca semua akun, diubah dengan versi, lalu diakhiri sebagai riwayat", async () => {
+    const gkuBuildingId = "10000000-0000-4000-8000-000000000004";
+    const itDomainId = "d0000000-0000-4000-8000-000000000002";
+    const hour = 3_600_000;
+    const run = crypto.randomUUID().slice(0, 8);
+    const ids: string[] = [];
+    const window = (fromHours: number, toHours: number) => ({
+      starts_at: new Date(Date.now() + fromHours * hour).toISOString(),
+      ends_at: new Date(Date.now() + toHours * hour).toISOString(),
+    });
+    const disruption = {
+      kind: "DISRUPTION" as const,
+      title: `Wi-Fi GKU sedang gangguan ${run}`,
+      body: "Akses internet di lantai 2 dan 3 terputus.",
+      building_id: gkuBuildingId,
+      service_domain_id: itDomainId,
+      ...window(-1, 3),
+    };
+
+    try {
+      // Only coordinators and Admins publish.
+      await expect(actorTransaction(actors.reporter, (tx) => publishAnnouncement(tx, actors.reporter, disruption, crypto.randomUUID())))
+        .rejects.toThrow(/row-level security/);
+      const publishRequest = crypto.randomUUID();
+      const published = await actorTransaction(actors.coordinator, (tx) => publishAnnouncement(tx, actors.coordinator, disruption, publishRequest));
+      ids.push(published.id);
+      expect(published).toMatchObject({ title: disruption.title, building_name: "GKU", service_domain_name: "Teknologi Informasi", version: 1, ended_at: null });
+      const publishedLog = await sql`select action, resource_type, safe_changes from app.activity_logs where request_id = ${publishRequest}`;
+      expect(publishedLog).toEqual([{ action: "ANNOUNCEMENT_PUBLISHED", resource_type: "announcement", safe_changes: expect.objectContaining({ title: disruption.title, building_id: gkuBuildingId }) }]);
+
+      // Windows and scope are checked.
+      const refused = (input: typeof disruption) => actorTransaction(actors.coordinator, (tx) => publishAnnouncement(tx, actors.coordinator, input, crypto.randomUUID()));
+      await expect(refused({ ...disruption, ...window(2, 1) })).rejects.toMatchObject({ code: "INVALID_ANNOUNCEMENT_WINDOW" });
+      await expect(refused({ ...disruption, ...window(-3, -1) })).rejects.toMatchObject({ code: "INVALID_ANNOUNCEMENT_WINDOW" });
+      await expect(refused({ ...disruption, ...window(-8 * 24, 2) })).rejects.toMatchObject({ code: "INVALID_ANNOUNCEMENT_WINDOW" });
+      await expect(refused({ ...disruption, ...window(0, 32 * 24) })).rejects.toMatchObject({ code: "INVALID_ANNOUNCEMENT_WINDOW" });
+      await expect(refused({ ...disruption, building_id: crypto.randomUUID() })).rejects.toMatchObject({ code: "INVALID_ANNOUNCEMENT_SCOPE" });
+
+      // Everyone signed in reads what is in force; planned work shows ahead only within the horizon.
+      const maintenance = await actorTransaction(actors.admin, (tx) => publishAnnouncement(tx, actors.admin, {
+        kind: "MAINTENANCE", title: `Pemeliharaan listrik kampus ${run}`, body: "", building_id: null, service_domain_id: null, ...window(2, 4),
+      }, crypto.randomUUID()));
+      ids.push(maintenance.id);
+      const seenByReporter = await actorTransaction(actors.reporter, (tx) => currentAnnouncements(tx));
+      expect(seenByReporter.map((item) => item.id)).toEqual(expect.arrayContaining([published.id, maintenance.id]));
+      expect(seenByReporter.findIndex((item) => item.id === published.id)).toBeLessThan(seenByReporter.findIndex((item) => item.id === maintenance.id));
+      const soon = await actorTransaction(actors.reporter, (tx) => currentAnnouncements(tx, { upcomingWithinHours: 1 }));
+      expect(soon.map((item) => item.id)).toContain(published.id);
+      expect(soon.map((item) => item.id)).not.toContain(maintenance.id);
+
+      // Edits need the version read; each change is audited from and to.
+      const updateRequest = crypto.randomUUID();
+      const extended = await actorTransaction(actors.admin, (tx) => updateAnnouncement(tx, actors.admin, published.id, {
+        ...disruption, title: `Wi-Fi GKU masih gangguan ${run}`, ...window(-1, 6), starts_at: published.starts_at, expected_version: 1,
+      }, updateRequest));
+      expect(extended).toMatchObject({ version: 2, title: `Wi-Fi GKU masih gangguan ${run}` });
+      const updateLog = await sql<Array<{ safe_changes: { from: Record<string, unknown>; to: Record<string, unknown> } }>>`
+        select safe_changes from app.activity_logs where request_id = ${updateRequest} and action = 'ANNOUNCEMENT_UPDATED'
+      `;
+      expect(Object.keys(updateLog[0].safe_changes.to).sort()).toEqual(["ends_at", "title"]);
+      await expect(actorTransaction(actors.coordinator, (tx) => updateAnnouncement(tx, actors.coordinator, published.id, {
+        ...disruption, expected_version: 1,
+      }, crypto.randomUUID()))).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
+      const reporterUpdate = await actorTransaction(actors.reporter, (tx) => tx`
+        update app.service_announcements set title = 'Diubah pelapor' where id = ${published.id} returning id
+      `);
+      expect(reporterUpdate).toHaveLength(0);
+
+      // Ending moves it to history, with the note; after that it cannot change, even by the owner role.
+      const endRequest = crypto.randomUUID();
+      const ended = await actorTransaction(actors.coordinator, (tx) => endAnnouncement(tx, actors.coordinator, published.id, {
+        expected_version: 2, note: "Sudah pulih pukul 14.30",
+      }, endRequest));
+      expect(ended).toMatchObject({ version: 3, end_note: "Sudah pulih pukul 14.30", ended_at: expect.any(String) });
+      const endLog = await sql`select safe_changes from app.activity_logs where request_id = ${endRequest} and action = 'ANNOUNCEMENT_ENDED'`;
+      expect(endLog[0].safe_changes).toMatchObject({ note: "Sudah pulih pukul 14.30" });
+      const afterEnd = await actorTransaction(actors.reporter, async (tx) => ({
+        current: await currentAnnouncements(tx),
+        recent: await recentAnnouncements(tx),
+      }));
+      expect(afterEnd.current.map((item) => item.id)).not.toContain(published.id);
+      expect(afterEnd.recent.map((item) => item.id)).toContain(published.id);
+      await expect(actorTransaction(actors.coordinator, (tx) => endAnnouncement(tx, actors.coordinator, published.id, {
+        expected_version: 3, note: null,
+      }, crypto.randomUUID()))).rejects.toMatchObject({ code: "ANNOUNCEMENT_OVER" });
+      await expect(sql`update app.service_announcements set title = 'Diubah setelah berakhir' where id = ${published.id}`)
+        .rejects.toThrow(/ended announcement cannot change/);
+
+      // Planned work can be called off before it starts.
+      const cancelled = await actorTransaction(actors.admin, (tx) => endAnnouncement(tx, actors.admin, maintenance.id, {
+        expected_version: 1, note: null,
+      }, crypto.randomUUID()));
+      expect(cancelled.ended_at).not.toBeNull();
+    } finally {
+      if (ids.length) await sql`delete from app.service_announcements where id in ${sql(ids)}`;
     }
   });
 

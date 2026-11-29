@@ -22,6 +22,7 @@ describe("katalog log aktivitas", () => {
     expect(actionsInCategory("bookings")).toEqual(expect.arrayContaining(["BOOKING_APPROVE", "RESOURCE_BLACKOUT_DELETED"]));
     expect(actionsInCategory("admin")).toEqual(expect.arrayContaining(["SERVICE_HOLIDAY_ADDED", "SERVICE_HOLIDAY_REMOVED"]));
     expect(actionsInCategory("account")).toEqual(expect.arrayContaining(["EMAIL_NOTIFICATIONS_ENABLED", "EMAIL_NOTIFICATIONS_DISABLED"]));
+    expect(actionsInCategory("announcements")).toEqual(["ANNOUNCEMENT_PUBLISHED", "ANNOUNCEMENT_UPDATED", "ANNOUNCEMENT_ENDED"]);
     expect(actionsInCategory("automation")).toEqual(["HOUSEKEEPING_JOB", "LOAN_REMINDER_JOB"]);
     expect(actionsInCategory("tickets")).not.toContain("BOOKING_APPROVE");
     expect(isActivityCategory("bookings")).toBe(true);
@@ -45,6 +46,7 @@ describe("katalog log aktivitas", () => {
     const id = "84000000-0000-4000-8000-000000000001";
     expect(activityResourceHref("booking", id)).toBe(`/app/bookings/${id}`);
     expect(activityResourceHref("bookable_resource", id)).toBe(`/app/admin/services/resources/${id}`);
+    expect(activityResourceHref("announcement", id)).toBe(`/app/announcements#pengumuman-${id}`);
     expect(activityResourceHref("ticket", id)).toBeUndefined();
     expect(activityResourceHref("booking", "housekeeping")).toBeUndefined();
   });
