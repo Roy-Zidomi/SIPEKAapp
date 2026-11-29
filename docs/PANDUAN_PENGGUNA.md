@@ -99,6 +99,8 @@ Gangguan yang sedang ditangani dan pemeliharaan terjadwal diumumkan oleh Koordin
 
 Bila masalah Anda sama dengan pengumuman yang berlaku, tim sudah mengetahuinya dan Anda tidak perlu melapor lagi. Pengumuman tidak dikirim sebagai notifikasi, push, atau email per akun.
 
+Pengumuman dapat menyebut **Laporan terkait**, yaitu laporan yang dipakai tim untuk melacak gangguan itu, lengkap dengan statusnya. Pelapor dapat memilih **Ikuti perkembangan** untuk menerima kabar laporan tersebut seperti pelapornya, dan laporan itu lalu muncul di **Ringkasan**. Isi laporan, foto, dan percakapannya tetap hanya terlihat oleh pelapornya dan tim yang menangani.
+
 ### 3.4 Tampilan terang dan gelap
 
 Pilih **Terang**, **Gelap**, atau **Sistem** di bagian bawah menu navigasi, di atas tombol **Keluar**. Di ponsel, pilihan ini ada di menu yang dibuka dari tombol menu di kiri atas. **Sistem** menjadi pilihan awal dan mengikuti pengaturan perangkat, misalnya otomatis gelap pada malam hari bila perangkat diatur begitu.
@@ -242,7 +244,8 @@ Bila beberapa laporan menunjukkan masalah yang sama, atau ada pekerjaan yang aka
 1. pilih jenisnya: **Gangguan**, **Pemeliharaan terjadwal**, atau **Informasi**;
 2. tulis judul yang menyebut layanan dan lokasinya, serta keterangan bila perlu (dampak, area terdampak, alternatif sementara);
 3. pilih gedungnya, atau **Seluruh kampus**, dan bila relevan satu layanan, misalnya **Teknologi Informasi**;
-4. isi waktu mulai dan **Berlaku sampai** dalam WIB. Waktu mulai boleh mundur sampai 7 hari untuk gangguan yang baru diumumkan, dan satu pengumuman berlaku paling lama 31 hari.
+4. isi waktu mulai dan **Berlaku sampai** dalam WIB. Waktu mulai boleh mundur sampai 7 hari untuk gangguan yang baru diumumkan, dan satu pengumuman berlaku paling lama 31 hari;
+5. bila sudah ada laporan yang melacak gangguan itu, isi **Nomor laporan terkait**, misalnya `SIPEKA-2026-000123`. Laporan harus masih berjalan. Pelapor lain lalu dapat mengikutinya dari pengumuman, sehingga tidak membuat laporan baru. Hanya Koordinator yang dapat menautkan laporan; Administrator dapat mengubah isian lain tanpa mengubah tautannya.
 
 Pengumuman gedung tampil pada formulir laporan dan helpdesk untuk gedung itu, apa pun layanannya. Pengumuman seluruh kampus yang menyebut satu layanan hanya tampil pada formulir layanan tersebut; tanpa layanan, tampil di semua formulir. Pengumuman hilang sendiri setelah waktunya habis. Pilih **Ubah** untuk memperbaiki atau memperpanjangnya. Pilih **Akhiri** saat layanan sudah pulih, atau **Batalkan** bila pemeliharaan tidak jadi; catatan penutupan ikut tampil di riwayat. Pengumuman yang sudah berakhir tidak dapat diubah lagi. Penerbitan, perubahan, dan pengakhiran tercatat di log aktivitas.
 

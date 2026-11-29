@@ -825,6 +825,7 @@ components:
         service_domain_id: { type: [string, "null"], format: uuid, description: null means every service }
         starts_at: { type: string, format: date-time }
         ends_at: { type: string, format: date-time, description: The announcement disappears by itself at this time }
+        ticket_number: { type: [string, "null"], maxLength: 40, examples: [SIPEKA-2026-000123], description: "The open report that tracks the problem; only a coordinator can set or change it (ANNOUNCEMENT_TICKET_FORBIDDEN, _NOT_FOUND, _CLOSED)" }
     Announcement:
       allOf:
         - { $ref: "#/components/schemas/AnnouncementInput" }
@@ -836,6 +837,18 @@ components:
             service_domain_name: { type: [string, "null"] }
             ended_at: { type: [string, "null"], format: date-time }
             end_note: { type: [string, "null"] }
+            ticket:
+              oneOf:
+                - type: "null"
+                - type: object
+                  description: The linked report as far as the reader may know it
+                  properties:
+                    id: { type: string, format: uuid }
+                    ticket_number: { type: string }
+                    status: { $ref: "#/components/schemas/TicketStatus" }
+                    is_mine: { type: boolean }
+                    is_following: { type: boolean }
+                    can_follow: { type: boolean, description: "A reporter may follow it with POST /tickets/{ticketId}/follow" }
             version: { type: integer }
             updated_at: { type: string, format: date-time }
     EmailPreference:
