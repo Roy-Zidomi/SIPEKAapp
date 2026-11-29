@@ -66,7 +66,6 @@ npm.cmd run bootstrap:admin:production
 | `SUPABASE_SECRET_KEY` | Server only | Jangan pernah memakai prefix `NEXT_PUBLIC_`. |
 | `DATABASE_URL` | Server only | Transaction pooler; TLS aktif. |
 | `APP_ORIGIN` | Server only | Origin persis, tanpa trailing slash. |
-| `CSRF_SECRET` | Server only | Acak, minimal 32 karakter. |
 | `IDEMPOTENCY_HASH_SECRET` | Server only | Acak dan berbeda dari secret lain. |
 | `RATE_LIMIT_HASH_SECRET` | Server only | Acak dan berbeda dari secret lain. |
 | `CRON_SECRET` | Server only | Acak minimal 32 karakter; Vercel mengirimkannya sebagai Bearer token ke job terjadwal. |

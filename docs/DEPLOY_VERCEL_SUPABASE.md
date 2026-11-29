@@ -32,7 +32,7 @@ Isi `.env.vercel.local` berdasarkan tabel berikut:
 | `DATABASE_URL` | Dari **Connect > Transaction pooler**, port **6543**. |
 | `DB_POOL_MAX` | Tetap `3` untuk awal. |
 | `APP_ORIGIN` | Domain produksi Vercel yang sebenarnya, misalnya `https://sipeka-app.vercel.app`, tanpa slash akhir. Sesuaikan setelah Vercel menetapkan domain. |
-| `CSRF_SECRET`, `IDEMPOTENCY_HASH_SECRET`, `RATE_LIMIT_HASH_SECRET`, `CRON_SECRET` | Sudah dibuat otomatis; simpan nilainya. |
+| `IDEMPOTENCY_HASH_SECRET`, `RATE_LIMIT_HASH_SECRET`, `CRON_SECRET` | Sudah dibuat otomatis; simpan nilainya. |
 | Tiga variable `VAPID_*` | Boleh kosong untuk deployment pertama; inbox notifikasi tetap bekerja. |
 | Variable `SMTP_*` | Boleh kosong; selama `SMTP_HOST` kosong, notifikasi email nonaktif dan inbox tetap bekerja. |
 
