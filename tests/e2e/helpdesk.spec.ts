@@ -44,6 +44,9 @@ test("permintaan helpdesk tanpa lokasi ditriage, dikerjakan petugas terpilih, la
   await page.waitForURL(/\/app\/tickets\/[0-9a-f-]+\?created=1$/);
   const ticketPath = new URL(page.url()).pathname;
   await expect(page.getByText("Layanan jarak jauh")).toBeVisible();
+  const listed = await (await page.request.get(`/api/v1/helpdesk?q=${encodeURIComponent(title)}`)).json();
+  expect(listed.data.items).toEqual([expect.objectContaining({ id: ticketPath.split("/").pop(), title, status: "SUBMITTED", version: expect.any(Number) })]);
+  expect(listed.data.items[0].service_domain_code).not.toBe("FACILITY");
   await logout(page);
 
   // The coordinator finds it in the helpdesk queue, triages it and picks the officer.

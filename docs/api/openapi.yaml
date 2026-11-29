@@ -193,13 +193,30 @@ paths:
   /tickets:
     get:
       tags: [Tickets]
+      description: >-
+        Facility tickets the caller may read under row-level security, with the filters of the facility list page.
+        A filter value that is not valid is ignored instead of refused. Limited to 120 requests per minute per account.
       parameters:
-        - { in: query, name: q, schema: { type: string, maxLength: 100 } }
-        - { in: query, name: status, schema: { $ref: "#/components/schemas/TicketStatus" } }
-        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
-        - { in: query, name: page_size, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+        - { $ref: "#/components/parameters/TicketListQ" }
+        - { $ref: "#/components/parameters/TicketListStatus" }
+        - { $ref: "#/components/parameters/TicketListPriority" }
+        - { $ref: "#/components/parameters/TicketListCategory" }
+        - { $ref: "#/components/parameters/TicketListBuilding" }
+        - { $ref: "#/components/parameters/TicketListRoom" }
+        - { $ref: "#/components/parameters/TicketListFrom" }
+        - { $ref: "#/components/parameters/TicketListTo" }
+        - { $ref: "#/components/parameters/TicketListTarget" }
+        - { $ref: "#/components/parameters/TicketListSort" }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/PageSize" }
       responses:
-        "200": { description: Object-scoped ticket page }
+        "200":
+          description: Page of facility tickets
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketListPage" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
     post:
       tags: [Tickets]
       parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
@@ -377,7 +394,30 @@ paths:
   /helpdesk:
     get:
       tags: [Helpdesk]
-      responses: { "200": { description: Role-scoped non-facility support tickets } }
+      description: >-
+        Non-facility support requests the caller may read under row-level security, with the same filters and item
+        fields as GET /tickets. Limited to 120 requests per minute per account.
+      parameters:
+        - { $ref: "#/components/parameters/TicketListQ" }
+        - { $ref: "#/components/parameters/TicketListStatus" }
+        - { $ref: "#/components/parameters/TicketListPriority" }
+        - { $ref: "#/components/parameters/TicketListCategory" }
+        - { $ref: "#/components/parameters/TicketListBuilding" }
+        - { $ref: "#/components/parameters/TicketListRoom" }
+        - { $ref: "#/components/parameters/TicketListFrom" }
+        - { $ref: "#/components/parameters/TicketListTo" }
+        - { $ref: "#/components/parameters/TicketListTarget" }
+        - { $ref: "#/components/parameters/TicketListSort" }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/PageSize" }
+      responses:
+        "200":
+          description: Page of helpdesk requests
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketListPage" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
     post:
       tags: [Helpdesk]
       responses: { "201": { description: Helpdesk ticket created with category location policy } }
@@ -553,6 +593,61 @@ components:
       name: Idempotency-Key
       required: true
       schema: { type: string, format: uuid }
+    TicketListQ:
+      in: query
+      name: q
+      description: Part of the ticket number or title, ignoring case. A longer value than 100 characters is ignored.
+      schema: { type: string, maxLength: 100 }
+    TicketListStatus:
+      in: query
+      name: status
+      schema: { $ref: "#/components/schemas/TicketStatus" }
+    TicketListPriority:
+      in: query
+      name: priority
+      schema: { type: string, enum: [CRITICAL, HIGH, MEDIUM, LOW] }
+    TicketListCategory:
+      in: query
+      name: category
+      description: Ticket category id.
+      schema: { type: string, format: uuid }
+    TicketListBuilding:
+      in: query
+      name: building
+      description: Building of the ticket's room.
+      schema: { type: string, format: uuid }
+    TicketListRoom:
+      in: query
+      name: room
+      schema: { type: string, format: uuid }
+    TicketListFrom:
+      in: query
+      name: from
+      description: First campus day of submission, inclusive.
+      schema: { type: string, format: date }
+    TicketListTo:
+      in: query
+      name: to
+      description: Last campus day of submission, inclusive.
+      schema: { type: string, format: date }
+    TicketListTarget:
+      in: query
+      name: target
+      description: Open tickets past their target due time (OVERDUE) or in the last quarter of their target window (DUE_SOON).
+      schema: { type: string, enum: [OVERDUE, DUE_SOON] }
+    TicketListSort:
+      in: query
+      name: sort
+      description: newest orders by submission; target lists open tickets first, the earliest due time first.
+      schema: { type: string, enum: [newest, target], default: newest }
+    Page:
+      in: query
+      name: page
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      in: query
+      name: page_size
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
   responses:
     Error:
       description: Error envelope
@@ -563,6 +658,38 @@ components:
     TicketStatus:
       type: string
       enum: [SUBMITTED, NEED_INFORMATION, TRIAGED, ASSIGNED, IN_PROGRESS, WAITING, RESOLVED, CLOSED, REJECTED, CANCELLED]
+    TicketListPage:
+      type: object
+      required: [data, request_id]
+      properties:
+        data:
+          type: object
+          required: [items, page, page_size, total]
+          properties:
+            items: { type: array, items: { $ref: "#/components/schemas/TicketListItem" } }
+            page: { type: integer }
+            page_size: { type: integer }
+            total: { type: integer, description: Matching tickets across all pages }
+        request_id: { type: string, format: uuid }
+    TicketListItem:
+      type: object
+      required: [id, ticket_number, title, status, priority, urgent_flag, submitted_at, closed_at, target_at, version, location_snapshot, category_name, service_domain_code, service_domain_name, follower_count]
+      properties:
+        id: { type: string, format: uuid }
+        ticket_number: { type: string, examples: [SIPEKA-2026-000123] }
+        title: { type: string }
+        status: { $ref: "#/components/schemas/TicketStatus" }
+        priority: { type: [string, "null"], enum: [CRITICAL, HIGH, MEDIUM, LOW, null] }
+        urgent_flag: { type: boolean }
+        submitted_at: { type: string, format: date-time }
+        closed_at: { type: [string, "null"], format: date-time }
+        target_at: { type: [string, "null"], format: date-time, description: Target due time copied onto the ticket when it got its priority }
+        version: { type: integer, description: Sent back as expected_version by the next command on the ticket }
+        location_snapshot: { type: [object, "null"], description: Building and room names captured at submission }
+        category_name: { type: [string, "null"] }
+        service_domain_code: { type: string }
+        service_domain_name: { type: string }
+        follower_count: { type: integer, description: Counted under the caller's row-level security; only Coordinators see every follower }
     LoanStatus:
       type: string
       enum: [PENDING_APPROVAL, APPROVED, REJECTED, CANCELLED, ON_LOAN, RETURNED, RETURNED_WITH_ISSUE]

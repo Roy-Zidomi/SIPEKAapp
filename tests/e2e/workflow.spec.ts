@@ -126,6 +126,12 @@ test("alur terautentikasi laporan sampai CLOSED", async ({ page }, testInfo) => 
     urgent_flag: false,
     attachment_ids: [],
   });
+  // The JSON lists share the list pages' query and filters: the facility list finds the report, the helpdesk list does not.
+  const listed = await (await page.request.get(`/api/v1/tickets?q=${ticket.ticket_number}&status=SUBMITTED&sort=target`)).json();
+  expect(listed.data).toMatchObject({ page: 1, total: 1 });
+  expect(listed.data.items[0]).toMatchObject({ id: ticket.id, version: ticket.version, status: "SUBMITTED", service_domain_code: "FACILITY" });
+  const helpdeskListed = await (await page.request.get(`/api/v1/helpdesk?q=${ticket.ticket_number}`)).json();
+  expect(helpdeskListed.data.total).toBe(0);
   await logout(page);
 
   await login(page, initialUsers.COORDINATOR.email, changedPasswords.COORDINATOR);

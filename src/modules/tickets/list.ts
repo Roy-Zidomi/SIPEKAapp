@@ -52,6 +52,8 @@ export type TicketListRow = {
   submitted_at: Date;
   closed_at: Date | null;
   target_at: Date | null;
+  /** The ticket's current version, which a command sends back as expected_version. */
+  version: number;
   location_snapshot: { building?: { name?: string }; room?: { name?: string } } | null;
   category_name: string | null;
   service_domain_code: string;
@@ -63,7 +65,7 @@ export type TicketListRow = {
 export async function listTickets(tx: TransactionSql, scope: TicketScope, filters: TicketFilters, page: PageRequest) {
   const rows = await tx<Array<TicketListRow & { total_count: number }>>`
     select ticket.id, ticket.ticket_number, ticket.title, ticket.status, ticket.priority, ticket.urgent_flag,
-      ticket.submitted_at, ticket.closed_at, ticket.location_snapshot,
+      ticket.submitted_at, ticket.closed_at, ticket.version, ticket.location_snapshot,
       category.name as category_name, domain.code as service_domain_code, domain.name as service_domain_name,
       ticket.target_due_at as target_at,
       (select count(*)::int from app.ticket_followers follower where follower.ticket_id = ticket.id) as follower_count,

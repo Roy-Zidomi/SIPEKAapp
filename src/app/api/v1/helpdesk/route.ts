@@ -6,20 +6,18 @@ import { apiSuccess } from "@/lib/http/response";
 import { idempotencyKey, runIdempotent } from "@/lib/security/idempotency";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { createHelpdeskTicket } from "@/modules/helpdesk/commands";
-import { listHelpdeskTickets } from "@/modules/helpdesk/queries";
 import { createHelpdeskTicketSchema } from "@/modules/helpdesk/schemas";
-import { ticketStatusSchema } from "@/modules/tickets/schemas";
+import { listTickets, parseTicketFilters } from "@/modules/tickets/list";
 
 export async function GET(request: Request) {
   return handleApi(request, async (requestId) => {
     const actor = await requireActor(["REPORTER", "COORDINATOR", "TECHNICIAN"]);
     await enforceRateLimit(actor.id, "HELPDESK_LIST", 120, 60);
     const url = new URL(request.url);
-    const q = (url.searchParams.get("q") ?? "").trim().slice(0, 100);
-    const parsedStatus = ticketStatusSchema.optional().safeParse(url.searchParams.get("status") || undefined);
-    const status = parsedStatus.success ? parsedStatus.data : undefined;
+    // The same query and filters as the helpdesk list page; RLS limits the rows to the caller's.
+    const filters = parseTicketFilters(Object.fromEntries(url.searchParams));
     const page = parsePagination(url.searchParams);
-    const result = await withActorTransaction(actor, (tx) => listHelpdeskTickets(tx, { q, status, page }));
+    const result = await withActorTransaction(actor, (tx) => listTickets(tx, "HELPDESK", filters, page));
     return apiSuccess(result, 200, requestId);
   });
 }
