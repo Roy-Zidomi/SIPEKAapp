@@ -3,20 +3,24 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
+import { KnownIssues } from "@/components/announcements/announcement-views";
 import { ClientApiError, mutateApi } from "@/lib/http/client";
+import { announcementApplies, type Announcement } from "@/modules/announcements/model";
 import { showFieldErrors } from "@/lib/http/field-errors";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
-type Category = { id: string; name: string; requires_location: boolean; domain_name: string };
-type Room = { id: string; code: string; name: string; building_name: string };
+type Category = { id: string; name: string; requires_location: boolean; domain_name: string; service_domain_id: string };
+type Room = { id: string; code: string; name: string; building_name: string; building_id: string };
 type Related = { id: string; ticket_number: string; title: string; room_id: string | null; category_id: string | null };
 const followUpTitle = (title: string) => `Lanjutan: ${title}`.slice(0, 160);
 
 /** With `related`, the request is a follow-up: service, location and title start from the earlier ticket. */
 /** `initialRoomId` preselects the location, for example when the request starts from a room's QR code. */
-export function NewHelpdeskForm({ categories, rooms, related, initialRoomId }: { categories: Category[]; rooms: Room[]; related?: Related | null; initialRoomId?: string }) {
+/** `announcements` are those in force; the ones for the chosen location and service are shown. */
+export function NewHelpdeskForm({ categories, rooms, related, initialRoomId, announcements = [] }: { categories: Category[]; rooms: Room[]; related?: Related | null; initialRoomId?: string; announcements?: Announcement[] }) {
   const router = useRouter();
   const [categoryId, setCategoryId] = useState(categories.some((category) => category.id === related?.category_id) ? related!.category_id! : "");
+  const [roomId, setRoomId] = useState(related?.room_id ?? initialRoomId ?? "");
   const [files, setFiles] = useState<File[]>([]);
   const [pending, setPending] = useState(false);
   const [progress, setProgress] = useState("");
@@ -78,7 +82,11 @@ export function NewHelpdeskForm({ categories, rooms, related, initialRoomId }: {
   return <form className="panel grid gap-6 p-5 sm:p-7" onSubmit={submit}>
     {related ? <p className="alert alert-info">Permintaan lanjutan dari <strong>{related.ticket_number}</strong>. Data awal diisi dari permintaan sebelumnya; jelaskan apa yang terjadi lagi.</p> : null}
     <div><label className="form-label" htmlFor="helpdesk-category">Jenis layanan *</label><select className="form-control" id="helpdesk-category" required value={categoryId} onChange={(event) => setCategoryId(event.target.value)}><option value="">Pilih jenis bantuan</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.domain_name} — {category.name}</option>)}</select></div>
-    <div><label className="form-label" htmlFor="helpdesk-room">Lokasi {selectedCategory?.requires_location ? "*" : "(opsional)"}</label><select className="form-control" defaultValue={related?.room_id ?? initialRoomId ?? ""} id="helpdesk-room" name="room_id" required={selectedCategory?.requires_location}><option value="">{selectedCategory?.requires_location ? "Pilih lokasi masalah" : "Tidak terkait lokasi fisik"}</option>{rooms.map((room) => <option key={room.id} value={room.id}>{room.building_name} — {room.name} ({room.code})</option>)}</select><p className="mt-2 text-xs text-[var(--foreground-muted)]">Akun dan LMS dapat ditangani tanpa lokasi; jaringan atau perangkat memerlukan lokasi.</p></div>
+    <div><label className="form-label" htmlFor="helpdesk-room">Lokasi {selectedCategory?.requires_location ? "*" : "(opsional)"}</label><select className="form-control" id="helpdesk-room" name="room_id" required={selectedCategory?.requires_location} value={roomId} onChange={(event) => setRoomId(event.target.value)}><option value="">{selectedCategory?.requires_location ? "Pilih lokasi masalah" : "Tidak terkait lokasi fisik"}</option>{rooms.map((room) => <option key={room.id} value={room.id}>{room.building_name} — {room.name} ({room.code})</option>)}</select><p className="mt-2 text-xs text-[var(--foreground-muted)]">Akun dan LMS dapat ditangani tanpa lokasi; jaringan atau perangkat memerlukan lokasi.</p></div>
+    <KnownIssues items={announcements.filter((item) => announcementApplies(item, {
+      buildingId: rooms.find((room) => room.id === roomId)?.building_id ?? null,
+      serviceDomainId: selectedCategory?.service_domain_id ?? null,
+    }))} />
     <div><label className="form-label" htmlFor="helpdesk-title">Ringkasan kendala *</label><input className="form-control" defaultValue={related ? followUpTitle(related.title) : undefined} id="helpdesk-title" maxLength={160} minLength={5} name="title" placeholder="Contoh: Tidak dapat masuk ke LMS" required /></div>
     <div><label className="form-label" htmlFor="helpdesk-description">Detail kendala *</label><textarea className="form-control min-h-36" id="helpdesk-description" maxLength={5000} minLength={10} name="description" placeholder="Jelaskan pesan error, waktu kejadian, dan langkah yang sudah dicoba. Jangan sertakan kata sandi." required /></div>
     <div><label className="form-label" htmlFor="helpdesk-files">Tangkapan layar (opsional)</label><input className="form-control" id="helpdesk-files" accept="image/jpeg,image/png,image/webp" multiple type="file" onChange={(event) => chooseFiles(event.target.files)} /><p className="mt-2 text-xs text-[var(--foreground-muted)]">Hapus data pribadi dari tangkapan layar. Maksimal 3 file, 2 MB per file.</p></div>

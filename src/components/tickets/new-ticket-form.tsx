@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { ClientApiError, getApi, mutateApi } from "@/lib/http/client";
 import { showFieldErrors } from "@/lib/http/field-errors";
+import { KnownIssues } from "@/components/announcements/announcement-views";
 import { RoomOpenTickets } from "@/components/tickets/room-open-tickets";
+import { announcementApplies, type Announcement } from "@/modules/announcements/model";
 
 type Option = { id: string; code: string; name: string; room_id?: string; building_id?: string };
 type ReferenceResponse = { items: Option[] };
@@ -17,9 +19,12 @@ const followUpTitle = (title: string) => `Lanjutan: ${title}`.slice(0, 160);
  * With `related`, the report is a follow-up: location and title start from the earlier ticket.
  * `initialLocation` preselects a room, for example when the report starts from a room's QR code.
  */
-export function NewTicketForm({ related, initialLocation }: {
+export function NewTicketForm({ related, initialLocation, announcements = [], facilityDomainId = null }: {
   related?: Related | null;
   initialLocation?: { room_id: string; building_id: string } | null;
+  /** Announcements in force; those for the chosen building, or campus-wide for facilities, are shown. */
+  announcements?: Announcement[];
+  facilityDomainId?: string | null;
 }) {
   const router = useRouter();
   const [buildings, setBuildings] = useState<Option[]>([]);
@@ -138,6 +143,7 @@ export function NewTicketForm({ related, initialLocation }: {
           </select>
         </div>
       </div>
+      <KnownIssues items={announcements.filter((item) => announcementApplies(item, { buildingId, serviceDomainId: facilityDomainId }))} />
       {roomId && !related ? <RoomOpenTickets roomId={roomId} /> : null}
       <div>
         <label className="form-label" htmlFor="title">Ringkasan masalah *</label>

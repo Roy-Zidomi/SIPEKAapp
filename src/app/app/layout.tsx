@@ -1,10 +1,12 @@
 import Link from "next/link";
 
+import { AnnouncementBanner } from "@/components/announcements/announcement-views";
 import { MobileNav, NavLinks, type NavItem } from "@/components/app/app-navigation";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { roleLabels } from "@/lib/labels";
+import { currentAnnouncements } from "@/modules/announcements/service";
 import { getActorAvatarUrl } from "@/modules/profile/service";
 
 export const dynamic = "force-dynamic";
@@ -22,11 +24,16 @@ function initials(name: string) {
 
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const actor = await requirePageActor();
-  const [avatarUrl, unreadNotificationCount] = await Promise.all([
+  const now = new Date();
+  const [avatarUrl, { unreadNotificationCount, announcements }] = await Promise.all([
     getActorAvatarUrl(actor.id),
     withActorTransaction(actor, async (tx) => {
       const rows = await tx<Array<{ count: number }>>`select count(*)::int as count from app.notifications where not is_read`;
-      return Number(rows[0]?.count ?? 0);
+      return {
+        unreadNotificationCount: Number(rows[0]?.count ?? 0),
+        // Planned work shows a day ahead, so people can prepare for it.
+        announcements: await currentAnnouncements(tx, { now, upcomingWithinHours: 24 }),
+      };
     }),
   ]);
   const navigation: NavItem[] = [
@@ -35,6 +42,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     ...(actor.role === "REPORTER" ? [{ href: "/app/tickets/new", label: "Buat laporan" }] : []),
     ...(actor.role !== "ADMIN" ? [{ href: "/app/helpdesk", label: "Helpdesk" }] : []),
     { href: "/app/readiness", label: "Kesiapan ruang" },
+    { href: "/app/announcements", label: "Pengumuman" },
     ...(actor.role === "REPORTER" || actor.role === "ADMIN" ? [{ href: "/app/bookings", label: "Booking" }] : []),
     ...(actor.role === "REPORTER" || actor.role === "ADMIN" ? [{ href: "/app/loans", label: "Peminjaman" }] : []),
     { href: "/app/notifications", label: unreadNotificationCount ? `Notifikasi (${unreadNotificationCount})` : "Notifikasi" },
@@ -121,7 +129,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
             <span className="status-chip">{roleLabels[actor.role]}</span>
           </div>
         </header>
-        <main className="app-content">{children}</main>
+        <main className="app-content"><AnnouncementBanner items={announcements} now={now.toISOString()} />{children}</main>
       </div>
     </div>
   );
