@@ -23,10 +23,13 @@ type Resource = {
   features: Array<{ id: string; name: string }>;
 };
 
-export function NewBookingForm({ initialResources }: { initialResources: Resource[] }) {
+/** `initialResourceId` selects a given room first, for example from a room page or its QR code. */
+export function NewBookingForm({ initialResources, initialResourceId }: { initialResources: Resource[]; initialResourceId?: string }) {
   const router = useRouter();
   const [resources, setResources] = useState(initialResources);
-  const [selectedId, setSelectedId] = useState(initialResources[0]?.id ?? "");
+  const [selectedId, setSelectedId] = useState(
+    initialResources.some((resource) => resource.id === initialResourceId) ? initialResourceId! : initialResources[0]?.id ?? "",
+  );
   const [pending, setPending] = useState(false);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string>();

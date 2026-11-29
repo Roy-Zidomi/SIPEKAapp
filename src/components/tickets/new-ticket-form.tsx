@@ -13,14 +13,20 @@ type ReferenceResponse = { items: Option[] };
 type Related = { id: string; ticket_number: string; title: string; room_id: string | null; building_id: string | null };
 const followUpTitle = (title: string) => `Lanjutan: ${title}`.slice(0, 160);
 
-/** With `related`, the report is a follow-up: location and title start from the earlier ticket. */
-export function NewTicketForm({ related }: { related?: Related | null }) {
+/**
+ * With `related`, the report is a follow-up: location and title start from the earlier ticket.
+ * `initialLocation` preselects a room, for example when the report starts from a room's QR code.
+ */
+export function NewTicketForm({ related, initialLocation }: {
+  related?: Related | null;
+  initialLocation?: { room_id: string; building_id: string } | null;
+}) {
   const router = useRouter();
   const [buildings, setBuildings] = useState<Option[]>([]);
   const [rooms, setRooms] = useState<Option[]>([]);
   const [facilities, setFacilities] = useState<Option[]>([]);
-  const [buildingId, setBuildingId] = useState(related?.building_id ?? "");
-  const [roomId, setRoomId] = useState(related?.room_id ?? "");
+  const [buildingId, setBuildingId] = useState(related?.building_id ?? initialLocation?.building_id ?? "");
+  const [roomId, setRoomId] = useState(related?.room_id ?? initialLocation?.room_id ?? "");
   const [files, setFiles] = useState<File[]>([]);
   const [pending, setPending] = useState(false);
   const [progress, setProgress] = useState("");
