@@ -126,7 +126,7 @@ Pelapor dapat:
 - memberi **penilaian** bintang 1–5 dan komentar setelah laporan ditutup. Penilaian hanya dapat diberikan sekali, paling lambat 30 hari setelah laporan ditutup, dan hanya terlihat oleh Koordinator;
 - membuat **laporan lanjutan** bila masalah muncul lagi. Lokasi dan judul diisi dari laporan sebelumnya, dan kedua laporan saling terhubung.
 
-Target selesai dihitung sejak laporan dikirim. Kritis 4 jam, Tinggi 1 hari kerja, Sedang 3 hari kerja, dan Rendah 7 hari kerja. Hari kerja adalah Senin–Jumat WIB. Tenggat disimpan pada laporan saat triage. Jika Administrator mengubah aturan target, tenggat laporan yang sudah berjalan tidak bergeser. Koordinator dapat mengubah tenggat satu laporan dengan alasan, dan Anda menerima notifikasinya.
+Target selesai dihitung sejak laporan dikirim. Kritis 4 jam, Tinggi 1 hari kerja, Sedang 3 hari kerja, dan Rendah 7 hari kerja. Hari kerja adalah Senin–Jumat WIB di luar hari libur yang dicatat Administrator, seperti libur nasional dan cuti bersama. Tenggat disimpan pada laporan saat triage. Jika Administrator mengubah aturan target, tenggat laporan yang sudah berjalan tidak bergeser. Koordinator dapat mengubah tenggat satu laporan dengan alasan, dan Anda menerima notifikasinya.
 
 Laporan yang Anda ikuti melalui **Saya juga mengalami** tampil di halaman **Ringkasan**. Anda menerima notifikasi perkembangannya dan dapat melihat progresnya, tetapi uraian, foto, dan percakapan laporan tetap hanya terlihat oleh pelapornya dan tim yang menangani. Pilih **Berhenti mengikuti** bila tidak lagi relevan.
 
@@ -252,6 +252,7 @@ Data induk tidak pernah dihapus. Data yang dinonaktifkan tidak lagi muncul sebag
 Halaman **Layanan** dipakai untuk mengelola katalog layanan:
 
 - target waktu penyelesaian per prioritas, dalam jam atau hari kerja. Perubahan hanya berlaku untuk laporan yang ditriage setelahnya;
+- **hari libur layanan**, seperti libur nasional, cuti bersama, atau libur kampus. Target dalam hari kerja melewati tanggal ini selain Sabtu dan Minggu. Hari libur dapat dicatat paling lama satu tahun ke belakang dan paling jauh dua tahun ke depan, dan hanya berlaku untuk tenggat yang dihitung setelah disimpan. Hari libur yang belum lewat dapat dihapus bila salah masuk; yang sudah lewat disimpan sebagai riwayat;
 - template checklist kesiapan ruang;
 - ruang yang dapat dipesan. **Kelola aturan & penutupan** membuka aturan, jam operasional, fitur, dan penutupan jadwal setiap ruang (lihat 7.5). Untuk ujian, perbaikan, atau renovasi, pakai penutupan jadwal. Menonaktifkan ruang hanya mengeluarkannya dari katalog; booking mendatang tetap berlaku;
 - jenis alat dan aset serial pinjaman.
