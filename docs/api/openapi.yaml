@@ -350,6 +350,72 @@ paths:
         "422": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
+  /announcements:
+    get:
+      tags: [Announcements]
+      description: Announcements in force or still to come (current) and those ended or run out in the last 30 days (recent), for everyone signed in.
+      responses: { "200": { description: "{ current: [Announcement], recent: [Announcement] }" } }
+    post:
+      tags: [Announcements]
+      description: >-
+        Publishes a service announcement (Coordinator or Admin). The window must end after it starts and in the future,
+        last at most 31 days, and start no more than 7 days back (INVALID_ANNOUNCEMENT_WINDOW); the building and service
+        must be active (INVALID_ANNOUNCEMENT_SCOPE). Nothing is sent per account. Audited as ANNOUNCEMENT_PUBLISHED.
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AnnouncementInput" }
+      responses:
+        "201": { description: "{ data: Announcement }" }
+        "422": { $ref: "#/components/responses/Error" }
+  /announcements/{announcementId}:
+    patch:
+      tags: [Announcements]
+      description: >-
+        Corrects or extends an announcement that is in force or still to come (Coordinator or Admin), with the version
+        read (VERSION_CONFLICT). An ended or run-out one is history and cannot change (ANNOUNCEMENT_OVER). Audited as
+        ANNOUNCEMENT_UPDATED with the changed fields.
+      parameters:
+        - { in: path, name: announcementId, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: "#/components/schemas/AnnouncementInput" }
+                - { type: object, required: [expected_version], properties: { expected_version: { type: integer, minimum: 1 } } }
+      responses:
+        "200": { description: "{ data: Announcement }" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /announcements/{announcementId}/end:
+    post:
+      tags: [Announcements]
+      description: >-
+        Ends an announcement now (Coordinator or Admin): a disruption resolved or planned work called off, with an
+        optional note shown in the history. Final; audited as ANNOUNCEMENT_ENDED.
+      parameters:
+        - { in: path, name: announcementId, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expected_version]
+              properties:
+                expected_version: { type: integer, minimum: 1 }
+                note: { type: [string, "null"], minLength: 3, maxLength: 500 }
+      responses:
+        "200": { description: "{ data: Announcement }" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /jobs/loan-reminders:
     get:
       tags: [Internal]
@@ -748,6 +814,30 @@ components:
         priority: { type: string, enum: [CRITICAL, HIGH, MEDIUM, LOW] }
         target_hours: { type: [integer, "null"], minimum: 1, maximum: 720 }
         target_working_days: { type: [integer, "null"], minimum: 1, maximum: 60, description: Monday to Friday in campus time, skipping recorded holidays }
+    AnnouncementInput:
+      type: object
+      required: [kind, title, starts_at, ends_at]
+      properties:
+        kind: { type: string, enum: [DISRUPTION, MAINTENANCE, INFO] }
+        title: { type: string, minLength: 5, maxLength: 160, examples: [Wi-Fi GKU sedang gangguan] }
+        body: { type: string, maxLength: 2000 }
+        building_id: { type: [string, "null"], format: uuid, description: null means the whole campus }
+        service_domain_id: { type: [string, "null"], format: uuid, description: null means every service }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time, description: The announcement disappears by itself at this time }
+    Announcement:
+      allOf:
+        - { $ref: "#/components/schemas/AnnouncementInput" }
+        - type: object
+          required: [id, version, ended_at, updated_at]
+          properties:
+            id: { type: string, format: uuid }
+            building_name: { type: [string, "null"] }
+            service_domain_name: { type: [string, "null"] }
+            ended_at: { type: [string, "null"], format: date-time }
+            end_note: { type: [string, "null"] }
+            version: { type: integer }
+            updated_at: { type: string, format: date-time }
     EmailPreference:
       type: object
       required: [enabled, email, configured]

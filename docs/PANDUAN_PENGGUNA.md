@@ -52,6 +52,7 @@ Vendor adalah data pihak eksternal dan tidak mempunyai akun login pada versi apl
 | Mengatur aturan dan penutupan ruang booking | Tidak | Tidak | Tidak | Ya |
 | Melihat log aktivitas | Tidak | Tidak | Tidak | Ya |
 | Mengekspor data (CSV) | Tidak | Laporan dan helpdesk | Tidak | Booking, peminjaman, dan log aktivitas |
+| Menerbitkan pengumuman gangguan atau pemeliharaan | Tidak (membaca) | Ya | Tidak (membaca) | Ya |
 | Mengelola foto profil, nama, dan kata sandi sendiri | Ya | Ya | Ya | Ya |
 
 ### 3.1 Mengelola profil pengguna
@@ -86,6 +87,17 @@ Untuk peminjaman yang sudah di-checkout, sistem juga membuat pengingat otomatis:
 - setiap tahap hanya dibuat satu kali meskipun job sistem dijalankan ulang.
 
 Pesan selalu tersedia di inbox **Notifikasi**. Agar pesan juga muncul ketika SIPEKA tidak sedang dibuka, aktifkan push pada setiap browser/perangkat yang ingin digunakan, atau aktifkan notifikasi email.
+
+### 3.3 Pengumuman layanan
+
+Gangguan yang sedang ditangani dan pemeliharaan terjadwal diumumkan oleh Koordinator atau Administrator, misalnya "Wi-Fi GKU sedang gangguan" atau "Listrik Gedung C padam untuk pemeliharaan pukul 13.00–15.00". Semua pengguna melihat pengumuman ini di empat tempat:
+
+- di bagian atas setiap halaman selama pengumuman berlaku; pemeliharaan terjadwal sudah tampil satu hari sebelum dimulai;
+- di menu **Pengumuman**, lengkap dengan yang akan datang dan riwayat 30 hari terakhir;
+- pada formulir **Buat laporan** dan **Minta bantuan helpdesk**, setelah gedung, ruang, atau jenis layanan dipilih;
+- pada halaman ruang yang dibuka dari QR.
+
+Bila masalah Anda sama dengan pengumuman yang berlaku, tim sudah mengetahuinya dan Anda tidak perlu melapor lagi. Pengumuman tidak dikirim sebagai notifikasi, push, atau email per akun.
 
 ## 4. Panduan Pelapor
 
@@ -216,6 +228,17 @@ Ketentuan file ekspor, juga untuk ekspor Administrator:
 - Rentang paling lama 366 hari dan paling banyak 20.000 baris. Bila lebih, persempit rentang lalu ekspor per bagian; sistem tidak pernah memotong data diam-diam.
 - Teks yang diawali `=`, `+`, `-`, atau `@` diberi tanda petik satu di depannya agar spreadsheet tidak menjalankannya sebagai rumus.
 - Setiap ekspor tercatat di log aktivitas sebagai **Data diekspor**, dan satu akun dapat mengekspor paling banyak 30 kali per jam.
+
+### 5.5 Mengumumkan gangguan atau pemeliharaan
+
+Bila beberapa laporan menunjukkan masalah yang sama, atau ada pekerjaan yang akan mengganggu layanan, buka menu **Pengumuman** lalu isi **Terbitkan pengumuman**:
+
+1. pilih jenisnya: **Gangguan**, **Pemeliharaan terjadwal**, atau **Informasi**;
+2. tulis judul yang menyebut layanan dan lokasinya, serta keterangan bila perlu (dampak, area terdampak, alternatif sementara);
+3. pilih gedungnya, atau **Seluruh kampus**, dan bila relevan satu layanan, misalnya **Teknologi Informasi**;
+4. isi waktu mulai dan **Berlaku sampai** dalam WIB. Waktu mulai boleh mundur sampai 7 hari untuk gangguan yang baru diumumkan, dan satu pengumuman berlaku paling lama 31 hari.
+
+Pengumuman gedung tampil pada formulir laporan dan helpdesk untuk gedung itu, apa pun layanannya. Pengumuman seluruh kampus yang menyebut satu layanan hanya tampil pada formulir layanan tersebut; tanpa layanan, tampil di semua formulir. Pengumuman hilang sendiri setelah waktunya habis. Pilih **Ubah** untuk memperbaiki atau memperpanjangnya. Pilih **Akhiri** saat layanan sudah pulih, atau **Batalkan** bila pemeliharaan tidak jadi; catatan penutupan ikut tampil di riwayat. Pengumuman yang sudah berakhir tidak dapat diubah lagi. Penerbitan, perubahan, dan pengakhiran tercatat di log aktivitas.
 
 ## 6. Panduan Teknisi
 

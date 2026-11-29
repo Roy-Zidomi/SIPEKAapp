@@ -18,7 +18,8 @@ Pusat layanan operasional pembelajaran kampus: pelaporan fasilitas, kesiapan rua
 - Pengingat batas pengembalian otomatis: peminjam diberi tahu dalam 48 jam sebelum jatuh tempo; pinjaman terlambat diberitahukan kepada peminjam dan Administrator. Daftar dan dashboard Admin menyediakan badge, filter, serta kartu prioritas tenggat tanpa mengubah status workflow.
 - Monitoring aman untuk job pengingat dan outbox Web Push tersedia bagi Administrator, dengan audit append-only dan tanpa mengekspos endpoint atau kunci perangkat.
 - Helpdesk akun, Wi-Fi, LMS, software laboratorium, dan perangkat pembelajaran menggunakan workflow ticket yang sama.
-- Inbox privat dan Web Push per perangkat. Penugasan hanya dikirim kepada teknisi yang dipilih; event lain diarahkan kepada stakeholder terkait.
+- Inbox privat, Web Push per perangkat, dan notifikasi email bagi yang mengaktifkannya. Penugasan hanya dikirim kepada teknisi yang dipilih; event lain diarahkan kepada stakeholder terkait.
+- Pengumuman gangguan dan pemeliharaan dari Koordinator atau Administrator, tampil di setiap halaman dan pada formulir laporan, helpdesk, serta halaman ruang yang terkait, agar masalah yang sudah diketahui tidak dilaporkan ulang.
 - Profil mandiri untuk semua role: foto privat, nama tampilan, kata sandi, dan informasi akun.
 - Registrasi mandiri langsung khusus pelapor; OTP email hanya digunakan untuk pemulihan kata sandi dan role operasional lain tetap dikelola admin.
 - Next.js App Router, Supabase Auth/Storage/PostgreSQL, Vitest, Playwright, dan CI.
