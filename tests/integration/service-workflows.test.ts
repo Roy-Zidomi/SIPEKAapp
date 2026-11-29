@@ -561,7 +561,6 @@ suite("Service workflows through the runtime role", () => {
     const secret = "x".repeat(32);
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_integration_placeholder");
     vi.stubEnv("APP_ORIGIN", "http://127.0.0.1:3000");
-    vi.stubEnv("CSRF_SECRET", secret);
     vi.stubEnv("IDEMPOTENCY_HASH_SECRET", secret);
     vi.stubEnv("RATE_LIMIT_HASH_SECRET", secret);
     const email = `svc-orphan.${crypto.randomUUID().slice(0, 8)}@example.test`;

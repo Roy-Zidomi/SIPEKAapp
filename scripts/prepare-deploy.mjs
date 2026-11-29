@@ -13,7 +13,7 @@ for (const file of [runtimeFile, bootstrapFile]) {
   }
 }
 
-const secrets = ["CSRF_SECRET", "IDEMPOTENCY_HASH_SECRET", "RATE_LIMIT_HASH_SECRET", "CRON_SECRET"];
+const secrets = ["IDEMPOTENCY_HASH_SECRET", "RATE_LIMIT_HASH_SECRET", "CRON_SECRET"];
 let runtime = readFileSync(new URL(".env.vercel.example", root), "utf8");
 for (const name of secrets) {
   runtime = runtime.replace(new RegExp(`^${name}=.*$`, "m"), `${name}=${randomBytes(32).toString("hex")}`);
@@ -30,6 +30,6 @@ writeFileSync(bootstrapFile, [
   "",
 ].join("\n"), { flag: "wx", mode: 0o600 });
 
-console.log("Dibuat .env.vercel.local dan .env.bootstrap.local. Empat secret aplikasi sudah diisi dengan nilai acak berbeda.");
+console.log("Dibuat .env.vercel.local dan .env.bootstrap.local. Tiga secret aplikasi sudah diisi dengan nilai acak berbeda.");
 console.log("Isi konfigurasi Supabase dan domain Vercel sesuai docs/DEPLOY_VERCEL_SUPABASE.md.");
 console.log("Kredensial dan nilai secret tidak ditampilkan. Kedua file lokal diabaikan oleh Git.");

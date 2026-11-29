@@ -17,7 +17,6 @@ describe("database client", () => {
     vi.stubEnv("SUPABASE_SECRET_KEY", "sb_secret_test_key_value_123");
     vi.stubEnv("DATABASE_URL", "postgresql://user:pass@pooler.supabase.com:6543/postgres");
     vi.stubEnv("APP_ORIGIN", "https://sipeka.example.test");
-    vi.stubEnv("CSRF_SECRET", secret);
     vi.stubEnv("IDEMPOTENCY_HASH_SECRET", secret);
     vi.stubEnv("RATE_LIMIT_HASH_SECRET", secret);
 
