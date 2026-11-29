@@ -116,6 +116,7 @@ Setiap perubahan otomatis tercatat di riwayat dan audit dengan pelaku "Sistem". 
 - Reporter A tidak dapat membaca ticket/foto Reporter B.
 - Pinjaman uji dalam 48 jam menghasilkan satu reminder untuk peminjam; pinjaman lewat waktu menghasilkan satu reminder untuk peminjam dan Admin; eksekusi job kedua tidak menambah duplikat.
 - Request tanpa `Authorization: Bearer <CRON_SECRET>` ke endpoint job ditolak.
+- Header `Content-Security-Policy` setiap halaman memuat `script-src 'self' 'nonce-…' 'strict-dynamic'` tanpa `'unsafe-inline'`. Nonce berganti di setiap muat ulang, dan console browser tidak menampilkan pelanggaran CSP. Kebijakan ini dibuat per request di `src/proxy.ts`; semua halaman dirender per request agar script-nya membawa nonce tersebut.
 - Panel otomasi di halaman Peminjaman Admin mencatat eksekusi sukses, tidak menampilkan data penerima, dan berubah menjadi perlu diperiksa ketika riwayat job kedaluwarsa atau gagal.
 - Admin tidak dapat triage atau memverifikasi.
 - Backup logical database serta manifest object Storage berhasil dibuat dan diuji restore di lingkungan terpisah.
