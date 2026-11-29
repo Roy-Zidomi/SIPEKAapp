@@ -79,11 +79,10 @@ Di pengaturan **Authentication** Supabase:
 
 1. Aktifkan email/password login dan izinkan signup pengguna baru.
 2. Nonaktifkan **Confirm email**. Alur signup project ini langsung membuat sesi dan memberikan role `REPORTER`.
-3. Set minimum password length ke **12** dan masa berlaku email OTP ke **600 detik**.
+3. Set minimum password length ke **12**.
 4. Pada **URL Configuration**, set **Site URL** ke domain produksi Vercel. Sesuaikan setelah domain sebenarnya tersedia.
-5. Untuk lupa password, buka **Email Templates > Reset password**, gunakan subjek `Kode pemulihan SIPEKA Campus`, lalu salin isi `supabase/templates/recovery.html`. Aplikasi meminta kode OTP, sehingga email harus menampilkan `{{ .Token }}`.
 
-Pengiriman OTP ke email pengguna umum memerlukan **custom SMTP** di Supabase. Email bawaan terbatas pada alamat yang diizinkan untuk project dan memiliki rate limit rendah; lihat [SMTP Supabase](https://supabase.com/docs/guides/auth/auth-smtp). Anda dapat menguji login dan registrasi terlebih dahulu, lalu menyiapkan SMTP sebelum membagikan fitur lupa password. Kredensial SMTP diisi di Supabase karena Supabase Auth yang mengirim email.
+Template email dan **custom SMTP** di Supabase tidak perlu diatur. Supabase Auth tidak mengirim email untuk aplikasi ini: registrasi langsung membuat sesi, dan pengguna yang lupa kata sandi meminta Administrator mereset akunnya dari halaman Administrasi.
 
 Setelah migrasi selesai dan kedua file environment terisi, buat admin:
 
@@ -91,7 +90,7 @@ Setelah migrasi selesai dan kedua file environment terisi, buat admin:
 npm.cmd run bootstrap:admin:production
 ```
 
-Perintah membaca dua file cloud secara eksplisit, memakai TLS untuk koneksi database cloud, serta membuat profil `ADMIN` dan pengaturan layanan. Password tidak dicetak. Menjalankan ulang bootstrap untuk email yang sama juga mengganti password akun tersebut menjadi nilai bootstrap saat itu.
+Perintah membaca dua file cloud secara eksplisit, memakai TLS untuk koneksi database cloud, serta membuat profil `ADMIN` dan pengaturan layanan. Password tidak dicetak. Menjalankan ulang bootstrap untuk email yang sama juga mengganti password akun tersebut menjadi nilai bootstrap saat itu. Cara ini juga dipakai bila satu-satunya Administrator lupa kata sandinya.
 
 ## 5. Import repository ke Vercel
 
@@ -117,7 +116,7 @@ Untuk memilih plan, sesuaikan penggunaan project: Hobby ditujukan untuk pengguna
 3. Daftarkan satu Pelapor di `/register`. Pastikan langsung masuk tanpa OTP, kemudian buat laporan dan unggah satu gambar untuk memeriksa database serta Storage.
 4. Buat Koordinator dan Teknisi melalui halaman Admin, lalu uji penugasan dan penyelesaian laporan.
 5. Periksa **Settings > Cron Jobs** pada Vercel dan monitoring otomasi di halaman Admin. Request tanpa Bearer secret ke endpoint job harus ditolak.
-6. Jika SMTP sudah tersedia, uji kode lupa password dan login dengan password baru.
+6. Reset kata sandi satu akun uji dari halaman Admin (**Reset kata sandi** pada daftar akun), masuk dengan kata sandi sementara, lalu pastikan aplikasi langsung meminta kata sandi baru.
 
 Web Push dapat ditambahkan setelah alur dasar bekerja: jalankan `npm.cmd run push:keys`, isi tiga variable `VAPID_*` di Vercel dengan key dan kontak pengelola yang sesuai, redeploy, lalu aktifkan notifikasi pada perangkat melalui HTTPS.
 
@@ -137,7 +136,7 @@ Notifikasi email dapat ditambahkan dengan cara serupa:
 | Error saat bootstrap dari laptop | Pakai session pooler **5432** bila direct host tidak dapat diakses melalui IPv4; pastikan migrasi sudah diterapkan. |
 | Daftar gedung/ruangan kosong | Data referensi belum diisi; gunakan seed hanya untuk percobaan atau tambahkan master data lewat Admin. |
 | Signup meminta konfirmasi atau gagal membuat sesi | Periksa **Confirm email** sudah nonaktif dan signup diizinkan pada Auth cloud. |
-| Kode lupa password tidak masuk | Periksa custom SMTP, template `{{ .Token }}`, dan rate limit Auth. |
+| Pengguna lupa kata sandi | Administrator memilih **Reset kata sandi** pada daftar akun dan memberikan kata sandi sementara secara langsung. Bila satu-satunya Administrator yang lupa, jalankan ulang `npm.cmd run bootstrap:admin:production` dengan `BOOTSTRAP_ADMIN_PASSWORD` baru. |
 | Tombol **Aktifkan email** tidak muncul | `SMTP_HOST` kosong atau variable `SMTP_*` tidak valid; panel **Otomasi pengingat** menyebut namanya. Redeploy setelah mengubahnya. |
 | Notifikasi email gagal atau menumpuk di antrean | Periksa host, port, kredensial, dan domain pengirim di provider SMTP serta log fungsi Vercel. Pesan yang belum terkirim dalam 48 jam dilewati; inbox tetap menyimpannya. |
 | `npm.ps1 cannot be loaded` | Gunakan `npm.cmd` dan `npx.cmd` di PowerShell. |

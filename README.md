@@ -22,7 +22,7 @@ Pusat layanan operasional pembelajaran kampus: pelaporan fasilitas, kesiapan rua
 - Pengumuman gangguan dan pemeliharaan dari Koordinator atau Administrator, tampil di setiap halaman dan pada formulir laporan, helpdesk, serta halaman ruang yang terkait, agar masalah yang sudah diketahui tidak dilaporkan ulang.
 - Profil mandiri untuk semua role: foto privat, nama tampilan, kata sandi, dan informasi akun.
 - Tampilan terang, gelap, atau mengikuti perangkat; pilihan disimpan per perangkat dan sudah diterapkan sejak halaman pertama kali tampil.
-- Registrasi mandiri langsung khusus pelapor; OTP email hanya digunakan untuk pemulihan kata sandi dan role operasional lain tetap dikelola admin.
+- Registrasi mandiri langsung khusus pelapor, tanpa OTP. Kata sandi yang terlupa direset oleh Administrator dengan kata sandi sementara yang wajib diganti, dan role operasional lain tetap dikelola admin.
 - Next.js App Router, Supabase Auth/Storage/PostgreSQL, Vitest, Playwright, dan CI.
 
 Panduan untuk pengguna akhir tersedia di [docs/PANDUAN_PENGGUNA.md](docs/PANDUAN_PENGGUNA.md). Dokumen acuan dan keputusan teknis ada di [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md), [docs/decisions.md](docs/decisions.md), dan [docs/traceability.md](docs/traceability.md).
@@ -58,7 +58,7 @@ Invoke-RestMethod -Headers $headers http://localhost:3000/api/v1/jobs/housekeepi
 
 Job housekeeping berjalan sekitar pukul 00.00 WIB. Job ini mengakhiri booking dan peminjaman yang terlewat, melepas aset yang tidak diambil, membersihkan lampiran terbengkalai dari Storage, dan menghapus data teknis kedaluwarsa. Rinciannya ada di [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-Registrasi pelapor tersedia di `http://localhost:3000/register` dan langsung membuat sesi tanpa OTP. Pemulihan kata sandi tersedia di `http://localhost:3000/forgot-password`; pada lingkungan lokal, email OTP recovery tidak dikirim ke internet dan dapat dibuka gratis melalui inbox Supabase di `http://127.0.0.1:54324`. Setelah mengubah `supabase/config.toml` atau template email, restart layanan Supabase agar konfigurasi diterapkan.
+Registrasi pelapor tersedia di `http://localhost:3000/register` dan langsung membuat sesi tanpa OTP. Tidak ada pemulihan kata sandi lewat email: pengguna yang lupa kata sandi meminta Administrator memilih **Reset kata sandi** di halaman Administrasi. Setelah mengubah `supabase/config.toml`, restart layanan Supabase agar konfigurasi diterapkan.
 
 Saat development, `http://localhost:3000` dan `http://127.0.0.1:3000` diperlakukan sebagai alias origin lokal selama protokol dan port sama. Production tetap hanya menerima `APP_ORIGIN` yang dikonfigurasi.
 

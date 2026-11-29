@@ -54,6 +54,7 @@ Vendor adalah data pihak eksternal dan tidak mempunyai akun login pada versi apl
 | Mengekspor data (CSV) | Tidak | Laporan dan helpdesk | Tidak | Booking, peminjaman, dan log aktivitas |
 | Menerbitkan pengumuman gangguan atau pemeliharaan | Tidak (membaca) | Ya | Tidak (membaca) | Ya |
 | Mengelola foto profil, nama, dan kata sandi sendiri | Ya | Ya | Ya | Ya |
+| Mereset kata sandi pengguna yang lupa | Tidak | Tidak | Tidak | Ya |
 
 ### 3.1 Mengelola profil pengguna
 
@@ -116,7 +117,7 @@ Pilihan disimpan di browser dan perangkat yang dipakai, sehingga laptop dan pons
 3. Pilih **Daftar sebagai pelapor**.
 4. Akun langsung aktif dan pengguna masuk sebagai Pelapor. Registrasi tidak menggunakan OTP.
 
-OTP email hanya digunakan saat memilih **Lupa kata sandi**.
+SIPEKA tidak mengirim email untuk pendaftaran maupun pemulihan kata sandi. Bila lupa kata sandi, hubungi Administrator (lihat "Bagaimana jika lupa kata sandi?" di bagian 11).
 
 ### 4.2 Membuat laporan
 
@@ -276,8 +277,18 @@ Melalui halaman **Administrasi**, Administrator dapat:
 - memperbarui cakupan gedung dan bidang teknisi internal melalui data induk Teknisi;
 - mencari akun berdasarkan nama atau email, lalu memfilter berdasarkan role dan status;
 - mengaktifkan atau menonaktifkan akun;
+- mereset kata sandi pengguna yang lupa kata sandinya;
 - menambah, mengganti nama, serta menonaktifkan atau mengaktifkan kembali gedung, ruangan, kategori fasilitas, fasilitas, domain layanan, kategori laporan, vendor, dan teknisi vendor;
 - menjaga data referensi yang dipakai pada form dan proses penugasan tetap valid.
+
+Untuk mereset kata sandi:
+
+1. Pastikan dulu bahwa yang meminta memang pemilik akun, misalnya dengan kartu mahasiswa atau kartu pegawai.
+2. Cari akunnya di **Akun aplikasi**, lalu pilih **Reset kata sandi**.
+3. Isi alasan dan cara memastikan identitas, lalu pilih **Reset sekarang**.
+4. Kata sandi lama langsung tidak berlaku, dan SIPEKA menampilkan kata sandi sementara satu kali. Berikan langsung kepada pemilik akun, bukan lewat grup atau kanal umum.
+
+Saat masuk dengan kata sandi sementara, pemilik akun langsung diminta membuat kata sandi baru. Sampai saat itu, akunnya bertanda **Wajib ganti kata sandi**. Setiap reset tercatat di log aktivitas. Administrator mengganti kata sandinya sendiri melalui **Profil**. Bila seorang Administrator lupa kata sandinya, Administrator lain dapat mereset akunnya. Bila tidak ada Administrator lain, pengelola sistem menjalankan ulang bootstrap admin.
 
 Halaman **Ringkasan** Administrator memuat **Analitik layanan**: jumlah booking dan peminjaman, tingkat persetujuan dan tidak hadir, ruang yang paling banyak dipakai, alat yang paling banyak diminta, status aset, dan hasil perapian otomatis terakhir.
 
@@ -431,7 +442,7 @@ Koordinator. Teknisi hanya mengajukan hasil; laporan baru selesai setelah Koordi
 
 ### Bagaimana jika lupa kata sandi?
 
-Pilih **Lupa kata sandi** pada halaman masuk, masukkan email akun, verifikasi OTP enam digit dari email, lalu buat kata sandi baru.
+Hubungi Administrator SIPEKA. Setelah memastikan identitas Anda, Administrator memberikan kata sandi sementara secara langsung. Masuk dengan kata sandi itu, lalu buat kata sandi baru pada halaman yang langsung terbuka. SIPEKA tidak mengirim kode pemulihan lewat email.
 
 ### Apakah Pelapor harus mahasiswa?
 

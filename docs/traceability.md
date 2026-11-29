@@ -6,7 +6,7 @@ Status saat ini: modul MVP utama dan ekspansi Campus Learning Services sudah dit
 
 | Requirement group | Implementation | Evidence | Status |
 | --- | --- | --- | --- |
-| FR-001-003 + keputusan registrasi pelapor | Auth SSR, registrasi langsung, OTP recovery, trigger role `REPORTER`, password awal role terkelola, admin users, master allowlist, settings | Schema tests, migration contract, live Auth/Mailpit smoke test, public E2E, authenticated workflow E2E | Implemented; direct registration and recovery OTP passed locally |
+| FR-001-003 + keputusan registrasi pelapor | Auth SSR, registrasi langsung, reset kata sandi oleh Admin (menggantikan OTP recovery sejak 29 November 2026), trigger role `REPORTER`, password awal role terkelola, admin users, master allowlist, settings | Schema tests, migration contract, public E2E, authenticated workflow E2E, admin password reset E2E | Implemented; direct registration and Admin password reset passed locally |
 | FR-004-006, FR-015-018 | Create/list/detail, information, triage, comments, timeline, audit | Unit/contract + RLS integration + create/triage/detail E2E | Implemented; selected flows passed |
 | FR-007-014 | Assignment, transitions, work logs, resolution, verification, cancel | State-machine tests + DB integration tests + workflow E2E sampai `CLOSED` | Implemented; primary internal flow passed |
 | Scope teknisi + notifikasi | Relasi teknisi-gedung/kategori, filter referensi, inbox privat, Web Push subscription/outbox/retry, dan matriks stakeholder | Migration contract, input validation, unit tests, production build; live Web Push smoke pending VAPID/HTTPS | Implemented; hanya penerima relevan yang dituju |

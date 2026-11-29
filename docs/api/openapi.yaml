@@ -70,40 +70,6 @@ paths:
         "201": { description: Reporter account and authenticated session created directly }
         "409": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/Error" }
-  /auth/password/reset/request:
-    post:
-      security: []
-      tags: [Auth]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [email]
-              properties:
-                email: { type: string, format: email }
-      responses:
-        "202": { description: Generic password-recovery delivery response }
-        "429": { $ref: "#/components/responses/Error" }
-  /auth/password/reset/verify:
-    post:
-      security: []
-      tags: [Auth]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [email, token]
-              properties:
-                email: { type: string, format: email }
-                token: { type: string, pattern: "^[0-9]{6}$" }
-      responses:
-        "200": { description: Recovery OTP verified and temporary authenticated session created }
-        "400": { $ref: "#/components/responses/Error" }
-        "429": { $ref: "#/components/responses/Error" }
   /auth/me:
     get:
       tags: [Auth]
@@ -550,8 +516,21 @@ paths:
   /admin/users/{userId}/reset-credentials:
     post:
       tags: [Admin]
+      description: Replaces a forgotten password with a temporary one that the owner must change at the next sign-in. Requires a reason; Admins cannot reset their own account.
       parameters: [{ in: path, name: userId, required: true, schema: { type: string, format: uuid } }]
-      responses: { "200": { description: New initial password returned once } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 3, maxLength: 1000 }
+      responses:
+        "200": { description: Temporary password returned once }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /admin/master-data/{entity}:
     get:
       tags: [Admin]

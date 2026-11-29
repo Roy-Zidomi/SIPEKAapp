@@ -11,7 +11,7 @@ Arsitektur tidak memerlukan layanan berbayar untuk demo kecil:
 - Vercel dapat membangun Next.js langsung dari repository. Hobby ditujukan untuk penggunaan personal/nonkomersial; deployment resmi institusi perlu mengecek kelayakan plan dan kebijakan penggunaan terbaru di [Vercel Hobby plan](https://vercel.com/docs/plans/hobby).
 - Vercel Cron tersedia pada Hobby tanpa biaya tambahan, tetapi setiap job hanya dapat berjalan sekali sehari dan invocation dapat bergeser sampai 59 menit dalam jam yang dipilih. Rujuk [usage and pricing Cron](https://vercel.com/docs/cron-jobs/usage-and-pricing) dan [pengelolaan Cron](https://vercel.com/docs/cron-jobs/manage-cron-jobs).
 - Supabase Free menyediakan Auth, PostgreSQL, dan private Storage, tetapi project tidak aktif dapat dijeda dan backup harian terkelola tidak termasuk Free. Rujuk [Supabase billing](https://supabase.com/docs/guides/platform/billing-on-supabase), [pricing](https://supabase.com/pricing), dan [database backups](https://supabase.com/docs/guides/platform/backups).
-- Email bawaan Supabase bukan jalur produksi umum. OTP pemulihan kata sandi membutuhkan custom SMTP, dan notifikasi email aplikasi memakai SMTP yang sama atau akun lain. Brevo Free menyediakan 300 email per hari dan Resend Free menyediakan 100 email per hari; kuota itu dipakai bersama oleh OTP dan notifikasi bila satu akun dipakai untuk keduanya. Periksa kembali limit sebelum peluncuran. Rujuk [SMTP Supabase](https://supabase.com/docs/guides/auth/auth-smtp), [Brevo Free](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan), dan [Resend pricing](https://resend.com/pricing).
+- Email bawaan Supabase bukan jalur produksi umum, tetapi SIPEKA tidak memakainya: registrasi tidak memerlukan konfirmasi email, dan kata sandi yang terlupa direset oleh Administrator. Email hanya dipakai untuk notifikasi opsional melalui SMTP provider pilihan pengelola, misalnya Brevo Free (300 email per hari) atau Resend Free (100 email per hari). Periksa kembali limit sebelum peluncuran. Rujuk [Brevo Free](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan) dan [Resend pricing](https://resend.com/pricing).
 
 Rp0 berarti tidak ada biaya wajib pada skala demo, bukan jaminan layanan selalu aktif, backup otomatis, atau penggunaan tanpa batas.
 
@@ -46,11 +46,7 @@ npm.cmd run bootstrap:admin:production
 - Aktifkan public sign-up dan nonaktifkan email confirmation. Alur aplikasi langsung memprovisikan signup publik sebagai `REPORTER`; role lain tetap dibuat admin.
 - Set Site URL ke domain produksi, misalnya `https://sipeka-demo.vercel.app`.
 - Tambahkan domain preview hanya bila benar-benar diperlukan. Preview yang memakai database produksi dapat mengubah data nyata; gunakan project terpisah untuk pengujian yang aman.
-- Buka Authentication > Email Templates > Reset password. Gunakan subjek `Kode pemulihan SIPEKA Campus` dan salin isi `supabase/templates/recovery.html` agar email menampilkan `{{ .Token }}`.
-- Set masa berlaku OTP menjadi 600 detik. OTP hanya digunakan pada lupa kata sandi, bukan pada registrasi.
-- Konfigurasikan Custom SMTP dari provider free tier di dashboard Supabase. Password SMTP untuk OTP disimpan di Supabase karena Supabase Auth yang mengirim email itu; jangan menaruhnya di repository. Notifikasi email aplikasi dikirim oleh server Vercel dan memakai variable `SMTP_*` tersendiri (lihat bagian 4).
-- Naikkan rate limit email Supabase hanya sampai batas provider SMTP. Aplikasi juga menerapkan rate limit per jaringan dan per email.
-- Untuk pilot kecil tanpa domain, Gmail SMTP dengan App Password dapat dipakai sementara. Untuk produksi publik, gunakan provider transactional email dan aktifkan SPF, DKIM, serta DMARC pada domain pengirim.
+- Template email dan Custom SMTP Supabase tidak perlu diatur. Supabase Auth tidak mengirim email untuk aplikasi ini: registrasi langsung membuat sesi, dan kata sandi yang terlupa direset Administrator dari halaman Administrasi dengan kata sandi sementara yang wajib diganti saat masuk. Notifikasi email aplikasi dikirim oleh server Vercel dengan variable `SMTP_*` (lihat bagian 4).
 
 ## 4. Import ke Vercel
 
@@ -90,7 +86,7 @@ Pada target Hobby, peringatan overdue diproses pada eksekusi harian berikutnya, 
 
 Job tetap membuat inbox ketika VAPID belum tersedia. Agar pemberitahuan muncul di luar aplikasi, konfigurasi tiga variable VAPID dan minta pengguna mengaktifkan push pada perangkatnya. Kegagalan pengiriman push tidak membatalkan inbox; delivery yang transient tetap berada dalam antrean retry.
 
-Notifikasi email bekerja dengan pola yang sama. Setiap notifikasi untuk pengguna yang memilih **Aktifkan email** dimasukkan ke outbox `app.email_deliveries` dalam transaksi yang sama, lalu dikirim melalui SMTP setelah respons request selesai dan pada kedua job harian. Email hanya berisi judul notifikasi dan tautan ke aplikasi; isi notifikasi, seperti judul laporan atau alasan, tidak keluar dari aplikasi. Kegagalan sementara dicoba ulang setelah 2, 4, 8, dan 16 menit. Penolakan permanen dari server tujuan (kode 5xx) langsung ditandai gagal. Server yang tidak terjangkau atau login SMTP yang ditolak tidak menggagalkan pesan, tetapi menunda sisa antrean. Pesan yang belum terkirim dalam 48 jam dilewati karena inbox tetap menyimpannya. Setelah variable `SMTP_*` diisi, redeploy agar nilainya terbaca; panel **Otomasi pengingat** di halaman Peminjaman menampilkan isi outbox email dan menyebut nama variable SMTP yang tidak valid, tanpa nilainya.
+Notifikasi email bekerja dengan pola yang sama. Setiap notifikasi untuk pengguna yang memilih **Aktifkan email** dimasukkan ke outbox `app.email_deliveries` dalam transaksi yang sama, lalu dikirim melalui SMTP setelah respons request selesai dan pada kedua job harian. Email hanya berisi judul notifikasi dan tautan ke aplikasi; isi notifikasi, seperti judul laporan atau alasan, tidak keluar dari aplikasi. Kegagalan sementara dicoba ulang setelah 2, 4, 8, dan 16 menit. Penolakan permanen dari server tujuan (kode 5xx) langsung ditandai gagal. Server yang tidak terjangkau atau login SMTP yang ditolak tidak menggagalkan pesan, tetapi menunda sisa antrean. Pesan yang belum terkirim dalam 48 jam dilewati karena inbox tetap menyimpannya. Setelah variable `SMTP_*` diisi, redeploy agar nilainya terbaca; panel **Otomasi pengingat** di halaman Peminjaman menampilkan isi outbox email dan menyebut nama variable SMTP yang tidak valid, tanpa nilainya. Untuk pilot kecil tanpa domain, Gmail SMTP dengan App Password dapat dipakai sementara. Untuk produksi publik, gunakan provider transactional email dan aktifkan SPF, DKIM, serta DMARC pada domain pengirim.
 
 Job kedua, `GET /api/v1/jobs/housekeeping`, berjalan pada `0 17 * * *` (sekitar 00.00 WIB) dengan Bearer secret yang sama. Job ini:
 
@@ -109,7 +105,7 @@ Setiap perubahan otomatis tercatat di riwayat dan audit dengan pelaku "Sistem". 
 - Migration cloud sama dengan repository; tidak ada perubahan manual yang tidak tercatat.
 - Registrasi publik hanya menghasilkan role `REPORTER`; metadata klien tidak dapat memilih role lain.
 - Registrasi Pelapor langsung menghasilkan sesi tanpa mengirim OTP.
-- OTP pemulihan kata sandi diterima, kedaluwarsa dalam 10 menit, hanya dapat digunakan sekali, dan kata sandi baru dapat dipakai untuk login.
+- Administrator dapat mereset kata sandi akun uji: kata sandi lama ditolak, kata sandi sementara langsung meminta kata sandi baru, dan reset tercatat di log aktivitas.
 - Admin awal sudah mengganti password.
 - Bucket `ticket-attachments` dan `profile-avatars` tetap private.
 - Penggantian nama, kata sandi, pemasangan foto profil maksimal 1 MB, dan penghapusan foto berhasil untuk satu akun uji.

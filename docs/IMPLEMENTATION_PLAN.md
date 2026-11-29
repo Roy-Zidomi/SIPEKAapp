@@ -56,7 +56,7 @@ Repo diperlakukan sebagai greenfield. Setelah persetujuan, bootstrap harus mengh
 ### D.1 MVP yang direncanakan
 
 - F-001 sampai F-011 dan FR-001 sampai FR-018.
-- Akun empat role, registrasi mandiri langsung khusus `REPORTER`, OTP email untuk lupa kata sandi, admin provisioning untuk role lain, login, penggantian password awal, sesi, dan logout.
+- Akun empat role, registrasi mandiri langsung khusus `REPORTER`, reset kata sandi oleh Admin untuk akun yang lupa kata sandi, admin provisioning untuk role lain, login, penggantian password awal, sesi, dan logout.
 - Master data gedung, ruangan, kategori fasilitas, fasilitas, kategori ticket, vendor, dan teknisi.
 - Pelaporan dengan lokasi wajib, fasilitas dan foto opsional, serta idempotensi.
 - Permintaan informasi, pelengkapan, triage, klasifikasi, prioritas, penolakan beralasan.
@@ -117,7 +117,7 @@ Design read: aplikasi layanan kampus untuk pengguna internal, dengan bahasa visu
 ### F.3 Kebutuhan keputusan
 
 - **[NEEDS CLARIFICATION] Pilot dan tata kelola:** nama unit, gedung/ruang nyata, pemilik proses, kanal darurat, izin data, retention, dan operator backup. Tidak menghalangi demo fiktif, tetapi menghalangi pilot dengan data nyata.
-- **[RESOLVED FOR DEMO] Identitas pelapor:** registrasi publik menerima email umum atau institusi, langsung membuat sesi, dan selalu memprovisikan role `REPORTER`. OTP Supabase Auth hanya digunakan untuk lupa kata sandi; hosted pilot wajib memakai custom SMTP untuk recovery dan role lain tetap admin-provisioned.
+- **[RESOLVED FOR DEMO] Identitas pelapor:** registrasi publik menerima email umum atau institusi, langsung membuat sesi, dan selalu memprovisikan role `REPORTER`. Kata sandi yang terlupa direset Admin dengan kata sandi sementara yang wajib diganti (keputusan 2026-11-29), sehingga Supabase Auth tidak mengirim email dan tidak memerlukan custom SMTP; role lain tetap admin-provisioned.
 - **[NEEDS CLARIFICATION] Kebijakan layanan:** kategori final, prioritas, jam layanan, target waktu, dan pause SLA. Tidak menghalangi MVP karena SLA berada pada Versi 1.
 - **[NEEDS CLARIFICATION] Batas akademik:** tenggat, jam efektif, dan apakah backend Next.js diperbolehkan. Plan memakai Next.js Route Handlers sesuai PRD sampai ada instruksi berbeda.
 - **[NEEDS CLARIFICATION] Hosting resmi:** Vercel Hobby hanya layak untuk demo personal/nonkomersial. Layanan institusi memerlukan keputusan hosting dan tata kelola baru.
@@ -220,7 +220,7 @@ Constraint kunci:
 
 ### G.4 Authentication dan authorization
 
-Registrasi publik hanya menerima profil pelapor. Trigger database memilih role `REPORTER` secara konstan dan tidak membaca role dari metadata klien. Registrasi langsung membuat sesi tanpa konfirmasi email; OTP email hanya digunakan pada pemulihan kata sandi. Akun `COORDINATOR`, `TECHNICIAN`, dan `ADMIN` tetap dibuat administrator; vendor tetap master data tanpa login pada MVP.
+Registrasi publik hanya menerima profil pelapor. Trigger database memilih role `REPORTER` secara konstan dan tidak membaca role dari metadata klien. Registrasi langsung membuat sesi tanpa konfirmasi email; kata sandi yang terlupa direset Admin, tanpa email. Akun `COORDINATOR`, `TECHNICIAN`, dan `ADMIN` tetap dibuat administrator; vendor tetap master data tanpa login pada MVP.
 
 | Operasi | REPORTER | COORDINATOR | TECHNICIAN | ADMIN |
 | --- | --- | --- | --- | --- |
@@ -286,7 +286,7 @@ Kebutuhan setiap variabel dan klasifikasi public/server-only didokumentasikan da
 - Vercel Hobby masih gratis untuk proyek personal dan aplikasi kecil, tetapi fair use membatasi penggunaan ke personal/nonkomersial. Alokasi yang tercantum saat pemeriksaan mencakup 100 GB Fast Data Transfer, 10 GB Fast Origin Transfer, 1 juta Edge Requests, 4 CPU-hours, 360 GB-hours provisioned memory, dan 1 juta Function Invocations. Ketika batas Hobby terlampaui, fitur dapat berhenti sampai periode pemulihan yang dijelaskan penyedia. Sumber: [Vercel Hobby Plan](https://vercel.com/docs/plans/hobby).
 - Vercel Hobby cron paling sering sekali per hari dan waktu eksekusinya tidak presisi. MVP tidak bergantung pada cron; overdue Versi 1 dihitung saat baca dan cleanup dapat dijalankan admin dalam batch. Sumber: [Vercel Cron Usage and Pricing](https://vercel.com/docs/cron-jobs/usage-and-pricing).
 - Supabase Free saat pemeriksaan menyediakan dua project gratis, 500 MB database per project, 1 GB storage, 5 GB egress, 5 GB cached egress, dan 50.000 MAU. Free project beraktivitas rendah dapat dijeda setelah sekitar tujuh hari. Sumber: [Supabase billing](https://supabase.com/docs/guides/platform/billing-on-supabase), [Supabase pricing](https://supabase.com/pricing), dan [project pausing](https://supabase.com/docs/guides/platform/free-project-pausing).
-- SMTP bawaan Supabase hanya untuk eksplorasi/demo, hanya mengirim ke anggota tim yang telah diotorisasi, dibatasi saat pemeriksaan menjadi 2 pesan/jam, dan tanpa SLA. Lokal memakai inbox Supabase; hosted pilot OTP recovery memakai custom SMTP free tier dengan limit yang dipantau. Sumber: [Supabase custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp).
+- SMTP bawaan Supabase hanya untuk eksplorasi/demo, hanya mengirim ke anggota tim yang telah diotorisasi, dibatasi saat pemeriksaan menjadi 2 pesan/jam, dan tanpa SLA. SIPEKA tidak memakai email Supabase Auth: registrasi tanpa konfirmasi email, dan pemulihan kata sandi dilakukan Admin (keputusan 2026-11-29). Sumber: [Supabase custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp).
 - Automatic daily backup tidak tersedia untuk Free. Free project harus melakukan logical dump sendiri, dan backup database tidak memuat byte object Storage. Sumber: [Supabase Database Backups](https://supabase.com/docs/guides/platform/backups).
 - Bucket privat dan signed URL bertenggat didukung. Signed URL yang sudah diterbitkan tidak ikut tercabut saat Auth key berubah, dan cache TTL dapat bertahan berbeda dari token expiry. Aplikasi harus memeriksa izin sebelum penerbitan, memakai expiry pendek, menyelaraskan cache policy, dan tidak mencatat URL ke log. Sumber: [Supabase Storage Buckets](https://supabase.com/docs/guides/storage/buckets/fundamentals) dan [Serving assets from Storage](https://supabase.com/docs/guides/storage/serving/downloads).
 
