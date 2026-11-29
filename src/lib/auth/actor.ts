@@ -68,7 +68,7 @@ export async function requireActor(allowed?: readonly Role[], options: { allowPa
   const actor = await currentActor();
   if (!actor) throw new ApiError(401, "AUTHENTICATION_REQUIRED", "Silakan masuk kembali.");
   if (actor.mustChangePassword && !options.allowPasswordChange) {
-    throw new ApiError(403, "PASSWORD_CHANGE_REQUIRED", "Ganti kata sandi awal sebelum melanjutkan.");
+    throw new ApiError(403, "PASSWORD_CHANGE_REQUIRED", "Ganti kata sandi sementara sebelum melanjutkan.");
   }
   if (allowed && !allowed.includes(actor.role)) {
     throw new ApiError(403, "FORBIDDEN", "Anda tidak berwenang melakukan tindakan ini.");

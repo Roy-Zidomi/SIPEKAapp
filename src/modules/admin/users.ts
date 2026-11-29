@@ -129,6 +129,10 @@ export async function resetCredentials(
   input: z.infer<typeof resetCredentialsSchema>,
   requestId: string,
 ) {
+  // Admins change their own password on the Profile page.
+  if (targetId === actor.id) {
+    throw new ApiError(403, "SELF_CREDENTIALS_RESET_FORBIDDEN", "Ganti kata sandi Anda sendiri melalui menu Profil.");
+  }
   const target = await tx`select id from app.users where id = ${targetId} for update`;
   if (!target[0]) throw new ApiError(404, "USER_NOT_FOUND", "Akun tidak ditemukan.");
   const password = temporaryPassword();
