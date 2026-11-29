@@ -324,13 +324,39 @@ paths:
       tags: [Notifications]
       responses:
         "200": { description: Browser subscription revoked for the current account }
+  /notifications/email-preference:
+    get:
+      tags: [Notifications]
+      description: The current account's choice for email copies of its notifications, its address, and whether the server can send email.
+      responses: { "200": { description: "{ data: EmailPreference }" } }
+    put:
+      tags: [Notifications]
+      description: >-
+        Opts the current account in to or out of email copies of its notifications; off until chosen. Each change is
+        audited as EMAIL_NOTIFICATIONS_ENABLED or EMAIL_NOTIFICATIONS_DISABLED. Turning email on needs SMTP settings on
+        the server (503 EMAIL_NOT_CONFIGURED); turning it off always works and cancels copies not yet sent. An email
+        carries only the notification title and a link. At most 10 changes per minute.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        "200": { description: "{ data: EmailPreference } after the change" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
   /jobs/loan-reminders:
     get:
       tags: [Internal]
       security:
         - cronBearer: []
       responses:
-        "200": { description: Due-soon and overdue loan notifications enqueued idempotently; pending browser pushes dispatched and safe execution counters audited }
+        "200": { description: Due-soon and overdue loan notifications enqueued idempotently; pending browser pushes and emails dispatched and safe execution counters audited }
         "401": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
   /readiness/rooms:
@@ -722,6 +748,13 @@ components:
         priority: { type: string, enum: [CRITICAL, HIGH, MEDIUM, LOW] }
         target_hours: { type: [integer, "null"], minimum: 1, maximum: 720 }
         target_working_days: { type: [integer, "null"], minimum: 1, maximum: 60, description: Monday to Friday in campus time, skipping recorded holidays }
+    EmailPreference:
+      type: object
+      required: [enabled, email, configured]
+      properties:
+        enabled: { type: boolean, description: The account receives email copies of its notifications }
+        email: { type: string, format: email, description: The account's address, where copies go }
+        configured: { type: boolean, description: The server has valid SMTP settings and can send email }
     ServiceHoliday:
       type: object
       required: [holiday_date, name]

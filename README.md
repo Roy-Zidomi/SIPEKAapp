@@ -44,6 +44,8 @@ Setelah `npx supabase start`, salin URL serta publishable/secret key lokal ke `.
 
 Web Push bersifat opsional. Jalankan `npm run push:keys`, lalu salin `publicKey` dan `privateKey` ke `VAPID_PUBLIC_KEY` dan `VAPID_PRIVATE_KEY`; isi `VAPID_SUBJECT` dengan alamat `mailto:` pengelola. Tanpa ketiga nilai ini, inbox notifikasi tetap berfungsi tetapi tombol aktivasi push memberi tahu bahwa server belum dikonfigurasi.
 
+Notifikasi email juga opsional dan memakai SMTP provider pilihan pengelola. Isi `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, dan `SMTP_FROM`; selama `SMTP_HOST` kosong, email nonaktif. Setiap pengguna tetap harus memilih **Aktifkan email** di halaman Notifikasi, dan email hanya memuat judul pemberitahuan serta tautannya. Untuk mencoba secara lokal tanpa internet, arahkan SMTP ke inbox Supabase lokal (Mailpit) dengan `SMTP_HOST=127.0.0.1` dan port SMTP-nya bila `[local_smtp] smtp_port` diisi di `supabase/config.toml`.
+
 Pengingat jatuh tempo memakai job terautentikasi. Isi `CRON_SECRET` dengan nilai acak minimal 32 karakter. Pada Vercel, [vercel.json](vercel.json) menjalankan job sekali sehari sekitar pukul 07.00 WIB; inbox tetap dibuat tanpa VAPID, sedangkan pemberitahuan di luar aplikasi memerlukan Web Push aktif pada perangkat pengguna. Untuk menguji job secara lokal saat aplikasi berjalan:
 
 ```powershell
@@ -81,4 +83,4 @@ Repository ini hanya disiapkan agar dapat dideploy. Tidak ada project cloud, aku
 
 ## Batas MVP
 
-SLA otomatis, deteksi duplikat, recurrence booking, kalender akademik, SSO/SIAKAD/LMS, email/SMS/WhatsApp, dan analitik historis lanjutan belum termasuk. Vendor/personel eksternal adalah master data, bukan akun login. Administrator tidak otomatis memiliki kewenangan operasional ticket.
+SLA otomatis, deteksi duplikat, recurrence booking, kalender akademik, SSO/SIAKAD/LMS, SMS/WhatsApp, dan analitik historis lanjutan belum termasuk; notifikasi email tersedia bila SMTP dikonfigurasi dan pengguna mengaktifkannya. Vendor/personel eksternal adalah master data, bukan akun login. Administrator tidak otomatis memiliki kewenangan operasional ticket.

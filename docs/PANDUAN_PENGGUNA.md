@@ -65,7 +65,7 @@ Semua role dapat membuka menu **Profil** untuk:
 
 Foto profil disimpan secara privat dan hanya diberikan melalui tautan sementara. Email, role, serta status akun tidak dapat diubah sendiri. Hubungi Administrator jika informasi tersebut perlu dikoreksi.
 
-### 3.2 Notifikasi dan push browser
+### 3.2 Notifikasi, push browser, dan email
 
 Semua role memiliki inbox pada menu **Notifikasi**. Untuk menerima pemberitahuan saat aplikasi tidak sedang dibuka:
 
@@ -75,6 +75,8 @@ Semua role memiliki inbox pada menu **Notifikasi**. Untuk menerima pemberitahuan
 
 Gunakan **Tandai semua dibaca** untuk mengosongkan penanda notifikasi baru sekaligus. Push hanya aktif pada browser/perangkat tersebut dan dapat dinonaktifkan dari halaman yang sama. Keluar dari akun akan mencabut subscription browser. **Keluar** hanya mengakhiri sesi di perangkat yang sedang dipakai; sesi di perangkat lain tetap aktif. Jika server belum dikonfigurasi dengan VAPID key atau browser tidak mendukung Web Push, inbox aplikasi tetap berfungsi.
 
+Notifikasi juga dapat dikirim ke email akun Anda. Fitur ini nonaktif sampai Anda sendiri memilih **Aktifkan email** pada bagian **Notifikasi email** di menu **Notifikasi**; alamat tujuan ditampilkan di bagian itu. Setiap email hanya memuat judul pemberitahuan, misalnya nomor laporan dan statusnya, serta tautan untuk membukanya. Isi laporan, komentar, dan alasan tetap dibaca di SIPEKA setelah masuk. Pilih **Nonaktifkan email** untuk berhenti; email yang belum terkirim ikut dibatalkan. Bila server belum dikonfigurasi untuk mengirim email, bagian ini memberi tahu bahwa hanya inbox yang aktif.
+
 Pemberitahuan tidak disebarkan ke semua akun. Contohnya, laporan baru dikirim ke Koordinator, penugasan hanya ke Teknisi terpilih, dan keputusan booking/peminjaman dikirim kembali kepada pemohon.
 
 Untuk peminjaman yang sudah di-checkout, sistem juga membuat pengingat otomatis:
@@ -83,7 +85,7 @@ Untuk peminjaman yang sudah di-checkout, sistem juga membuat pengingat otomatis:
 - setelah batas terlewati, peminjam dan Administrator menerima peringatan keterlambatan;
 - setiap tahap hanya dibuat satu kali meskipun job sistem dijalankan ulang.
 
-Pesan selalu tersedia di inbox **Notifikasi**. Agar pesan juga muncul ketika SIPEKA tidak sedang dibuka, aktifkan push pada setiap browser/perangkat yang ingin digunakan.
+Pesan selalu tersedia di inbox **Notifikasi**. Agar pesan juga muncul ketika SIPEKA tidak sedang dibuka, aktifkan push pada setiap browser/perangkat yang ingin digunakan, atau aktifkan notifikasi email.
 
 ## 4. Panduan Pelapor
 
@@ -294,7 +296,7 @@ Peminjam sebaiknya mengembalikan alat sebelum waktu yang tercantum. Sistem mengi
 
 Pada daftar peminjaman, kondisi tenggat ditampilkan sebagai **Tenggat aman**, **Jatuh tempo 48 jam**, atau **Terlambat**. Kondisi ini hanya berlaku saat status proses masih **Sedang dipinjam**. Pelapor dan Administrator dapat memfilter daftar berdasarkan kondisi tenggat, sedangkan Administrator juga melihat jumlah jatuh tempo dan terlambat pada halaman ringkasan serta pusat tindakan peminjaman.
 
-Bagian **Otomasi pengingat** hanya terlihat oleh Administrator. Bagian ini menunjukkan kesehatan job harian, waktu dan durasi eksekusi terakhir, jumlah notifikasi, serta ringkasan outbox Web Push. Status **Perlu diperiksa** berarti Administrator perlu memeriksa Vercel Cron, `CRON_SECRET`, atau log fungsi. Detail penerima dan kunci perangkat tidak pernah ditampilkan pada panel ini.
+Bagian **Otomasi pengingat** hanya terlihat oleh Administrator. Bagian ini menunjukkan kesehatan job harian, waktu dan durasi eksekusi terakhir, jumlah notifikasi, serta ringkasan outbox Web Push dan email. Ringkasan email juga memberi tahu bila SMTP belum dikonfigurasi atau ada variable SMTP yang tidak valid. Status **Perlu diperiksa** berarti Administrator perlu memeriksa Vercel Cron, `CRON_SECRET`, atau log fungsi. Detail penerima dan kunci perangkat tidak pernah ditampilkan pada panel ini.
 
 ### 7.4 Helpdesk pembelajaran dan teknologi
 

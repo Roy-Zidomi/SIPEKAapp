@@ -34,6 +34,7 @@ Isi `.env.vercel.local` berdasarkan tabel berikut:
 | `APP_ORIGIN` | Domain produksi Vercel yang sebenarnya, misalnya `https://sipeka-app.vercel.app`, tanpa slash akhir. Sesuaikan setelah Vercel menetapkan domain. |
 | `CSRF_SECRET`, `IDEMPOTENCY_HASH_SECRET`, `RATE_LIMIT_HASH_SECRET`, `CRON_SECRET` | Sudah dibuat otomatis; simpan nilainya. |
 | Tiga variable `VAPID_*` | Boleh kosong untuk deployment pertama; inbox notifikasi tetap bekerja. |
+| Variable `SMTP_*` | Boleh kosong; selama `SMTP_HOST` kosong, notifikasi email nonaktif dan inbox tetap bekerja. |
 
 Isi `.env.bootstrap.local`:
 
@@ -120,6 +121,13 @@ Untuk memilih plan, sesuaikan penggunaan project: Hobby ditujukan untuk pengguna
 
 Web Push dapat ditambahkan setelah alur dasar bekerja: jalankan `npm.cmd run push:keys`, isi tiga variable `VAPID_*` di Vercel dengan key dan kontak pengelola yang sesuai, redeploy, lalu aktifkan notifikasi pada perangkat melalui HTTPS.
 
+Notifikasi email dapat ditambahkan dengan cara serupa:
+
+1. Siapkan akun SMTP pada provider transactional email (misalnya Brevo atau Resend), lalu verifikasi domain pengirim (SPF dan DKIM) sesuai petunjuk provider.
+2. Isi di Vercel: `SMTP_HOST`, `SMTP_PORT` (`587`, atau `465` untuk TLS langsung), `SMTP_USER`, `SMTP_PASSWORD`, dan `SMTP_FROM`, misalnya `SIPEKA Campus <no-reply@domain-anda>`.
+3. Redeploy, lalu buka **Notifikasi** dan pilih **Aktifkan email** dengan akun uji. Buat kejadian yang memberi notifikasi ke akun itu dan pastikan emailnya masuk.
+4. Bila email tidak masuk, buka panel **Otomasi pengingat** di halaman Peminjaman sebagai Admin. Panel itu menunjukkan antrean email, jumlah yang gagal, dan nama variable SMTP yang tidak valid. Log fungsi Vercel memuat pesan galat SMTP.
+
 ## Kendala yang sering muncul
 
 | Gejala | Yang diperiksa |
@@ -130,6 +138,8 @@ Web Push dapat ditambahkan setelah alur dasar bekerja: jalankan `npm.cmd run pus
 | Daftar gedung/ruangan kosong | Data referensi belum diisi; gunakan seed hanya untuk percobaan atau tambahkan master data lewat Admin. |
 | Signup meminta konfirmasi atau gagal membuat sesi | Periksa **Confirm email** sudah nonaktif dan signup diizinkan pada Auth cloud. |
 | Kode lupa password tidak masuk | Periksa custom SMTP, template `{{ .Token }}`, dan rate limit Auth. |
+| Tombol **Aktifkan email** tidak muncul | `SMTP_HOST` kosong atau variable `SMTP_*` tidak valid; panel **Otomasi pengingat** menyebut namanya. Redeploy setelah mengubahnya. |
+| Notifikasi email gagal atau menumpuk di antrean | Periksa host, port, kredensial, dan domain pengirim di provider SMTP serta log fungsi Vercel. Pesan yang belum terkirim dalam 48 jam dilewati; inbox tetap menyimpannya. |
 | `npm.ps1 cannot be loaded` | Gunakan `npm.cmd` dan `npx.cmd` di PowerShell. |
 
 Pemeriksaan backup, isolasi akses antarpengguna, dan detail operasional lanjutan tersedia di [runbook deployment](DEPLOYMENT.md).
