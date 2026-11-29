@@ -21,9 +21,11 @@ export function LoanReminderMonitor({ data }: { data: LoanReminderMonitoring }) 
       ? `Eksekusi terakhir gagal dengan kode ${lastRun.errorCode ?? "INTERNAL_ERROR"}. Periksa log fungsi Vercel.`
       : lastRun?.push?.deferred
         ? "Inbox berhasil diproses, tetapi pengiriman Web Push ditunda. Job berikutnya akan mencoba outbox lagi."
-        : data.stale
-          ? `Belum ada eksekusi berhasil dalam ${data.healthyWithinHours} jam. Periksa Vercel Cron dan CRON_SECRET.`
-          : null;
+        : lastRun?.email?.deferred
+          ? "Inbox berhasil diproses, tetapi pengiriman email ditunda. Job berikutnya akan mencoba outbox lagi."
+          : data.stale
+            ? `Belum ada eksekusi berhasil dalam ${data.healthyWithinHours} jam. Periksa Vercel Cron dan CRON_SECRET.`
+            : null;
 
   return (
     <section className="panel mt-6 overflow-hidden" aria-labelledby="loan-reminder-monitor-title">
@@ -31,7 +33,7 @@ export function LoanReminderMonitor({ data }: { data: LoanReminderMonitoring }) 
         <div>
           <h2 className="text-xl font-semibold" id="loan-reminder-monitor-title">Otomasi pengingat</h2>
           <p className="mt-1 text-sm text-[var(--foreground-muted)]">
-            Ringkasan aman tanpa nama peminjam, tujuan, endpoint, atau kunci perangkat.
+            Ringkasan aman tanpa nama peminjam, tujuan, alamat email, endpoint, atau kunci perangkat.
           </p>
         </div>
         <span className={`badge ${health.className}`}>{health.label}</span>
@@ -73,12 +75,32 @@ export function LoanReminderMonitor({ data }: { data: LoanReminderMonitoring }) 
         ) : null}
       </div>
 
+      <div className="border-t border-[var(--border)] p-5">
+        <h3 className="font-semibold">Kondisi outbox email</h3>
+        <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div><dt className="text-sm text-[var(--foreground-muted)]">Menunggu</dt><dd className="mt-1 text-lg font-semibold">{data.email.pending}</dd></div>
+          <div><dt className="text-sm text-[var(--foreground-muted)]">Sedang diproses</dt><dd className="mt-1 text-lg font-semibold">{data.email.processing}</dd></div>
+          <div><dt className="text-sm text-[var(--foreground-muted)]">Gagal permanen</dt><dd className="mt-1 text-lg font-semibold">{data.email.failed}</dd></div>
+          <div><dt className="text-sm text-[var(--foreground-muted)]">Terkirim 24 jam</dt><dd className="mt-1 text-lg font-semibold">{data.email.sentLast24Hours}</dd></div>
+        </dl>
+        {data.email.state === "OFF" ? (
+          <p className="mt-4 text-sm text-[var(--foreground-muted)]">
+            Email belum dikonfigurasi. Isi variable <code>SMTP_*</code> di Vercel agar pengguna dapat mengaktifkan notifikasi email.
+          </p>
+        ) : null}
+        {data.email.state === "INVALID" ? (
+          <p className="alert alert-warning mt-4" role="status">
+            Konfigurasi SMTP tidak valid, sehingga email nonaktif. Periksa {data.email.invalidVariables.join(", ")} di Vercel.
+          </p>
+        ) : null}
+      </div>
+
       {data.recentRuns.length ? (
         <div className="border-t border-[var(--border)]">
           <div className="p-5 pb-3"><h3 className="font-semibold">Riwayat terbaru</h3></div>
           <div className="overflow-x-auto">
             <table className="data-table">
-              <thead><tr><th>Waktu</th><th>Status</th><th>Kandidat</th><th>Notifikasi</th><th>Push</th></tr></thead>
+              <thead><tr><th>Waktu</th><th>Status</th><th>Kandidat</th><th>Notifikasi</th><th>Push</th><th>Email</th></tr></thead>
               <tbody>
                 {data.recentRuns.slice(0, 5).map((run) => (
                   <tr key={run.requestId}>
@@ -92,6 +114,7 @@ export function LoanReminderMonitor({ data }: { data: LoanReminderMonitoring }) 
                     <td>{run.reminders?.candidates ?? 0}</td>
                     <td>{run.reminders?.notifications_created ?? 0}</td>
                     <td>{run.push ? `${run.push.delivered}/${run.push.processed}` : "0/0"}</td>
+                    <td>{run.email?.configured ? `${run.email.sent}/${run.email.processed}` : "—"}</td>
                   </tr>
                 ))}
               </tbody>
