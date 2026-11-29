@@ -16,8 +16,9 @@ import { resourceWeekSchedule } from "@/modules/bookings/queries";
 import { createReadinessCheck } from "@/modules/readiness/commands";
 import { recurringProblems, roomHistory } from "@/modules/rooms/history";
 import {
-  addComment, addWorkLog, assignTicket, createTicket, submitResolution, supplyInformation, transitionTicket, triageTicket, verifyResolution,
+  addComment, addWorkLog, assignTicket, createTicket, markDuplicate, submitResolution, supplyInformation, transitionTicket, triageTicket, verifyResolution,
 } from "@/modules/tickets/commands";
+import { duplicateCandidates, duplicateCount, duplicateTarget, ticketDetail } from "@/modules/tickets/queries";
 import { submitTicketFeedback } from "@/modules/tickets/feedback";
 import { followedTicketSummary, followTicket, roomOpenTickets, unfollowTicket } from "@/modules/tickets/followers";
 import { listTickets, parseTicketFilters } from "@/modules/tickets/list";
@@ -909,6 +910,69 @@ suite("Service workflows through the runtime role", () => {
     await expect(actorTransaction(actors.reporter, (tx) => supplyInformation(tx, actors.reporter, ticket.id, {
       body: "Meja nomor tiga.", expected_version: asked.version, attachment_ids: [],
     }, crypto.randomUUID()))).rejects.toMatchObject({ code: "INVALID_TICKET_STATE" });
+  });
+
+  it("Koordinator menandai laporan duplikat tanpa membuka laporan utama kepada pelapornya (PRD FR-022)", async () => {
+    const email = `svc-reporter3.${crypto.randomUUID().slice(0, 8)}@example.test`;
+    const { data, error } = await supabase.auth.admin.createUser({ email, password: `Local-${crypto.randomUUID().slice(0, 8)}-aA1!`, email_confirm: true });
+    if (error || !data.user) throw error ?? new Error("Auth fixture failed");
+    authUsers.push(data.user);
+    await sql`
+      insert into app.users (id, role_id, display_name, email, is_active, must_change_password)
+      select ${data.user.id}, id, 'reporter3', ${email}, true, false from app.roles where code = 'REPORTER'
+    `;
+    const reporter3: Actor = { id: data.user.id, displayName: "reporter3", email, role: "REPORTER", mustChangePassword: false };
+    const report = (actor: Actor, title: string) => actorTransaction(actor, (tx) => createTicket(tx, actor, {
+      room_id: tultRoomId, facility_id: null, title, description: "Uraian laporan untuk uji penandaan duplikat.",
+      urgent_flag: false, attachment_ids: [],
+    }, crypto.randomUUID()));
+    const mark = (ticketId: string, version: number, target: { duplicate_of_ticket_id?: string; duplicate_of_ticket_number?: string }) =>
+      actorTransaction(actors.coordinator, (tx) => markDuplicate(tx, actors.coordinator, ticketId, {
+        ...target, reason: "Masalah dan lokasinya sama", expected_version: version,
+      }, crypto.randomUUID()));
+
+    const main = await report(actors.reporter, "Pintu kelas macet");
+    const mainTriaged = await actorTransaction(actors.coordinator, (tx) => triageTicket(tx, actors.coordinator, main.id, {
+      action: "TRIAGE", category_id: electricalCategoryId, priority: "LOW", expected_version: main.version,
+    }, crypto.randomUUID()));
+    const source = await report(reporter3, "Pintu ruang kelas sulit dibuka");
+
+    // References that would break the record are refused with a reason.
+    await expect(mark(source.id, source.version, { duplicate_of_ticket_id: source.id })).rejects.toMatchObject({ code: "INVALID_DUPLICATE_TARGET" });
+    await expect(mark(source.id, source.version, { duplicate_of_ticket_number: "SIPEKA-1999-000001" })).rejects.toMatchObject({ code: "INVALID_DUPLICATE_TARGET" });
+
+    const candidates = await actorTransaction(actors.coordinator, (tx) => duplicateCandidates(tx, source.id));
+    expect(candidates.map((item) => item.id)).toContain(main.id);
+    const marked = await mark(source.id, source.version, { duplicate_of_ticket_number: main.ticket_number.toLowerCase() });
+    expect(marked).toMatchObject({ status: "REJECTED", duplicate_of_ticket_id: main.id, duplicate_of_ticket_number: main.ticket_number });
+    expect(await actorTransaction(actors.coordinator, (tx) => duplicateCount(tx, main.id))).toBe(1);
+    const notice = await sql`select id from app.notifications where recipient_id = ${reporter3.id} and event_key = ${`TICKET:DUPLICATE:${source.id}`}`;
+    expect(notice).toHaveLength(1);
+
+    // The source reporter keeps their report and sees only a safe summary of the main one (BR-024).
+    const own = await actorTransaction(reporter3, (tx) => ticketDetail(tx, source.id));
+    expect(own.ticket).toMatchObject({ status: "REJECTED", duplicate_of_ticket_id: main.id });
+    const summary = await actorTransaction(reporter3, (tx) => duplicateTarget(tx, source.id));
+    expect(summary).toEqual({
+      id: main.id, ticket_number: main.ticket_number, title: "Pintu kelas macet", status: mainTriaged.status,
+      is_mine: false, is_following: false, can_follow: true,
+    });
+    await expect(actorTransaction(reporter3, (tx) => ticketDetail(tx, main.id))).rejects.toMatchObject({ code: "TICKET_NOT_FOUND" });
+    expect(await actorTransaction(actors.reporter, (tx) => duplicateTarget(tx, source.id))).toBeNull();
+    await actorTransaction(reporter3, (tx) => followTicket(tx, reporter3, main.id, crypto.randomUUID()));
+    expect(await actorTransaction(reporter3, (tx) => duplicateTarget(tx, source.id))).toMatchObject({ is_following: true, can_follow: true });
+
+    // A duplicate cannot become a main report, and the database refuses the same mistakes directly.
+    const second = await report(reporter3, "Pintu kelas masih macet");
+    await expect(mark(second.id, second.version, { duplicate_of_ticket_id: source.id })).rejects.toMatchObject({ code: "INVALID_DUPLICATE_TARGET" });
+    for (const target of [source.id, second.id]) {
+      await expect(actorTransaction(actors.coordinator, (tx) => tx`
+        update app.tickets
+        set status = 'REJECTED', duplicate_of_ticket_id = ${target}, terminal_reason = 'Langsung',
+          terminated_at = clock_timestamp(), version = version + 1
+        where id = ${second.id}
+      `)).rejects.toMatchObject({ code: "23514" });
+    }
   });
 
   it("pelapor menilai laporan yang ditutup sekali saja dan dapat membuat laporan lanjutan", async () => {

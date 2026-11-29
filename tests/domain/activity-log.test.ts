@@ -35,7 +35,8 @@ describe("katalog log aktivitas", () => {
       ...bookingTransitionSchema.shape.action.options.map((action) => `BOOKING_${action}`),
     ];
     expect(codes).toContain("TICKET_TRIAGE");
-    for (const code of codes) expect(activityCategory(code), code).toBeDefined();
+    // markDuplicate records its own code (PRD FR-022).
+    for (const code of [...codes, "TICKET_DUPLICATE"]) expect(activityCategory(code), code).toBeDefined();
   });
 
   it("hanya menautkan objek yang dapat dibuka Admin", () => {

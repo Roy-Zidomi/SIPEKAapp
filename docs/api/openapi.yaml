@@ -229,6 +229,25 @@ paths:
       tags: [Tickets]
       parameters: [{ $ref: "#/components/parameters/TicketId" }, { $ref: "#/components/parameters/IdempotencyKey" }]
       responses: { "200": { description: Information requested, ticket triaged, or rejected }, "409": { $ref: "#/components/responses/Error" } }
+  /tickets/{ticketId}/duplicate:
+    post:
+      tags: [Tickets]
+      summary: Coordinator rejects a SUBMITTED ticket as a duplicate of an open ticket of the same service (FR-022)
+      parameters: [{ $ref: "#/components/parameters/TicketId" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Exactly one of duplicate_of_ticket_id or duplicate_of_ticket_number.
+              required: [reason, expected_version]
+              properties:
+                duplicate_of_ticket_id: { type: string, format: uuid }
+                duplicate_of_ticket_number: { type: string, maxLength: 40, example: SIPEKA-2026-000123 }
+                reason: { type: string, minLength: 3, maxLength: 2000 }
+                expected_version: { type: integer, minimum: 1 }
+      responses: { "200": { description: Ticket REJECTED with duplicate_of_ticket_id and duplicate_of_ticket_number }, "409": { $ref: "#/components/responses/Error" }, "422": { $ref: "#/components/responses/Error" } }
   /tickets/{ticketId}/assignments:
     post:
       tags: [Tickets]

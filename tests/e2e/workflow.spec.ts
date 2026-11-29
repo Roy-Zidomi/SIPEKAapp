@@ -110,11 +110,19 @@ test("alur terautentikasi laporan sampai CLOSED", async ({ page }, testInfo) => 
 
   const roomResponse = await page.request.get(`/api/v1/reference-data?entity=rooms&parent_id=${tult.id}`);
   const rooms = await roomResponse.json();
-  const ticket = await mutate<{ id: string; version: number }>(page, "/api/v1/tickets", {
+  const ticket = await mutate<{ id: string; version: number; ticket_number: string }>(page, "/api/v1/tickets", {
     room_id: rooms.data.items[0].id,
     facility_id: null,
     title: "Lampu ruang uji tidak menyala",
     description: "Lampu tidak menyala ketika sakelar diaktifkan pada pengujian E2E.",
+    urgent_flag: false,
+    attachment_ids: [],
+  });
+  const repeat = await mutate<{ id: string }>(page, "/api/v1/tickets", {
+    room_id: rooms.data.items[0].id,
+    facility_id: null,
+    title: "Lampu ruang uji masih mati",
+    description: "Laporan kedua untuk lampu yang sama pada pengujian E2E.",
     urgent_flag: false,
     attachment_ids: [],
   });
@@ -131,6 +139,16 @@ test("alur terautentikasi laporan sampai CLOSED", async ({ page }, testInfo) => 
   await page.goto(`/app/tickets/${ticket.id}`);
   await expect(page.getByText(/Pekerjaan teknisi internal dimulai, dicatat, dan diajukan oleh teknisi yang ditugaskan/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Mulai pekerjaan" })).toHaveCount(0);
+  // PRD FR-022: the second report of the same lamp is closed as a duplicate from its page.
+  await page.goto(`/app/tickets/${repeat.id}`);
+  const duplicateForm = page.getByRole("form", { name: "Tandai duplikat" });
+  await duplicateForm.getByLabel("Nomor laporan utama").fill(ticket.ticket_number);
+  await duplicateForm.getByLabel("Alasan duplikat").fill("Lampu dan ruangan yang sama.");
+  await duplicateForm.getByRole("button", { name: "Tandai duplikat" }).click();
+  await page.getByRole("dialog", { name: "Tandai sebagai duplikat?" }).getByRole("button", { name: "Tandai duplikat" }).click();
+  await expect(page.getByText("Laporan ditandai duplikat dan pelapor diberi tahu.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ditangani bersama laporan lain" })).toBeVisible();
+  await expect(page.getByText(ticket.ticket_number).first()).toBeVisible();
   await logout(page);
 
   await login(page, initialUsers.TECHNICIAN.email, changedPasswords.TECHNICIAN);

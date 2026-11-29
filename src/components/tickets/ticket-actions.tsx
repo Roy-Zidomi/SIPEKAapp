@@ -29,11 +29,13 @@ function ActionForm({ title, children, onSubmit, pending, tone = "secondary" }: 
 }
 
 export function TicketActions({
-  role, recordsWork = false, ticketId, status, version, buildingId, categoryId, serviceDomainId, pendingResolutionId, originType, targetAt,
+  role, recordsWork = false, duplicateOptions = [], ticketId, status, version, buildingId, categoryId, serviceDomainId, pendingResolutionId, originType, targetAt,
 }: {
   role: Role;
   /** True when the viewer is the active handler (PRD BR-011): the assigned technician, or a coordinator for vendor work. */
   recordsWork?: boolean;
+  /** Open reports suggested as the main one when marking a duplicate (PRD FR-022). */
+  duplicateOptions?: Array<{ id: string; ticket_number: string; title: string; status: string }>;
   ticketId: string; status: string; version: number; buildingId?: string; categoryId?: string; serviceDomainId?: string; pendingResolutionId?: string; originType?: string; targetAt?: string;
 }) {
   const router = useRouter();
@@ -89,6 +91,18 @@ export function TicketActions({
         {originType !== "READINESS" ? <ActionForm title="Minta informasi" pending={pending} onSubmit={(data, form) => void run(form, () => mutateApi(`/api/v1/tickets/${ticketId}/triage`, { action: "REQUEST_INFORMATION", question: data.get("question"), expected_version: version }), "Permintaan informasi dikirim.")}>
           <textarea aria-label="Informasi yang diperlukan" className="form-control min-h-24" name="question" required placeholder="Informasi apa yang masih diperlukan?" />
         </ActionForm> : null}
+        <ActionForm title="Tandai duplikat" tone="danger" pending={pending} onSubmit={(data, form) => void run(form, () => mutateApi(`/api/v1/tickets/${ticketId}/duplicate`, { duplicate_of_ticket_number: data.get("duplicate_of_ticket_number"), reason: data.get("reason"), expected_version: version }), "Laporan ditandai duplikat dan pelapor diberi tahu.", {
+          title: "Tandai sebagai duplikat?",
+          body: "Laporan ini ditolak dan dirujuk ke laporan utama. Pelapor hanya melihat nomor, judul, dan status laporan utama, lalu dapat memilih untuk mengikutinya.",
+          confirmLabel: "Tandai duplikat",
+          tone: "danger",
+        })}>
+          <label className="sr-only" htmlFor="duplicate-of">Nomor laporan utama</label>
+          <input autoComplete="off" className="form-control" id="duplicate-of" list="duplicate-options" name="duplicate_of_ticket_number" placeholder="Nomor laporan utama, misalnya SIPEKA-2026-000123" required />
+          <datalist id="duplicate-options">{duplicateOptions.map((item) => <option key={item.id} value={item.ticket_number}>{item.title}</option>)}</datalist>
+          {duplicateOptions.length ? <p className="text-sm text-[var(--foreground-muted)]">Saran: laporan aktif di lokasi atau kategori yang sama — {duplicateOptions.slice(0, 3).map((item) => `${item.ticket_number} (${item.title})`).join(", ")}{duplicateOptions.length > 3 ? ", …" : ""}.</p> : null}
+          <textarea aria-label="Alasan duplikat" className="form-control min-h-20" name="reason" required placeholder="Mengapa laporan ini sama dengan laporan utama?" />
+        </ActionForm>
         <ActionForm title="Tolak laporan" tone="danger" pending={pending} onSubmit={(data, form) => void run(form, () => mutateApi(`/api/v1/tickets/${ticketId}/triage`, { action: "REJECT", reason: data.get("reason"), expected_version: version }), "Laporan ditolak dengan alasan tercatat.", {
           title: "Tolak laporan ini?",
           body: "Laporan berakhir dan pelapor menerima alasan penolakan. Tindakan ini tidak dapat dibatalkan.",

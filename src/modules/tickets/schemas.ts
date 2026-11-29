@@ -18,7 +18,17 @@ export const triageSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("REJECT"), reason: z.string().trim().min(3).max(2000), expected_version: z.number().int().positive() }),
 ]);
 
-export const assignmentSchema = z.discriminatedUnion("handler_type", [
+/** PRD FR-022: the main report is chosen by id or by its number as people quote it. */
+export const duplicateSchema = z.object({
+  duplicate_of_ticket_id: z.uuid().optional(),
+  duplicate_of_ticket_number: z.string().trim().min(3).max(40).optional(),
+  reason: z.string().trim().min(3).max(2000),
+  expected_version: z.number().int().positive(),
+}).refine((value) => Boolean(value.duplicate_of_ticket_id) !== Boolean(value.duplicate_of_ticket_number), {
+  path: ["duplicate_of_ticket_number"], message: "Pilih satu laporan utama.",
+});
+
+export const assignmentSchema =z.discriminatedUnion("handler_type", [
   z.object({
     handler_type: z.literal("INTERNAL"),
     internal_technician_id: z.uuid(),

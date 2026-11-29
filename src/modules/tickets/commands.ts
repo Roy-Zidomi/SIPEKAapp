@@ -7,6 +7,7 @@ import type {
   assignmentSchema,
   commentSchema,
   createTicketSchema,
+  duplicateSchema,
   informationReplySchema,
   resolutionSchema,
   transitionSchema,
@@ -20,6 +21,7 @@ import type { z } from "zod";
 
 type CreateTicketInput = z.infer<typeof createTicketSchema>;
 type TriageInput = z.infer<typeof triageSchema>;
+type DuplicateInput = z.infer<typeof duplicateSchema>;
 type AssignmentInput = z.infer<typeof assignmentSchema>;
 type TransitionInput = z.infer<typeof transitionSchema>;
 type WorkLogInput = z.infer<typeof workLogSchema>;
@@ -283,6 +285,67 @@ export async function triageTicket(
     includeReporter: true,
   });
   return { id: ticketId, status: next, version: ticket.version + 1 };
+}
+
+/**
+ * PRD FR-022 / BR-024: rejects a new report that repeats an open one. Nothing is
+ * merged and the reporter gains no access to the main report; the database
+ * re-checks the reference and locks the main report against crossed marks.
+ */
+export async function markDuplicate(
+  tx: TransactionSql,
+  actor: Actor,
+  ticketId: string,
+  input: DuplicateInput,
+  requestId: string,
+) {
+  const ticket = await lockedTicket(tx, ticketId);
+  assertExpectedVersion(ticket.version, input.expected_version);
+  if (ticket.status !== "SUBMITTED") {
+    throw new ApiError(409, "INVALID_TICKET_STATE", "Hanya laporan berstatus Dikirim yang dapat ditandai duplikat.");
+  }
+  const targets = await tx<Array<{ id: string; ticket_number: string; status: TicketStatus; same_service: boolean }>>`
+    select target.id, target.ticket_number, target.status, target.service_domain_id = source.service_domain_id as same_service
+    from app.tickets source
+    join app.tickets target
+      on target.id = ${input.duplicate_of_ticket_id ?? null}::uuid
+      or upper(target.ticket_number) = upper(${input.duplicate_of_ticket_number ?? null}::text)
+    where source.id = ${ticketId}
+    limit 1
+  `;
+  const target = targets[0];
+  if (!target) throw new ApiError(422, "INVALID_DUPLICATE_TARGET", "Laporan utama tidak ditemukan. Periksa nomornya.");
+  if (target.id === ticketId) {
+    throw new ApiError(422, "INVALID_DUPLICATE_TARGET", "Laporan tidak dapat menjadi duplikat dari dirinya sendiri.");
+  }
+  if (["CLOSED", "REJECTED", "CANCELLED"].includes(target.status)) {
+    throw new ApiError(422, "INVALID_DUPLICATE_TARGET", "Laporan utama sudah berakhir. Pilih laporan yang masih ditangani.");
+  }
+  if (!target.same_service) {
+    throw new ApiError(422, "INVALID_DUPLICATE_TARGET", "Laporan utama harus berasal dari layanan yang sama.");
+  }
+
+  await tx`
+    update app.tickets
+    set status = 'REJECTED', duplicate_of_ticket_id = ${target.id}, terminal_reason = ${input.reason},
+      terminated_at = clock_timestamp(), version = version + 1
+    where id = ${ticketId}
+  `;
+  await history(tx, actor, ticketId, "SUBMITTED", "REJECTED", requestId, `Duplikat dari ${target.ticket_number}: ${input.reason}`);
+  await audit(tx, actor, ticketId, "TICKET_DUPLICATE", "ticket", ticketId,
+    { from: "SUBMITTED", to: "REJECTED", duplicate_of_ticket_id: target.id }, requestId);
+  await notifyTicketStakeholders(tx, {
+    actorId: actor.id,
+    ticketId,
+    eventKey: `TICKET:DUPLICATE:${ticketId}`,
+    title: `${ticket.ticket_number} ditangani bersama ${target.ticket_number}`,
+    body: "Masalah yang sama sudah dilaporkan dan sedang ditangani melalui laporan lain. Buka laporan Anda untuk mengikuti perkembangannya.",
+    includeReporter: true,
+  });
+  return {
+    id: ticketId, status: "REJECTED" as const, version: ticket.version + 1,
+    duplicate_of_ticket_id: target.id, duplicate_of_ticket_number: target.ticket_number,
+  };
 }
 
 export async function supplyInformation(

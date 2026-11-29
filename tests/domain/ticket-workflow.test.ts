@@ -8,6 +8,7 @@ import {
   reporterCanCancel,
   ticketStatuses,
 } from "@/modules/tickets/domain";
+import { duplicateSchema } from "@/modules/tickets/schemas";
 import { canRecordWork } from "@/modules/tickets/work-handler";
 
 describe("ticket workflow", () => {
@@ -54,6 +55,17 @@ describe("ticket workflow", () => {
     expect(canRecordWork(technician, vendor)).toBe(false);
     expect(canRecordWork(reporter, internal)).toBe(false);
     expect(canRecordWork(coordinator, null)).toBe(false);
+  });
+
+  it("penandaan duplikat menunjuk tepat satu laporan utama (PRD FR-022)", () => {
+    const base = { reason: "Masalah yang sama", expected_version: 1 };
+    expect(duplicateSchema.safeParse({ ...base, duplicate_of_ticket_number: "SIPEKA-2026-000123" }).success).toBe(true);
+    expect(duplicateSchema.safeParse({ ...base, duplicate_of_ticket_id: "11111111-1111-4111-8111-111111111111" }).success).toBe(true);
+    expect(duplicateSchema.safeParse(base).success).toBe(false);
+    expect(duplicateSchema.safeParse({
+      ...base, duplicate_of_ticket_number: "SIPEKA-2026-000123", duplicate_of_ticket_id: "11111111-1111-4111-8111-111111111111",
+    }).success).toBe(false);
+    expect(duplicateSchema.safeParse({ duplicate_of_ticket_number: "SIPEKA-2026-000123", reason: "", expected_version: 1 }).success).toBe(false);
   });
 
   it("menolak stale write menggunakan expected_version", () => {

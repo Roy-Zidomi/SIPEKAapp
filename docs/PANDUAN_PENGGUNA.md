@@ -130,6 +130,8 @@ Target selesai dihitung sejak laporan dikirim. Kritis 4 jam, Tinggi 1 hari kerja
 
 Laporan yang Anda ikuti melalui **Saya juga mengalami** tampil di halaman **Ringkasan**. Anda menerima notifikasi perkembangannya dan dapat melihat progresnya, tetapi uraian, foto, dan percakapan laporan tetap hanya terlihat oleh pelapornya dan tim yang menangani. Pilih **Berhenti mengikuti** bila tidak lagi relevan.
 
+Jika Koordinator menandai laporan Anda sebagai duplikat, laporan itu berstatus **Ditolak** dan halamannya menampilkan bagian **Ditangani bersama laporan lain** berisi nomor, judul, dan status laporan utama. Anda tidak mengikutinya secara otomatis. Pilih **Ikuti perkembangan laporan utama** bila ingin menerima kabarnya. Uraian, foto, dan percakapan laporan utama tetap tidak terlihat oleh Anda.
+
 Pelapor tidak dapat menentukan prioritas, memilih teknisi/vendor, mencatat pekerjaan teknis, atau menutup laporan sendiri.
 
 ## 5. Panduan Koordinator
@@ -164,6 +166,7 @@ Koordinator membuka detail laporan, lalu memilih salah satu tindakan:
 
 - **Triage laporan:** memilih kategori dan prioritas;
 - **Minta informasi:** mengembalikan laporan kepada Pelapor untuk dilengkapi. Tidak tersedia untuk laporan otomatis dari pemeriksaan kesiapan ruang, karena pelapornya adalah petugas pemeriksa; gunakan komentar untuk berkoordinasi;
+- **Tandai duplikat:** menolak laporan baru yang mengulang laporan lain yang masih ditangani. Isi nomor laporan utama, atau pilih dari saran laporan aktif di lokasi yang sama, lalu tulis alasannya. Laporan utama harus dari layanan yang sama dan belum berakhir. Laporan yang sudah ditandai duplikat tidak dapat menjadi laporan utama. Data kedua laporan tidak digabung, dan halaman laporan utama menampilkan jumlah duplikat yang merujuknya;
 - **Tolak laporan:** menolak dengan alasan yang tercatat;
 - **Batalkan laporan:** membatalkan laporan dengan alasan jika proses tidak dilanjutkan.
 
