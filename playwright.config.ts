@@ -7,6 +7,11 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000";
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: false,
+  // The tests drive one `next dev` server and one local Supabase stack. With more
+  // workers on an ordinary laptop, requests queue behind on-demand compiles and
+  // a saved form can take longer than the 5 s an assertion waits, without
+  // finishing the suite any sooner. Override with --workers when needed.
+  workers: 2,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
   reporter: [["list"], ["html", { open: "never" }]],
