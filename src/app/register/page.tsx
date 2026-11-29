@@ -4,6 +4,7 @@ import Link from "next/link";
 import { RegisterForm } from "@/components/auth/register-form";
 import { isSupabaseConfigured } from "@/lib/config/env";
 import { safeReturnPath } from "@/lib/http/return-path";
+import { ThemeScope } from "@/components/theme/theme-scope";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   const next = safeReturnPath((await searchParams).next) ?? undefined;
 
   return (
-    <main className="mx-auto grid min-h-[100dvh] max-w-6xl items-center gap-10 px-5 py-10 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
+    <ThemeScope><main className="mx-auto grid min-h-[100dvh] max-w-6xl items-center gap-10 px-5 py-10 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
       <section className="max-w-xl">
         <Link className="text-sm font-semibold text-[var(--accent)]" href="/">SIPEKA Campus</Link>
         <h1 className="mt-5 text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">Buat akun pelapor.</h1>
@@ -39,6 +40,6 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
           <RegisterForm next={next} />
         )}
       </section>
-    </main>
+    </main></ThemeScope>
   );
 }

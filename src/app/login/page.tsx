@@ -4,6 +4,7 @@ import Link from "next/link";
 import { LoginForm } from "@/components/auth/login-form";
 import { isSupabaseConfigured } from "@/lib/config/env";
 import { safeReturnPath } from "@/lib/http/return-path";
+import { ThemeScope } from "@/components/theme/theme-scope";
 
 export const metadata: Metadata = { title: "Masuk" };
 
@@ -14,7 +15,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { reason, next: requested } = await searchParams;
   const next = safeReturnPath(requested) ?? undefined;
   return (
-    <main className="mx-auto grid min-h-[100dvh] max-w-6xl items-center gap-10 px-5 py-10 lg:grid-cols-[1.05fr_0.95fr] lg:px-8">
+    <ThemeScope><main className="mx-auto grid min-h-[100dvh] max-w-6xl items-center gap-10 px-5 py-10 lg:grid-cols-[1.05fr_0.95fr] lg:px-8">
       <section className="max-w-xl">
         <Link className="text-sm font-semibold text-[var(--accent)]" href="/">SIPEKA Campus</Link>
         <h1 className="mt-5 text-4xl font-semibold tracking-[-0.035em]">Masuk ke ruang kerja fasilitas.</h1>
@@ -40,6 +41,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <LoginForm next={next} />
         )}
       </section>
-    </main>
+    </main></ThemeScope>
   );
 }

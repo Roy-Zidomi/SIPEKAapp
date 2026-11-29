@@ -3,7 +3,10 @@ import Link from "next/link";
 import { AnnouncementBanner } from "@/components/announcements/announcement-views";
 import { MobileNav, NavLinks, type NavItem } from "@/components/app/app-navigation";
 import { LogoutButton } from "@/components/auth/logout-button";
+import { ThemeProvider } from "@/components/theme/theme-provider";
+import { ThemeSwitch } from "@/components/theme/theme-switch";
 import { requirePageActor } from "@/lib/auth/actor";
+import { requestThemeChoice } from "@/lib/theme-server";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { roleLabels } from "@/lib/labels";
 import { currentAnnouncements } from "@/modules/announcements/service";
@@ -24,6 +27,7 @@ function initials(name: string) {
 
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const actor = await requirePageActor();
+  const theme = await requestThemeChoice();
   const now = new Date();
   const [avatarUrl, { unreadNotificationCount, announcements }] = await Promise.all([
     getActorAvatarUrl(actor.id),
@@ -83,12 +87,13 @@ export default async function AppLayout({ children }: Readonly<{ children: React
           <p className="sidebar-user-role">{roleLabels[actor.role]}</p>
         </div>
       </Link>
+      <ThemeSwitch />
       <LogoutButton />
     </>
   );
 
   return (
-    <div className="app-shell">
+    <ThemeProvider className="app-shell" initial={theme}>
       <aside className="app-sidebar">
         <div>
           <Link className="brand" href="/app">SIPEKA <span>Campus</span></Link>
@@ -131,6 +136,6 @@ export default async function AppLayout({ children }: Readonly<{ children: React
         </header>
         <main className="app-content"><AnnouncementBanner items={announcements} now={now.toISOString()} />{children}</main>
       </div>
-    </div>
+    </ThemeProvider>
   );
 }

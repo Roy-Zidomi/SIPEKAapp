@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
 import { isSupabaseConfigured } from "@/lib/config/env";
+import { ThemeScope } from "@/components/theme/theme-scope";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export default function ForgotPasswordPage() {
   const localOtpInbox = process.env.NODE_ENV === "development" ? "http://127.0.0.1:54324" : undefined;
 
   return (
-    <main className="mx-auto grid min-h-[100dvh] max-w-6xl items-center gap-10 px-5 py-10 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
+    <ThemeScope><main className="mx-auto grid min-h-[100dvh] max-w-6xl items-center gap-10 px-5 py-10 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
       <section className="max-w-xl">
         <Link className="text-sm font-semibold text-[var(--accent)]" href="/">SIPEKA Campus</Link>
         <h1 className="mt-5 text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">Pulihkan akses akun.</h1>
@@ -31,6 +32,6 @@ export default function ForgotPasswordPage() {
           <ForgotPasswordForm localOtpInbox={localOtpInbox} />
         )}
       </section>
-    </main>
+    </main></ThemeScope>
   );
 }

@@ -5,9 +5,9 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-type Theme = "system" | "light" | "dark";
+import { landingThemeStorageKey as THEME_STORAGE_KEY, saveThemeChoice } from "@/lib/theme";
 
-const THEME_STORAGE_KEY = "fixflow-landing-theme";
+type Theme = "system" | "light" | "dark";
 const THEME_EVENT = "fixflow-theme-change";
 
 function subscribeTheme(onStoreChange: () => void) {
@@ -42,7 +42,8 @@ export function LandingThemeShell({ children }: Readonly<{ children: React.React
     const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     const current = theme === "system" ? (prefersDark ? "dark" : "light") : theme;
     const next = current === "dark" ? "light" : "dark";
-    window.localStorage.setItem(THEME_STORAGE_KEY, next);
+    // Also sets the app's theme cookie, so signing in keeps the same look.
+    saveThemeChoice(next);
     window.dispatchEvent(new Event(THEME_EVENT));
   }
 
