@@ -8,6 +8,9 @@ import { cancelBooking, createBooking, decideBooking, setBookableResourceActive 
 import {
   cancelLoan, changeEquipmentAssetStatus, checkoutLoan, createLoanRequest, decideLoan, returnLoan, setEquipmentTypeActive,
 } from "@/modules/loans/commands";
+import { loanReminderMonitoring } from "@/modules/loans/reminder-monitoring";
+import { setEmailPreference } from "@/modules/notifications/email-preferences";
+import { dispatchPendingEmails, type OutgoingEmail, type SendEmail } from "@/modules/notifications/email-service";
 import { failUndeliverablePushes } from "@/modules/notifications/push-service";
 import { serviceAnalytics, ticketAnalytics } from "@/modules/analytics/queries";
 import { cleanupAttachments } from "@/modules/attachments/cleanup";
@@ -1168,6 +1171,132 @@ suite("Service workflows through the runtime role", () => {
     expect(dashboard.some((item) => item.room_id === room.id && item.total === 3)).toBe(true);
     const tickets = await actorTransaction(actors.coordinator, (tx) => listTickets(tx, "ALL", parseTicketFilters({ room: room.id }), { page: 1, page_size: 25, offset: 0 }));
     expect(tickets.total).toBe(3);
+  });
+
+  it("salinan email hanya untuk penerima yang ikut serta, lalu dikirim, dicoba ulang, ditolak, atau dilewati", async () => {
+    const settings = {
+      state: "READY",
+      from: "SIPEKA Uji <no-reply@example.test>",
+      transport: { host: "127.0.0.1", port: 2525, secure: false, requireTLS: false },
+    } as const;
+    const origin = "https://sipeka.example.test";
+    const run = crypto.randomUUID().slice(0, 8);
+    const notificationIds: string[] = [];
+    const notify = async (recipientId: string, title: string, createdAt?: Date) => {
+      const rows = await sql<Array<{ id: string }>>`
+        insert into app.notifications (recipient_id, type, resource_type, resource_id, event_key, title, body, action_url, created_at)
+        values (${recipientId}, 'LOAN_UPDATE', 'LOAN', ${crypto.randomUUID()}, ${`EMAIL-TEST:${run}:${title}`}, ${`${title} ${run}`},
+          'Isi pribadi yang tidak boleh ikut ke email.', '/app/loans', ${createdAt ?? new Date()})
+        returning id
+      `;
+      notificationIds.push(rows[0].id);
+      return rows[0].id;
+    };
+    const delivery = async (notificationId: string) => (await sql<Array<{
+      status: string; attempts: number; available_at: Date; sent_at: Date | null; last_error: string | null;
+    }>>`
+      select status, attempts, available_at, sent_at, last_error from app.email_deliveries where notification_id = ${notificationId}
+    `)[0];
+    const sent: OutgoingEmail[] = [];
+    const send: SendEmail = async (message) => {
+      if (message.subject.includes("sementara")) throw Object.assign(new Error("451 Coba lagi nanti"), { code: "EMESSAGE", responseCode: 451, permanent: false });
+      if (message.subject.includes("ditolak")) throw Object.assign(new Error("550 Kotak surat tidak ada"), { code: "EENVELOPE", responseCode: 550, permanent: true });
+      sent.push(message);
+    };
+
+    try {
+      // Off until the reporter opts in; the choice is audited once, as consent.
+      const consentRequest = crypto.randomUUID();
+      await expect(actorTransaction(actors.reporter, (tx) => setEmailPreference(tx, actors.reporter, true, consentRequest)))
+        .resolves.toEqual({ enabled: true, email: actors.reporter.email });
+      const repeatRequest = crypto.randomUUID();
+      await actorTransaction(actors.reporter, (tx) => setEmailPreference(tx, actors.reporter, true, repeatRequest));
+      const consent = await sql`select action, resource_id, request_id from app.activity_logs where request_id in ${sql([consentRequest, repeatRequest])}`;
+      expect(consent).toEqual([{ action: "EMAIL_NOTIFICATIONS_ENABLED", resource_id: actors.reporter.id, request_id: consentRequest }]);
+
+      // Nobody reads or changes another person's choice.
+      const seenByCoordinator = await actorTransaction(actors.coordinator, (tx) => tx`select user_id from app.notification_preferences`);
+      expect(seenByCoordinator).toEqual([]);
+      const changedByCoordinator = await actorTransaction(actors.coordinator, (tx) => tx`
+        update app.notification_preferences set email_enabled = false where user_id = ${actors.reporter.id} returning user_id
+      `);
+      expect(changedByCoordinator).toHaveLength(0);
+      await expect(actorTransaction(actors.coordinator, (tx) => tx`
+        insert into app.notification_preferences (user_id, email_enabled) values (${actors.technician.id}, true)
+      `)).rejects.toThrow(/row-level security/);
+
+      // Only the opted-in recipient gets a queued copy.
+      const delivered = await notify(actors.reporter.id, "Uji email terkirim");
+      const transient = await notify(actors.reporter.id, "Uji email sementara");
+      const rejected = await notify(actors.reporter.id, "Uji email ditolak");
+      const stale = await notify(actors.reporter.id, "Uji email kedaluwarsa", new Date(Date.now() - 3 * 86_400_000));
+      const coordinatorOnly = await notify(actors.coordinator.id, "Uji email koordinator");
+      expect(await delivery(coordinatorOnly)).toBeUndefined();
+
+      const first = await dispatchPendingEmails({ sql, send, settings, origin, limit: 100 });
+      expect(first).toEqual({ configured: true, processed: 4, sent: 1, failed: 1, skipped: 1, retry_scheduled: 1 });
+      expect(await delivery(delivered)).toMatchObject({ status: "SENT", attempts: 1, last_error: null, sent_at: expect.any(Date) });
+      const retry = await delivery(transient);
+      expect(retry).toMatchObject({ status: "PENDING", attempts: 1, last_error: "451 Coba lagi nanti" });
+      expect(retry.available_at.getTime()).toBeGreaterThan(Date.now() + 60_000);
+      expect(await delivery(rejected)).toMatchObject({ status: "FAILED", attempts: 1, last_error: "550 Kotak surat tidak ada" });
+      expect(await delivery(stale)).toMatchObject({ status: "SKIPPED", last_error: "Expired before it could be sent" });
+
+      // The email names the title and links back; the notification body stays in the app.
+      expect(sent).toHaveLength(1);
+      expect(sent[0]).toMatchObject({
+        to: actors.reporter.email,
+        subject: `[SIPEKA] Uji email terkirim ${run}`,
+        headers: { "List-Unsubscribe": `<${origin}/app/notifications>`, "Auto-Submitted": "auto-generated" },
+      });
+      expect(sent[0].text).toContain(`${origin}/app/loans`);
+      expect(`${sent[0].text}${sent[0].html}`).not.toContain("Isi pribadi");
+
+      // An unreachable server fails no message: the one tried is rescheduled, the rest wait untried.
+      const paused = await notify(actors.reporter.id, "Uji email jeda");
+      await sql`update app.email_deliveries set available_at = clock_timestamp() where notification_id = ${transient}`;
+      const unreachable: SendEmail = async () => { throw Object.assign(new Error("Connection refused"), { code: "ESOCKET" }); };
+      expect(await dispatchPendingEmails({ sql, send: unreachable, settings, origin })).toMatchObject({ processed: 2, sent: 0, failed: 0, retry_scheduled: 2 });
+      const triedAgain = await delivery(transient);
+      const waiting = await delivery(paused);
+      expect(triedAgain).toMatchObject({ status: "PENDING", attempts: 2, last_error: "Connection refused" });
+      expect(waiting).toMatchObject({ status: "PENDING", attempts: 0, last_error: "Connection refused" });
+      expect(waiting.available_at.getTime()).toBe(triedAgain.available_at.getTime());
+
+      // After opting out nothing more is sent, even what was already queued.
+      await actorTransaction(actors.reporter, (tx) => setEmailPreference(tx, actors.reporter, false, crypto.randomUUID()));
+      await sql`update app.email_deliveries set available_at = clock_timestamp() where notification_id in ${sql([transient, paused])}`;
+      expect(await dispatchPendingEmails({ sql, send, settings, origin })).toMatchObject({ processed: 2, sent: 0, skipped: 2 });
+      expect(sent).toHaveLength(1);
+      expect(await notify(actors.reporter.id, "Uji email setelah berhenti").then(delivery)).toBeUndefined();
+      expect(await dispatchPendingEmails({ sql, send, settings: { state: "OFF" }, origin })).toEqual({
+        configured: false, processed: 0, sent: 0, failed: 0, skipped: 0, retry_scheduled: 0,
+      });
+
+      // Only an Admin sees the outbox counts.
+      const adminView = await actorTransaction(actors.admin, (tx) => loanReminderMonitoring(tx));
+      expect(adminView.email.failed).toBeGreaterThanOrEqual(1);
+      expect(adminView.email.sentLast24Hours).toBeGreaterThanOrEqual(1);
+      const reporterView = await actorTransaction(actors.reporter, (tx) => loanReminderMonitoring(tx));
+      expect(reporterView.email).toMatchObject({ pending: 0, processing: 0, failed: 0, sentLast24Hours: 0 });
+
+      // Housekeeping drops copies that never went out in time and prunes finished ones after 30 days.
+      await sql`
+        insert into app.email_deliveries (notification_id, created_at) values (${coordinatorOnly}, clock_timestamp() - interval '3 days')
+      `;
+      await sql`
+        update app.email_deliveries set created_at = clock_timestamp() - interval '31 days'
+        where notification_id in ${sql([delivered, rejected, stale])}
+      `;
+      const retention = await sql.begin((tx) => pruneExpiredRecords(tx, new Date())) as Awaited<ReturnType<typeof pruneExpiredRecords>>;
+      expect(retention.email_deliveries_expired).toBeGreaterThanOrEqual(1);
+      expect(retention.email_deliveries).toBeGreaterThanOrEqual(3);
+      expect(await delivery(coordinatorOnly)).toMatchObject({ status: "SKIPPED", last_error: "Expired before it could be sent" });
+      expect(await delivery(delivered)).toBeUndefined();
+    } finally {
+      if (notificationIds.length) await sql`delete from app.notifications where id in ${sql(notificationIds)}`;
+      await sql`delete from app.notification_preferences where user_id in ${sql([actors.reporter.id, actors.coordinator.id, actors.technician.id])}`;
+    }
   });
 
   // Runs last: it deactivates the reporter fixture.

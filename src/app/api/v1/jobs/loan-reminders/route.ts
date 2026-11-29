@@ -4,9 +4,11 @@ import { apiFailure, apiSuccess, requestId } from "@/lib/http/response";
 import { matchesBearerSecret } from "@/lib/security/bearer-secret";
 import {
   recordLoanReminderJobRun,
+  type LoanReminderEmailOutcome,
   type LoanReminderPushOutcome,
 } from "@/modules/loans/reminder-monitoring";
 import { runLoanReminderJob } from "@/modules/loans/reminders";
+import { dispatchPendingEmails } from "@/modules/notifications/email-service";
 import { dispatchPendingPushes } from "@/modules/notifications/push-service";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +44,21 @@ export async function GET(request: Request) {
         deferred: true,
       };
     }
+    let email: LoanReminderEmailOutcome;
+    try {
+      email = await dispatchPendingEmails();
+    } catch (error) {
+      console.warn("Scheduled email dispatch deferred", { requestId: id, error });
+      email = {
+        configured: true,
+        processed: 0,
+        sent: 0,
+        failed: 0,
+        skipped: 0,
+        retry_scheduled: 0,
+        deferred: true,
+      };
+    }
     const completedAt = new Date();
     try {
       await recordLoanReminderJobRun({
@@ -51,12 +68,13 @@ export async function GET(request: Request) {
         completedAt,
         reminders,
         push,
+        email,
       });
     } catch (monitoringError) {
       console.error("Loan reminder job monitoring failed", { requestId: id, error: monitoringError });
     }
-    console.info("Loan reminder job completed", { requestId: id, ...reminders, push });
-    return apiSuccess({ reminders, push }, 200, id);
+    console.info("Loan reminder job completed", { requestId: id, ...reminders, push, email });
+    return apiSuccess({ reminders, push, email }, 200, id);
   } catch (error) {
     if (startedAt) {
       const normalized = normalizeError(error);

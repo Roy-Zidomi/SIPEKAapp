@@ -20,6 +20,7 @@ const pushMonitoringMigration = readFileSync(resolve("supabase/migrations/202610
 const resourceManagementMigration = readFileSync(resolve("supabase/migrations/202610290026_booking_resource_management.sql"), "utf8");
 const activityBrowsingMigration = readFileSync(resolve("supabase/migrations/202610290027_activity_log_browsing.sql"), "utf8");
 const holidayMigration = readFileSync(resolve("supabase/migrations/202611290031_service_holidays.sql"), "utf8");
+const emailMigration = readFileSync(resolve("supabase/migrations/202611290032_email_notifications.sql"), "utf8");
 
 describe("database migration contract", () => {
   it("menyimpan domain pada schema privat dan menutup akses browser langsung", () => {
@@ -154,6 +155,21 @@ describe("database migration contract", () => {
     expect(holidayMigration).not.toMatch(/grant[^;]*update[^;]*service_holidays/);
     expect(holidayMigration).toContain("create or replace function app.add_working_days(p_from timestamptz, p_days integer)");
     expect(holidayMigration).toContain("where holiday.holiday_date = local_time::date");
+  });
+
+  it("mengantrekan email hanya untuk penerima aktif yang ikut serta, dan membatasi outbox untuk Administrator", () => {
+    expect(emailMigration).toContain("email_enabled boolean not null default false");
+    expect(emailMigration).toMatch(/create policy notification_preferences_owner_read[\s\S]+using \(user_id = app\.current_actor_id\(\)\)/);
+    expect(emailMigration).toMatch(/create policy notification_preferences_owner_update[\s\S]+with check \(user_id = app\.current_actor_id\(\)\)/);
+    expect(emailMigration).toContain("grant select, insert, update on app.notification_preferences to fixflow_runtime");
+    expect(emailMigration).not.toMatch(/grant[^;]*delete[^;]*notification_preferences/);
+    expect(emailMigration).toContain("notification_id uuid not null unique references app.notifications(id)");
+    expect(emailMigration).toMatch(/and preference\.email_enabled\s+and recipient\.is_active/);
+    expect(emailMigration).toContain("after insert on app.notifications");
+    expect(emailMigration).toContain("create policy email_deliveries_admin_read");
+    expect(emailMigration).toContain("grant select on app.email_deliveries to fixflow_runtime");
+    expect(emailMigration).not.toMatch(/grant[^;]*(insert|update|delete)[^;]*email_deliveries/);
+    expect(emailMigration).toContain("revoke all on function app.queue_notification_email() from public, anon, authenticated");
   });
 
   it("membatasi monitoring outbox push hanya untuk Administrator", () => {

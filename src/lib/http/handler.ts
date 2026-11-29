@@ -18,13 +18,19 @@ export async function handleApi(
     }
     const response = await operation(id);
     if (response.ok && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
-      // Sent after the response so a slow push service never delays the user's action.
+      // Sent after the response so a slow push or mail service never delays the user's action.
       after(async () => {
         try {
           const { dispatchPendingPushes } = await import("@/modules/notifications/push-service");
           await dispatchPendingPushes();
         } catch (pushError) {
           console.warn("Push dispatch deferred", { requestId: id, error: pushError });
+        }
+        try {
+          const { dispatchPendingEmails } = await import("@/modules/notifications/email-service");
+          await dispatchPendingEmails();
+        } catch (emailError) {
+          console.warn("Email dispatch deferred", { requestId: id, error: emailError });
         }
       });
     }

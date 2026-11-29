@@ -80,6 +80,8 @@ const actions: Record<string, { label: string; category: ActivityCategory }> = {
   PROFILE_NAME_UPDATED: { label: "Nama profil diubah", category: "account" },
   PROFILE_AVATAR_UPDATED: { label: "Foto profil diubah", category: "account" },
   PROFILE_AVATAR_REMOVED: { label: "Foto profil dihapus", category: "account" },
+  EMAIL_NOTIFICATIONS_ENABLED: { label: "Notifikasi email diaktifkan", category: "account" },
+  EMAIL_NOTIFICATIONS_DISABLED: { label: "Notifikasi email dinonaktifkan", category: "account" },
 
   HOUSEKEEPING_JOB: { label: "Job housekeeping harian", category: "automation" },
   LOAN_REMINDER_JOB: { label: "Job pengingat peminjaman", category: "automation" },

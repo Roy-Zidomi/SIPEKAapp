@@ -4,6 +4,7 @@ import { apiFailure, apiSuccess, requestId } from "@/lib/http/response";
 import { matchesBearerSecret } from "@/lib/security/bearer-secret";
 import { recordHousekeepingRun } from "@/modules/housekeeping/monitoring";
 import { runHousekeepingJob } from "@/modules/housekeeping/service";
+import { dispatchPendingEmails } from "@/modules/notifications/email-service";
 import { dispatchPendingPushes } from "@/modules/notifications/push-service";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +29,11 @@ export async function GET(request: Request) {
       await dispatchPendingPushes();
     } catch (error) {
       console.warn("Housekeeping push dispatch deferred", { requestId: id, error });
+    }
+    try {
+      await dispatchPendingEmails();
+    } catch (error) {
+      console.warn("Housekeeping email dispatch deferred", { requestId: id, error });
     }
     try {
       await recordHousekeepingRun({ requestId: id, status: "SUCCEEDED", startedAt, completedAt: new Date(), result });

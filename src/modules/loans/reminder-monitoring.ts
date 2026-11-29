@@ -5,12 +5,18 @@ import { z } from "zod";
 import { database } from "@/lib/db/client";
 import type { TransactionSql } from "@/lib/db/transaction";
 import type { LoanReminderJobResult } from "@/modules/loans/reminders";
+import type { EmailDispatchResult } from "@/modules/notifications/email-service";
+import { emailSettings } from "@/modules/notifications/email-settings";
 import type { PushDispatchResult } from "@/modules/notifications/push-service";
 
 export const loanReminderJobAction = "LOAN_REMINDER_JOB";
 export const loanReminderHealthyWithinHours = 26;
 
 export type LoanReminderPushOutcome = PushDispatchResult & {
+  deferred?: boolean;
+};
+
+export type LoanReminderEmailOutcome = EmailDispatchResult & {
   deferred?: boolean;
 };
 
@@ -25,6 +31,7 @@ export type LoanReminderJobRunInput = JobRunBase & (
       status: "SUCCEEDED";
       reminders: LoanReminderJobResult;
       push: LoanReminderPushOutcome;
+      email?: LoanReminderEmailOutcome;
     }
   | {
       status: "FAILED";
@@ -41,6 +48,7 @@ export type LoanReminderRun = {
   durationMs: number;
   reminders: LoanReminderJobResult | null;
   push: LoanReminderPushOutcome | null;
+  email: LoanReminderEmailOutcome | null;
   errorCode: string | null;
   errorMessage: string | null;
 };
@@ -55,6 +63,15 @@ export type LoanReminderMonitoring = {
     processing: number;
     failed: number;
     deliveredLast24Hours: number;
+  };
+  email: {
+    /** OFF without SMTP_HOST; INVALID names the variables to fix, never their values. */
+    state: "OFF" | "INVALID" | "READY";
+    invalidVariables: string[];
+    pending: number;
+    processing: number;
+    failed: number;
+    sentLast24Hours: number;
   };
 };
 
@@ -77,6 +94,15 @@ const pushOutcomeSchema = z.object({
   subscriptions_revoked: nonNegativeInteger,
   deferred: z.boolean().optional(),
 });
+const emailOutcomeSchema = z.object({
+  configured: z.boolean(),
+  processed: nonNegativeInteger,
+  sent: nonNegativeInteger,
+  failed: nonNegativeInteger,
+  skipped: nonNegativeInteger,
+  retry_scheduled: nonNegativeInteger,
+  deferred: z.boolean().optional(),
+});
 const runPayloadSchema = z.object({
   status: z.enum(["SUCCEEDED", "FAILED"]),
   started_at: timestamp,
@@ -84,6 +110,8 @@ const runPayloadSchema = z.object({
   duration_ms: nonNegativeInteger,
   reminders: reminderResultSchema.optional(),
   push: pushOutcomeSchema.optional(),
+  // Runs recorded before email notifications have no email outcome.
+  email: emailOutcomeSchema.optional(),
   error_code: z.string().min(1).max(120).optional(),
   error_message: z.string().min(1).max(500).optional(),
 });
@@ -99,7 +127,7 @@ export async function insertLoanReminderJobRun(
     duration_ms: Math.max(0, input.completedAt.getTime() - input.startedAt.getTime()),
   };
   const safeChanges = input.status === "SUCCEEDED"
-    ? { ...common, reminders: input.reminders, push: input.push }
+    ? { ...common, reminders: input.reminders, push: input.push, ...(input.email ? { email: input.email } : {}) }
     : { ...common, error_code: input.errorCode, error_message: input.errorMessage };
 
   await tx`
@@ -134,6 +162,7 @@ function parseRun(row: { request_id: string; safe_changes: unknown }): LoanRemin
     durationMs: payload.duration_ms,
     reminders: payload.reminders ?? null,
     push: payload.push ?? null,
+    email: payload.email ?? null,
     errorCode: payload.error_code ?? null,
     errorMessage: payload.error_message ?? null,
   };
@@ -168,6 +197,19 @@ export async function loanReminderMonitoring(
       )::int as delivered_last_24_hours
     from app.push_deliveries
   `;
+  const emailRows = await tx<Array<{
+    pending: number;
+    processing: number;
+    failed: number;
+    sent_last_24_hours: number;
+  }>>`
+    select
+      count(*) filter (where status = 'PENDING')::int as pending,
+      count(*) filter (where status = 'PROCESSING')::int as processing,
+      count(*) filter (where status = 'FAILED')::int as failed,
+      count(*) filter (where status = 'SENT' and sent_at >= ${deliveredSince})::int as sent_last_24_hours
+    from app.email_deliveries
+  `;
   const recentRuns = runRows
     .map(parseRun)
     .filter((run): run is LoanReminderRun => run !== null);
@@ -178,10 +220,12 @@ export async function loanReminderMonitoring(
     || evaluatedAt.getTime() - lastSuccessfulRun.completedAt.getTime() > staleThreshold;
   const health = !lastRun
     ? "WAITING"
-    : lastRun.status === "FAILED" || stale || lastRun.push?.deferred
+    : lastRun.status === "FAILED" || stale || lastRun.push?.deferred || lastRun.email?.deferred
       ? "DEGRADED"
       : "HEALTHY";
   const deliveries = deliveryRows[0];
+  const emailDeliveries = emailRows[0];
+  const settings = emailSettings();
 
   return {
     health,
@@ -193,6 +237,14 @@ export async function loanReminderMonitoring(
       processing: Number(deliveries?.processing ?? 0),
       failed: Number(deliveries?.failed ?? 0),
       deliveredLast24Hours: Number(deliveries?.delivered_last_24_hours ?? 0),
+    },
+    email: {
+      state: settings.state,
+      invalidVariables: settings.state === "INVALID" ? settings.variables : [],
+      pending: Number(emailDeliveries?.pending ?? 0),
+      processing: Number(emailDeliveries?.processing ?? 0),
+      failed: Number(emailDeliveries?.failed ?? 0),
+      sentLast24Hours: Number(emailDeliveries?.sent_last_24_hours ?? 0),
     },
   };
 }

@@ -8,6 +8,7 @@ import {
   type AttachmentCleanupResult,
   type RemoveStorageObjects,
 } from "@/modules/attachments/cleanup";
+import { emailStaleAfterHours } from "@/modules/notifications/email-settings";
 import { createNotification } from "@/modules/notifications/service";
 
 // The job runs as the database owner without an actor. The transition triggers
@@ -18,6 +19,7 @@ export const retentionDays = {
   readNotifications: 180,
   finishedPushDeliveries: 30,
   endedPushSubscriptions: 30,
+  finishedEmailDeliveries: 30,
 } as const;
 
 export type BookingClosureResult = { expired: number; no_show: number; completed: number };
@@ -28,6 +30,8 @@ export type RetentionResult = {
   notifications: number;
   push_deliveries: number;
   push_subscriptions: number;
+  email_deliveries_expired: number;
+  email_deliveries: number;
 };
 export type HousekeepingResult = {
   evaluated_at: string;
@@ -225,12 +229,26 @@ export async function pruneExpiredRecords(tx: TransactionSql, now: Date): Promis
     delete from app.push_subscriptions
     where revoked_at < ${subscriptionCutoff} or expires_at < ${subscriptionCutoff}
   `;
+  // Email copies that could not go out in time, for example while SMTP was not
+  // configured, are dropped rather than sent days late; the inbox keeps them.
+  const expiredEmails = await tx`
+    update app.email_deliveries
+    set status = 'SKIPPED', claimed_at = null, last_error = 'Expired before it could be sent'
+    where status in ('PENDING', 'PROCESSING')
+      and created_at < ${new Date(now.getTime() - emailStaleAfterHours * 3_600_000)}
+  `;
+  const emailDeliveries = await tx`
+    delete from app.email_deliveries
+    where status in ('SENT', 'FAILED', 'SKIPPED') and created_at < ${daysBefore(now, retentionDays.finishedEmailDeliveries)}
+  `;
   return {
     idempotency_keys: idempotencyKeys.count,
     rate_limit_buckets: rateLimitBuckets.count,
     notifications: notifications.count,
     push_deliveries: pushDeliveries.count,
     push_subscriptions: pushSubscriptions.count,
+    email_deliveries_expired: expiredEmails.count,
+    email_deliveries: emailDeliveries.count,
   };
 }
 
