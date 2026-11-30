@@ -1,6 +1,6 @@
 # Panduan Pengguna SIPEKA Campus
 
-Versi dokumen: 9 Oktober 2026
+Versi dokumen: 30 November 2026
 
 ## 1. Tentang SIPEKA Campus
 
@@ -12,20 +12,29 @@ Alur utamanya adalah:
 
 Laporan yang baru dikirim masuk ke **antrean Koordinator**, bukan ke halaman Administrator.
 
-## 2. Jumlah role pengguna
+### Mulai cepat
 
-SIPEKA Campus memiliki **4 role akun pengguna**.
+1. Buka **https://sipek-app.vercel.app** di browser komputer atau ponsel, lalu pilih **Masuk**.
+2. Masuk dengan email dan kata sandi akun Anda. Belum punya akun? Pilih **Daftar sebagai pelapor**; akun Koordinator, Teknisi, dan Administrator dibuat oleh Administrator.
+3. Setelah masuk, halaman **Ringkasan** menampilkan hal yang perlu Anda kerjakan. Menu di sisi kiri berbeda untuk setiap peran dan setiap menu bertanda ikon.
+4. Di ponsel, menu dibuka dari tombol tiga garis di kiri atas.
+5. Pengumuman gangguan atau pemeliharaan yang sedang berlaku selalu tampil di bagian atas halaman.
+6. Pilih **Keluar** di bagian bawah menu setelah selesai, terutama pada komputer bersama.
 
-| Role | Fungsi utama | Cara memperoleh akun |
+## 2. Peran pengguna
+
+SIPEKA Campus memiliki **4 peran pengguna**.
+
+| Peran | Fungsi utama | Cara memperoleh akun |
 | --- | --- | --- |
 | Pelapor (`REPORTER`) | Membuat laporan dan memantau laporan miliknya | Dapat mendaftar sendiri melalui halaman registrasi |
 | Koordinator (`COORDINATOR`) | Memeriksa laporan, menentukan prioritas, menugaskan pelaksana, dan memverifikasi hasil | Dibuat oleh Administrator |
 | Teknisi (`TECHNICIAN`) | Mengerjakan laporan yang ditugaskan dan mencatat hasil pekerjaan | Dibuat oleh Administrator |
 | Administrator (`ADMIN`) | Mengelola akun dan data induk sistem | Dibuat melalui proses administrasi/bootstrap |
 
-Setiap akun memiliki satu role. Administrator dan Koordinator mempunyai tanggung jawab berbeda; akses Administrator tidak otomatis mencakup pekerjaan Koordinator.
+Setiap akun memiliki satu peran. Administrator dan Koordinator mempunyai tanggung jawab berbeda; akses Administrator tidak otomatis mencakup pekerjaan Koordinator.
 
-### Vendor bukan role pengguna
+### Vendor bukan peran pengguna
 
 Vendor adalah data pihak eksternal dan tidak mempunyai akun login pada versi aplikasi saat ini. Jika pekerjaan diberikan kepada vendor, Koordinator memilih vendor dan mencatat progres serta hasil pekerjaan vendor ke dalam laporan.
 
@@ -58,18 +67,18 @@ Vendor adalah data pihak eksternal dan tidak mempunyai akun login pada versi apl
 
 ### 3.1 Mengelola profil pengguna
 
-Semua role dapat membuka menu **Profil** untuk:
+Semua peran dapat membuka menu **Profil** untuk:
 
 - memasang, mengganti, atau menghapus foto profil JPG, PNG, atau WebP maksimal 1 MB;
 - mengubah nama lengkap yang ditampilkan di aplikasi;
 - mengganti kata sandi dengan minimal 12 karakter yang berisi huruf besar, huruf kecil, angka, dan simbol;
-- melihat email, role, status akun, tanggal pendaftaran, tanggal pembaruan, dan ID pengguna.
+- melihat email, peran, status akun, tanggal pendaftaran, tanggal pembaruan, dan ID pengguna.
 
-Foto profil disimpan secara privat dan hanya diberikan melalui tautan sementara. Email, role, serta status akun tidak dapat diubah sendiri. Hubungi Administrator jika informasi tersebut perlu dikoreksi.
+Foto profil disimpan secara privat dan hanya diberikan melalui tautan sementara. Email, peran, serta status akun tidak dapat diubah sendiri. Hubungi Administrator jika informasi tersebut perlu dikoreksi.
 
 ### 3.2 Notifikasi, push browser, dan email
 
-Semua role memiliki inbox pada menu **Notifikasi**. Untuk menerima pemberitahuan saat aplikasi tidak sedang dibuka:
+Semua peran memiliki inbox pada menu **Notifikasi**. Untuk menerima pemberitahuan saat aplikasi tidak sedang dibuka:
 
 1. buka menu **Notifikasi**;
 2. pilih **Aktifkan push**;
@@ -277,7 +286,7 @@ Melalui halaman **Administrasi**, Administrator dapat:
 - membuat akun Pelapor, Koordinator, Teknisi, atau Administrator;
 - menentukan satu atau beberapa gedung kerja dan bidang penanganan saat membuat akun Teknisi;
 - memperbarui cakupan gedung dan bidang teknisi internal melalui data induk Teknisi;
-- mencari akun berdasarkan nama atau email, lalu memfilter berdasarkan role dan status;
+- mencari akun berdasarkan nama atau email, lalu memfilter berdasarkan peran dan status;
 - mengaktifkan atau menonaktifkan akun;
 - mereset kata sandi pengguna yang lupa kata sandinya;
 - menambah, mengganti nama, serta menonaktifkan atau mengaktifkan kembali gedung, ruangan, kategori fasilitas, fasilitas, domain layanan, kategori laporan, vendor, dan teknisi vendor;
@@ -294,7 +303,7 @@ Saat masuk dengan kata sandi sementara, pemilik akun langsung diminta membuat ka
 
 Halaman **Ringkasan** Administrator memuat **Analitik layanan**: jumlah booking dan peminjaman, tingkat persetujuan dan tidak hadir, ruang yang paling banyak dipakai, alat yang paling banyak diminta, status aset, dan hasil perapian otomatis terakhir.
 
-Data induk tidak pernah dihapus. Data yang dinonaktifkan tidak lagi muncul sebagai pilihan pada form baru, sedangkan laporan, booking, dan peminjaman yang sudah berjalan tetap dapat diselesaikan. Teknisi internal dibuat otomatis saat Administrator membuat akun dengan role Teknisi; formulir data induk Teknisi dipakai untuk teknisi dari vendor.
+Data induk tidak pernah dihapus. Data yang dinonaktifkan tidak lagi muncul sebagai pilihan pada form baru, sedangkan laporan, booking, dan peminjaman yang sudah berjalan tetap dapat diselesaikan. Teknisi internal dibuat otomatis saat Administrator membuat akun dengan peran Teknisi; formulir data induk Teknisi dipakai untuk teknisi dari vendor.
 
 Halaman **Layanan** dipakai untuk mengelola katalog layanan:
 
@@ -304,11 +313,11 @@ Halaman **Layanan** dipakai untuk mengelola katalog layanan:
 - ruang yang dapat dipesan. **Kelola aturan & penutupan** membuka aturan, jam operasional, fitur, dan penutupan jadwal setiap ruang (lihat 7.5). Untuk ujian, perbaikan, atau renovasi, pakai penutupan jadwal. Menonaktifkan ruang hanya mengeluarkannya dari katalog; booking mendatang tetap berlaku;
 - jenis alat dan aset serial pinjaman.
 
-Administrator tidak melihat antrean laporan, tidak melakukan triage, tidak menugaskan teknisi, dan tidak memverifikasi hasil. Untuk menjalankan pekerjaan tersebut harus digunakan akun dengan role Koordinator.
+Administrator tidak melihat antrean laporan, tidak melakukan triage, tidak menugaskan teknisi, dan tidak memverifikasi hasil. Untuk menjalankan pekerjaan tersebut harus digunakan akun dengan peran Koordinator.
 
 ### 7.1 Kesiapan ruang
 
-- Semua role dapat melihat status terakhir dan masa berlaku pemeriksaan ruang.
+- Semua peran dapat melihat status terakhir dan masa berlaku pemeriksaan ruang.
 - Koordinator dapat memeriksa semua ruang; Teknisi hanya ruang pada gedung cakupannya.
 - Seluruh item checklist wajib dicatat. Temuan kritis otomatis membuat laporan fasilitas yang dapat ditriage Koordinator.
 - Administrator membuat versi template checklist dan menghubungkannya ke ruangan.
@@ -369,7 +378,7 @@ Penutupan yang sedang berlaku atau dijadwalkan dapat dihapus melalui **Hapus**. 
 
 ### 7.6 Log aktivitas
 
-Menu **Log aktivitas** menampilkan jejak setiap tindakan penting, terbaru di atas: waktu, pelaku dan rolenya, aktivitas, objek, serta **Rincian perubahan**. Log dapat difilter berdasarkan kategori, rentang tanggal, dan pelaku (nama, email, atau "Sistem" untuk proses otomatis). Booking, peminjaman, dan ruang booking dapat dibuka langsung dari log.
+Menu **Log aktivitas** menampilkan jejak setiap tindakan penting, terbaru di atas: waktu, pelaku dan perannya, aktivitas, objek, serta **Rincian perubahan**. Log dapat difilter berdasarkan kategori, rentang tanggal, dan pelaku (nama, email, atau "Sistem" untuk proses otomatis). Booking, peminjaman, dan ruang booking dapat dibuka langsung dari log.
 
 Log tidak dapat diubah atau dihapus. Isi laporan tidak ditampilkan karena Administrator tidak membaca laporan; log hanya mencatat bahwa tindakan pada laporan terjadi.
 
@@ -432,7 +441,7 @@ Karena laporan dikirim ke antrean Koordinator. Administrator hanya mengelola aku
 
 ### Apa yang terjadi jika belum ada akun Koordinator?
 
-Laporan tetap tersimpan dengan status **Dikirim**, tetapi belum ada role yang dapat melakukan triage. Administrator perlu membuat dan mengaktifkan akun Koordinator.
+Laporan tetap tersimpan dengan status **Dikirim**, tetapi belum ada peran yang dapat melakukan triage. Administrator perlu membuat dan mengaktifkan akun Koordinator.
 
 ### Mengapa Teknisi belum melihat laporan?
 
@@ -454,7 +463,7 @@ Tidak. Pelapor dapat berupa mahasiswa, dosen, tenaga kependidikan, atau warga ka
 
 Jika laporan tidak muncul atau suatu tindakan tidak tersedia:
 
-1. pastikan pengguna masuk dengan role yang benar;
+1. pastikan pengguna masuk dengan peran yang benar;
 2. periksa filter status dan kata pencarian pada halaman Laporan;
 3. periksa apakah akun masih aktif;
 4. muat ulang halaman untuk mengambil data terbaru;
