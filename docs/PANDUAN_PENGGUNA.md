@@ -102,11 +102,13 @@ Bila masalah Anda sama dengan pengumuman yang berlaku, tim sudah mengetahuinya d
 
 Pengumuman dapat menyebut **Laporan terkait**, yaitu laporan yang dipakai tim untuk melacak gangguan itu, lengkap dengan statusnya. Pelapor dapat memilih **Ikuti perkembangan** untuk menerima kabar laporan tersebut seperti pelapornya, dan laporan itu lalu muncul di **Ringkasan**. Isi laporan, foto, dan percakapannya tetap hanya terlihat oleh pelapornya dan tim yang menangani.
 
-### 3.4 Tampilan terang dan gelap
+### 3.4 Tampilan terang, gelap, dan ukuran teks
 
-Pilih **Terang**, **Gelap**, atau **Sistem** di bagian bawah menu navigasi, di atas tombol **Keluar**. Di ponsel, pilihan ini ada di menu yang dibuka dari tombol menu di kiri atas. **Sistem** menjadi pilihan awal dan mengikuti pengaturan perangkat, misalnya otomatis gelap pada malam hari bila perangkat diatur begitu.
+Pilih **Terang** atau **Gelap** di bagian bawah menu navigasi, di atas tombol **Keluar**. Di ponsel, pilihan ini ada di menu yang dibuka dari tombol menu di kiri atas. Sebelum Anda memilih, tampilan mengikuti pengaturan perangkat, misalnya otomatis gelap bila perangkat diatur gelap.
 
-Pilihan disimpan di browser dan perangkat yang dipakai, sehingga laptop dan ponsel boleh memakai tampilan berbeda. Halaman depan dan halaman masuk ikut memakai pilihan yang sama. Hasil cetak, termasuk label QR ruang, selalu terang.
+Di bawahnya, **Ukuran teks** memperkecil atau memperbesar seluruh tampilan aplikasi: 90%, 100%, 110%, atau 125%. Pakai tombol **−** dan **+**.
+
+Kedua pilihan disimpan di browser dan perangkat yang dipakai, sehingga laptop dan ponsel boleh memakai tampilan berbeda. Halaman depan dan halaman masuk ikut memakai tema yang sama. Hasil cetak, termasuk label QR ruang, selalu terang.
 
 ## 4. Panduan Pelapor
 
@@ -228,7 +230,7 @@ Laporan tidak dianggap selesai hanya karena teknisi telah mengajukan hasil. Stat
 
 Menu **Ekspor data** mengunduh laporan fasilitas dan helpdesk sebagai file CSV untuk laporan bulanan atau olahan di spreadsheet. Rentang tanggal mengikuti tanggal laporan dikirim dan terisi bulan berjalan; tombol **Bulan ini** dan **Bulan lalu** mengisinya otomatis.
 
-Setiap baris memuat nomor tiket, judul, domain layanan, kategori, prioritas, status, asal laporan, gedung dan ruangan, pelapor, waktu dikirim, ditriage, mulai dikerjakan, dan ditutup, target selesai beserta statusnya (**Tepat waktu**, **Terlambat**, **Melewati target**, **Berjalan**, atau **Tidak dinilai** untuk laporan yang ditolak atau dibatalkan), pelaksana terakhir, jumlah pengikut, penilaian pelapor, **Duplikat dari** (nomor laporan utama bila laporan itu ditandai duplikat), dan **Jumlah duplikat** (banyaknya laporan lain yang dirujuk ke laporan itu). Uraian, foto, dan percakapan tidak ikut diekspor.
+Setiap baris memuat nomor laporan, judul, domain layanan, kategori, prioritas, status, asal laporan, gedung dan ruangan, pelapor, waktu dikirim, ditriage, mulai dikerjakan, dan ditutup, target selesai beserta statusnya (**Tepat waktu**, **Terlambat**, **Melewati target**, **Berjalan**, atau **Tidak dinilai** untuk laporan yang ditolak atau dibatalkan), pelaksana terakhir, jumlah pengikut, penilaian pelapor, **Duplikat dari** (nomor laporan utama bila laporan itu ditandai duplikat), dan **Jumlah duplikat** (banyaknya laporan lain yang dirujuk ke laporan itu). Uraian, foto, dan percakapan tidak ikut diekspor.
 
 Ketentuan file ekspor, juga untuk ekspor Administrator:
 
@@ -328,7 +330,7 @@ Sistem merapikan booking setiap malam sekitar pukul 00.00 WIB. Permintaan yang b
 
 1. Pelapor memilih jenis, jumlah, periode, dan tujuan peminjaman.
 2. Administrator memilih unit aset fisik yang sesuai lalu menyetujui permintaan.
-3. Administrator mencatat penyerahan melalui **checkout**.
+3. Administrator mencatat penyerahan melalui **Serahkan alat**.
 4. Saat alat kembali, Administrator mencatat kondisi setiap aset.
 
 Aset rusak masuk status **Perawatan** dan sistem membuat satu laporan fasilitas untuk setiap aset rusak, sesuai kategori dan lokasi asal aset tersebut. Pada halaman **Layanan**, inventaris menampilkan laporan perbaikan untuk setiap aset dalam perawatan. Setelah laporan ditutup dan aset diperiksa, Administrator memilih kondisi aset lalu menekan **Siap dipinjam** agar aset kembali dapat dialokasikan. Administrator juga dapat mengirim aset yang tersedia ke perawatan atau menghapuskan aset yang tidak dapat diperbaiki. Aset yang sedang dipesan atau dipinjam hanya berubah melalui proses peminjamannya.
@@ -339,7 +341,7 @@ Peminjam sebaiknya mengembalikan alat sebelum waktu yang tercantum. Sistem mengi
 
 Pada daftar peminjaman, kondisi tenggat ditampilkan sebagai **Tenggat aman**, **Jatuh tempo 48 jam**, atau **Terlambat**. Kondisi ini hanya berlaku saat status proses masih **Sedang dipinjam**. Pelapor dan Administrator dapat memfilter daftar berdasarkan kondisi tenggat, sedangkan Administrator juga melihat jumlah jatuh tempo dan terlambat pada halaman ringkasan serta pusat tindakan peminjaman.
 
-Bagian **Otomasi pengingat** hanya terlihat oleh Administrator. Bagian ini menunjukkan kesehatan job harian, waktu dan durasi eksekusi terakhir, jumlah notifikasi, serta ringkasan outbox Web Push dan email. Ringkasan email juga memberi tahu bila SMTP belum dikonfigurasi atau ada variable SMTP yang tidak valid. Status **Perlu diperiksa** berarti Administrator perlu memeriksa Vercel Cron, `CRON_SECRET`, atau log fungsi. Detail penerima dan kunci perangkat tidak pernah ditampilkan pada panel ini.
+Bagian **Otomasi pengingat** hanya terlihat oleh Administrator. Bagian ini menunjukkan kesehatan job harian, waktu dan durasi eksekusi terakhir, jumlah notifikasi, serta ringkasan antrean pengiriman Web Push dan email. Ringkasan email juga memberi tahu bila SMTP belum dikonfigurasi atau ada variable SMTP yang tidak valid. Status **Perlu diperiksa** berarti Administrator perlu memeriksa Vercel Cron, `CRON_SECRET`, atau log fungsi. Detail penerima dan kunci perangkat tidak pernah ditampilkan pada panel ini.
 
 ### 7.4 Helpdesk pembelajaran dan teknologi
 
@@ -367,7 +369,7 @@ Penutupan yang sedang berlaku atau dijadwalkan dapat dihapus melalui **Hapus**. 
 
 ### 7.6 Log aktivitas
 
-Menu **Log aktivitas** menampilkan jejak setiap tindakan penting, terbaru di atas: waktu, pelaku dan rolenya, aktivitas, objek, serta **Rincian perubahan**. Log dapat difilter berdasarkan kategori, rentang tanggal, dan pelaku (nama, email, atau "Sistem" untuk job otomatis). Booking, peminjaman, dan ruang booking dapat dibuka langsung dari log.
+Menu **Log aktivitas** menampilkan jejak setiap tindakan penting, terbaru di atas: waktu, pelaku dan rolenya, aktivitas, objek, serta **Rincian perubahan**. Log dapat difilter berdasarkan kategori, rentang tanggal, dan pelaku (nama, email, atau "Sistem" untuk proses otomatis). Booking, peminjaman, dan ruang booking dapat dibuka langsung dari log.
 
 Log tidak dapat diubah atau dihapus. Isi laporan tidak ditampilkan karena Administrator tidak membaca laporan; log hanya mencatat bahwa tindakan pada laporan terjadi.
 

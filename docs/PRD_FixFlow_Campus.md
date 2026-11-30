@@ -4,6 +4,8 @@
 
 Versi 1.0 | 20 September 2026
 
+> **Catatan nama:** FixFlow Campus adalah nama kerja awal produk ini. Produk kemudian dinamai **SIPEKA Campus** dan diperluas dengan layanan pembelajaran kampus ([PRD Campus Learning Services](./PRD_CAMPUS_LEARNING_SERVICES.md)). Kebutuhan di dokumen ini tetap berlaku untuk SIPEKA Campus; perubahan setelahnya tercatat di [decisions.md](./decisions.md).
+
 **Cakupan rilis:** MVP dan pengembangan Versi 1.
 **Sasaran deployment:** Rp0 untuk demonstrasi pribadi nonkomersial dan uji terbatas yang memenuhi ketentuan penyedia.
 **Dasar kebutuhan:** Proposal FixFlow Campus serta keputusan proyek mengenai teknisi internal, vendor eksternal, dan penugasan historis [P1].
