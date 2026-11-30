@@ -25,3 +25,20 @@ describe("database client", () => {
     expect(database()).toBe(database());
   });
 });
+
+describe("pooler url", () => {
+  it("moves the Supabase session pooler to transaction mode", async () => {
+    const { poolerUrl } = await import("@/lib/db/client");
+    expect(poolerUrl("postgresql://u:p@aws-0-ap-southeast-2.pooler.supabase.com:5432/postgres?sslmode=require"))
+      .toBe("postgresql://u:p@aws-0-ap-southeast-2.pooler.supabase.com:6543/postgres?sslmode=require");
+  });
+
+  it("leaves other urls alone", async () => {
+    const { poolerUrl } = await import("@/lib/db/client");
+    for (const url of [
+      "postgresql://u:p@aws-0-ap-southeast-2.pooler.supabase.com:6543/postgres",
+      "postgresql://u:p@db.project.supabase.co:5432/postgres",
+      "postgresql://u:p@127.0.0.1:54322/postgres",
+    ]) expect(poolerUrl(url)).toBe(url);
+  });
+});
