@@ -3,7 +3,7 @@ import "server-only";
 import sharp from "sharp";
 
 import type { Actor } from "@/lib/auth/actor";
-import { database } from "@/lib/db/client";
+import { withDatabaseRetry } from "@/lib/db/client";
 import type { TransactionSql } from "@/lib/db/transaction";
 import { ApiError } from "@/lib/http/api-error";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -80,13 +80,12 @@ async function signedAvatarUrl(path: string | null) {
 
 export async function getActorAvatarUrl(userId: string): Promise<string | null> {
   try {
-    const sql = database();
-    const rows = await sql<Array<{ avatar_path: string | null }>>`
+    const rows = await withDatabaseRetry((sql) => sql<Array<{ avatar_path: string | null }>>`
       select avatar_path
       from app.users
       where id = ${userId}
       limit 1
-    `;
+    `);
     const avatarPath = rows[0]?.avatar_path;
     if (!avatarPath) return null;
     const { avatar_url } = await signedAvatarUrl(avatarPath);
