@@ -53,5 +53,10 @@ export function normalizeError(error: unknown): ApiError {
     }
   }
 
-  return new ApiError(500, "INTERNAL_ERROR", "Terjadi kesalahan internal.");
+  // A short technical code (a database code or error name, never the message) lets a
+  // person report the failure and the operator match it with the function log.
+  const reference = typeof error === "object" && error
+    ? String(("code" in error && error.code) || ("name" in error && error.name) || "").replace(/[^\w.-]/g, "").slice(0, 40)
+    : "";
+  return new ApiError(500, "INTERNAL_ERROR", reference ? `Terjadi kesalahan internal (kode ${reference}).` : "Terjadi kesalahan internal.");
 }
