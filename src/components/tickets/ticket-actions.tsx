@@ -99,7 +99,7 @@ export function TicketActions({
           tone: "danger",
         })}>
           <label className="sr-only" htmlFor="duplicate-of">Nomor laporan utama</label>
-          <input autoComplete="off" className="form-control" id="duplicate-of" list="duplicate-options" name="duplicate_of_ticket_number" placeholder="Nomor laporan utama, misalnya SIPEKA-2026-000123" required />
+          <input autoComplete="off" className="form-control" id="duplicate-of" list="duplicate-options" name="duplicate_of_ticket_number" placeholder="SIPEKA-2026-000123" required />
           <datalist id="duplicate-options">{duplicateOptions.map((item) => <option key={item.id} value={item.ticket_number}>{item.title}</option>)}</datalist>
           {duplicateOptions.length ? <p className="text-sm text-[var(--foreground-muted)]">Saran: laporan aktif di lokasi atau kategori yang sama — {duplicateOptions.slice(0, 3).map((item) => `${item.ticket_number} (${item.title})`).join(", ")}{duplicateOptions.length > 3 ? ", …" : ""}.</p> : null}
           <textarea aria-label="Alasan duplikat" className="form-control min-h-20" name="reason" required placeholder="Mengapa laporan ini sama dengan laporan utama?" />
