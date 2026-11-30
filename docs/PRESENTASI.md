@@ -45,7 +45,7 @@ Sesaat sebelum mulai:
 | --- | --- | --- | --- |
 | 0:00 | Slide | Masalah dan solusi | Laporan fasilitas sering tercecer di chat; tidak jelas siapa yang mengerjakan dan kapan selesai. SIPEKA menjadi satu pintu untuk laporan fasilitas, helpdesk, kesiapan ruang, booking ruang, dan peminjaman alat. |
 | 1:00 | Slide | Empat peran | Setiap peran hanya melihat dan melakukan yang menjadi tugasnya; aturan itu ditegakkan sampai ke database. |
-| 1:30 | Pelapor: Ringkasan | Banner pengumuman gangguan Wi-Fi Gedung E | Gangguan yang sudah diketahui diumumkan, jadi tidak perlu dilaporkan berulang. |
+| 1:30 | Pelapor: Ringkasan | Lonceng berangka di pojok kanan atas; buka untuk menunjukkan pengumuman gangguan Wi-Fi Gedung E | Gangguan yang sudah diketahui diumumkan, jadi tidak perlu dilaporkan berulang. |
 | 2:00 | Pelapor: Buat laporan | Pilih gedung dan ruangan, isi masalah, lampirkan foto, kirim | Lokasi dipilih dari data induk; foto disimpan privat; laporan langsung mendapat nomor SIPEKA. |
 | 3:00 | Koordinator: Laporan | Triage: kategori dan prioritas | Target selesai dihitung otomatis dari prioritas dan hari kerja, melewati hari libur layanan. |
 | 3:30 | Koordinator | Tetapkan pelaksana | Hanya teknisi yang mencakup gedung dan bidang laporan yang bisa dipilih. |

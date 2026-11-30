@@ -18,7 +18,7 @@ Laporan yang baru dikirim masuk ke **antrean Koordinator**, bukan ke halaman Adm
 2. Masuk dengan email dan kata sandi akun Anda. Belum punya akun? Pilih **Daftar sebagai pelapor**; akun Koordinator, Teknisi, dan Administrator dibuat oleh Administrator.
 3. Setelah masuk, halaman **Ringkasan** menampilkan hal yang perlu Anda kerjakan. Menu di sisi kiri berbeda untuk setiap peran dan setiap menu bertanda ikon.
 4. Di ponsel, menu dibuka dari tombol tiga garis di kiri atas.
-5. Pengumuman gangguan atau pemeliharaan yang sedang berlaku selalu tampil di bagian atas halaman.
+5. Ikon lonceng di pojok kanan atas menampilkan notifikasi untuk Anda dan pengumuman gangguan atau pemeliharaan yang sedang berlaku. Angka merah pada lonceng adalah jumlah yang belum Anda lihat.
 6. Pilih **Keluar** di bagian bawah menu setelah selesai, terutama pada komputer bersama.
 
 ## 2. Peran pengguna
@@ -78,7 +78,7 @@ Foto profil disimpan secara privat dan hanya diberikan melalui tautan sementara.
 
 ### 3.2 Notifikasi, push browser, dan email
 
-Semua peran memiliki inbox pada menu **Notifikasi**. Untuk menerima pemberitahuan saat aplikasi tidak sedang dibuka:
+Semua peran memiliki ikon lonceng di pojok kanan atas (di ponsel, di header sebelah foto profil). Angka merahnya adalah jumlah notifikasi yang belum dibaca ditambah pengumuman yang belum dilihat. Pilih lonceng untuk melihat pengumuman yang berlaku dan delapan notifikasi terbaru; notifikasi yang dibuka otomatis ditandai dibaca, dan **Tandai semua dibaca** mengosongkan angkanya. Daftar lengkap ada di menu **Notifikasi**. Untuk menerima pemberitahuan saat aplikasi tidak sedang dibuka:
 
 1. buka menu **Notifikasi**;
 2. pilih **Aktifkan push**;
@@ -102,7 +102,7 @@ Pesan selalu tersedia di inbox **Notifikasi**. Agar pesan juga muncul ketika SIP
 
 Gangguan yang sedang ditangani dan pemeliharaan terjadwal diumumkan oleh Koordinator atau Administrator, misalnya "Wi-Fi GKU sedang gangguan" atau "Listrik Gedung C padam untuk pemeliharaan pukul 13.00–15.00". Semua pengguna melihat pengumuman ini di empat tempat:
 
-- di bagian atas setiap halaman selama pengumuman berlaku; pemeliharaan terjadwal sudah tampil satu hari sebelum dimulai;
+- pada ikon lonceng di pojok kanan atas selama pengumuman berlaku; pemeliharaan terjadwal sudah tampil satu hari sebelum dimulai. Pengumuman yang belum Anda lihat ikut dihitung pada angka lonceng sampai lonceng dibuka;
 - di menu **Pengumuman**, lengkap dengan yang akan datang dan riwayat 30 hari terakhir;
 - pada formulir **Buat laporan** dan **Minta bantuan helpdesk**, setelah gedung, ruang, atau jenis layanan dipilih;
 - pada halaman ruang yang dibuka dari QR.
