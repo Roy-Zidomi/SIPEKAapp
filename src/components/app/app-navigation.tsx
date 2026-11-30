@@ -22,9 +22,9 @@ export function NavLinks({ items }: { items: NavItem[] }) {
   const current = activeHref(items, pathname);
   return items.map((item) => {
     const Icon = navIcons[item.icon];
-    return <Link aria-current={item.href === current ? "page" : undefined} className="nav-link" href={item.href} key={item.href}>
+    return <Link aria-current={item.href === current ? "page" : undefined} className="nav-link" href={item.href} key={item.href} title={item.label}>
       <Icon aria-hidden="true" className="nav-icon" size={18} />
-      <span>{item.label}</span>
+      <span className="nav-label">{item.label}</span>
       {item.count ? <span className="nav-count"><span className="sr-only">, belum dibaca: </span>{item.count}</span> : null}
     </Link>;
   });

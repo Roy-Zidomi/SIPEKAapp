@@ -55,40 +55,29 @@ test("tema gelap dipilih di aplikasi, langsung dirender server, dan ikut ke land
   expect(await background()).toBe(darkBackground);
 });
 
-test("ukuran teks diperkecil dan diperbesar, lalu diingat setelah halaman dimuat ulang", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name.includes("mobile"), "Kontrol ukuran teks ada di sidebar desktop; di ponsel ada di menu yang sama.");
+test("sidebar diciutkan menjadi ikon saja, dilebarkan lagi, dan diingat setelah dimuat ulang", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.includes("mobile"), "Di ponsel menu ada di laci navigasi, bukan sidebar.");
   test.setTimeout(90_000);
 
-  await registerReporter(page, "teks");
+  await registerReporter(page, "sidebar");
   await page.goto("/app");
-  const sizes = page.getByRole("group", { name: "Ukuran teks" });
-  const larger = sizes.getByRole("button", { name: "Perbesar teks" });
-  const smaller = sizes.getByRole("button", { name: "Perkecil teks" });
-  const rootSize = () => page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
+  const sidebar = page.locator(".app-sidebar");
+  const width = () => sidebar.evaluate((element) => Math.round(element.getBoundingClientRect().width));
+  const label = sidebar.locator(".nav-label", { hasText: "Ringkasan" });
 
-  await expect(sizes).toContainText("100%");
-  expect(await rootSize()).toBe("16px");
-  await larger.click();
-  await expect(sizes).toContainText("110%");
-  await expect.poll(rootSize).toBe("17.6px");
-  await larger.click();
-  await expect(sizes).toContainText("125%");
-  await expect.poll(rootSize).toBe("20px");
-  await expect(larger).toBeDisabled();
+  expect(await width()).toBeGreaterThan(200);
+  await expect(label).toBeVisible();
+  await sidebar.getByRole("button", { name: "Ciutkan sidebar" }).click();
+  await expect.poll(width).toBeLessThan(90);
+  // The label leaves the screen but not the accessibility tree, and the icon keeps a tooltip.
+  await expect(sidebar.getByRole("link", { name: "Ringkasan", exact: true })).toHaveAttribute("title", "Ringkasan");
+  expect(await label.evaluate((element) => element.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
 
-  // The server renders the size, so the next page arrives at it.
-  expect(await (await page.request.get("/app")).text()).toContain('data-text-size="xl"');
+  // The server renders the choice, so the next page arrives collapsed.
+  expect(await (await page.request.get("/app")).text()).toContain('data-sidebar="collapsed"');
   await page.reload();
-  await expect(sizes).toContainText("125%");
-  expect(await rootSize()).toBe("20px");
-
-  for (const label of ["110%", "100%", "90%"]) {
-    await smaller.click();
-    await expect(sizes).toContainText(label);
-  }
-  await expect.poll(rootSize).toBe("14.4px");
-  await expect(smaller).toBeDisabled();
-  await larger.click();
-  await expect(sizes).toContainText("100%");
-  await expect.poll(rootSize).toBe("16px");
+  expect(await width()).toBeLessThan(90);
+  await sidebar.getByRole("button", { name: "Lebarkan sidebar" }).click();
+  await expect.poll(width).toBeGreaterThan(200);
+  await expect(label).toBeVisible();
 });

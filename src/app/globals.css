@@ -95,10 +95,6 @@
   :root:has(:is(.app-shell, .theme-root)[data-theme="system"]) { color-scheme: light dark; }
 }
 
-/* Text size chosen in the sidebar. Spacing and layout are in rem, so they scale with it. */
-:root:has(.app-shell[data-text-size="sm"]) { font-size: 90%; }
-:root:has(.app-shell[data-text-size="lg"]) { font-size: 110%; }
-:root:has(.app-shell[data-text-size="xl"]) { font-size: 125%; }
 
 /* Paper stays light, whatever the screen shows. */
 @media print {
@@ -267,13 +263,24 @@ html:has(.mobile-drawer[open]) { overflow: hidden; }
 .theme-option:hover { color: var(--foreground); }
 .theme-option:has(input:checked) { border-color: var(--border); background: var(--surface); color: var(--accent-strong); font-weight: 600; }
 .theme-option:has(input:focus-visible) { outline: 3px solid color-mix(in srgb, var(--accent) 72%, white); outline-offset: 1px; }
-.text-size-control { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.text-size-label { color: var(--foreground-muted); font-size: 0.8125rem; }
-.text-size-buttons { display: flex; align-items: center; gap: 0.25rem; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-muted); padding: 0.25rem; }
-.text-size-button { display: inline-flex; width: 2rem; height: 2rem; align-items: center; justify-content: center; border-radius: 0.375rem; color: var(--foreground); cursor: pointer; transition: background-color 160ms var(--ease); }
-.text-size-button:hover:not(:disabled) { background: var(--surface); }
-.text-size-button:disabled { cursor: not-allowed; opacity: 0.4; }
-.text-size-value { min-width: 3rem; color: var(--foreground); font-size: 0.8125rem; font-variant-numeric: tabular-nums; text-align: center; }
+.sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.sidebar-toggle { display: inline-flex; width: 2.25rem; height: 2.25rem; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 0.5rem; color: var(--foreground-muted); cursor: pointer; transition: background-color 160ms var(--ease), color 160ms var(--ease); }
+.sidebar-toggle:hover { background: var(--surface-muted); color: var(--foreground); }
+
+/* Collapsed desktop sidebar: icons only. Labels stay in the accessibility tree; the title attributes give tooltips. */
+.app-shell[data-sidebar="collapsed"] { grid-template-columns: 4.5rem minmax(0, 1fr); }
+.app-shell[data-sidebar="collapsed"] .app-sidebar { align-items: stretch; padding: 1.25rem 0.75rem; }
+.app-shell[data-sidebar="collapsed"] .sidebar-head { flex-direction: column; gap: 0.75rem; }
+.app-shell[data-sidebar="collapsed"] .app-sidebar :is(.brand-text, .nav-label, .theme-option-label, .logout-label, .sidebar-user-info, .sidebar-section-label) {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.app-shell[data-sidebar="collapsed"] .app-sidebar .quick-search { display: none; }
+.app-shell[data-sidebar="collapsed"] .app-sidebar nav { margin-top: 1.5rem; }
+.app-shell[data-sidebar="collapsed"] .app-sidebar .nav-link { position: relative; justify-content: center; padding-inline: 0; }
+.app-shell[data-sidebar="collapsed"] .app-sidebar .nav-count { position: absolute; top: 0.25rem; right: 0.375rem; min-width: 0; padding: 0 0.25rem; font-size: 0.625rem; line-height: 1rem; }
+.app-shell[data-sidebar="collapsed"] .app-sidebar .sidebar-user-card { justify-content: center; margin-inline: 0; }
+.app-shell[data-sidebar="collapsed"] .app-sidebar .theme-switch { grid-template-columns: 1fr; }
+.app-shell[data-sidebar="collapsed"] .app-sidebar .button { padding-inline: 0; }
 .sidebar-user-info { min-width: 0; flex: 1; }
 .sidebar-user-name { font-size: 0.875rem; font-weight: 600; color: var(--foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; transition: color 160ms var(--ease); }
 .sidebar-user-card:hover .sidebar-user-name { color: var(--accent-strong); }
@@ -324,7 +331,6 @@ a.metric-card:hover .icon-chip { background: var(--accent-soft); color: var(--ac
   .metric-value { font-size: 1.5rem; }
   /* Touch targets in the drawer. */
   .mobile-drawer .nav-link { min-height: 2.75rem; }
-  .mobile-drawer .text-size-button { width: 2.5rem; height: 2.5rem; }
   .mobile-drawer .theme-option { min-height: 2.5rem; }
 }
 

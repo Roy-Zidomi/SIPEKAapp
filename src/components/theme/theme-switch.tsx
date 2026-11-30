@@ -32,7 +32,7 @@ export function ThemeSwitch() {
     {options.map(({ value, label, Icon }) => <label className="theme-option" key={value} title={`Tampilan ${label.toLowerCase()}`}>
       <input checked={shown === value} className="sr-only" name={name} type="radio" value={value} onChange={() => setTheme(value)} />
       <Icon aria-hidden="true" size={16} />
-      <span>{label}</span>
+      <span className="theme-option-label">{label}</span>
     </label>)}
   </fieldset>;
 }

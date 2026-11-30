@@ -46,10 +46,11 @@ export function LogoutButton() {
       className="button button-secondary flex w-full items-center justify-center gap-2 text-sm"
       onClick={logout}
       disabled={pending}
+      title="Keluar"
       type="button"
     >
-      <SignOut size={16} weight="bold" aria-hidden="true" />
-      <span>{pending ? "Keluar…" : "Keluar"}</span>
+      <SignOut size={16} aria-hidden="true" />
+      <span className="logout-label">{pending ? "Keluar…" : "Keluar"}</span>
     </button>
   );
 }

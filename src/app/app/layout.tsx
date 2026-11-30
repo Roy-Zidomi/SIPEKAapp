@@ -3,11 +3,11 @@ import Link from "next/link";
 import { AnnouncementBanner } from "@/components/announcements/announcement-views";
 import { Brand, MobileNav, NavLinks, type NavItem } from "@/components/app/app-navigation";
 import { LogoutButton } from "@/components/auth/logout-button";
-import { TextSizeControl } from "@/components/theme/text-size-control";
+import { SidebarToggle } from "@/components/theme/sidebar-toggle";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { ThemeSwitch } from "@/components/theme/theme-switch";
 import { requirePageActor } from "@/lib/auth/actor";
-import { requestTextSize, requestThemeChoice } from "@/lib/theme-server";
+import { requestSidebarState, requestThemeChoice } from "@/lib/theme-server";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { roleLabels } from "@/lib/labels";
 import { currentAnnouncements } from "@/modules/announcements/service";
@@ -28,7 +28,7 @@ function initials(name: string) {
 
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const actor = await requirePageActor();
-  const [theme, textSize] = await Promise.all([requestThemeChoice(), requestTextSize()]);
+  const [theme, sidebar] = await Promise.all([requestThemeChoice(), requestSidebarState()]);
   const now = new Date();
   const [avatarUrl, { unreadNotificationCount, announcements }] = await Promise.all([
     getActorAvatarUrl(actor.id),
@@ -59,7 +59,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
 
   // Rendered in the sidebar and in the mobile drawer, so each copy needs its own id.
   const quickSearch = (id: string) => actor.role !== "ADMIN" ? (
-    <form action="/app/search" className="mt-5" role="search">
+    <form action="/app/search" className="quick-search mt-5" role="search">
       <label className="sr-only" htmlFor={id}>Cari laporan</label>
       <input className="form-control" id={id} maxLength={100} name="q" placeholder="Cari laporan…" type="search" />
     </form>
@@ -89,16 +89,18 @@ export default async function AppLayout({ children }: Readonly<{ children: React
         </div>
       </Link>
       <ThemeSwitch />
-      <TextSizeControl />
       <LogoutButton />
     </>
   );
 
   return (
-    <ThemeProvider className="app-shell" initial={theme} initialTextSize={textSize}>
+    <ThemeProvider className="app-shell" initial={theme} initialSidebar={sidebar}>
       <aside className="app-sidebar">
         <div>
-          <Link aria-label="SIPEKA Campus, ringkasan" className="brand" href="/app"><Brand /></Link>
+          <div className="sidebar-head">
+            <Link aria-label="SIPEKA Campus, ringkasan" className="brand" href="/app" title="SIPEKA Campus"><Brand /></Link>
+            <SidebarToggle />
+          </div>
           {quickSearch("quick-search")}
           <p className="sidebar-section-label">Navigasi</p>
           <nav className="mt-2 grid gap-1" aria-label="Navigasi utama">
