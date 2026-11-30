@@ -35,6 +35,10 @@ test("Administrator mereset kata sandi yang terlupa, lalu pemilik akun membuat k
   const self = await post(page, `/api/v1/admin/users/${me.id}/reset-credentials`, { reason: "Mencoba mereset akun sendiri" });
   expect(self.status()).toBe(403);
   expect((await self.json()).error.code).toBe("SELF_CREDENTIALS_RESET_FORBIDDEN");
+  // uuid input ignores case, so the guard must hold for the same id written in capitals too.
+  const shouted = await post(page, `/api/v1/admin/users/${me.id.toUpperCase()}/reset-credentials`, { reason: "Mencoba mereset akun sendiri" });
+  expect(shouted.status()).toBe(403);
+  expect((await shouted.json()).error.code).toBe("SELF_CREDENTIALS_RESET_FORBIDDEN");
 
   // The Admin resets the reporter's password with a reason and gets a temporary one, shown once.
   await search.fill(reporter.email);
@@ -49,6 +53,7 @@ test("Administrator mereset kata sandi yang terlupa, lalu pemilik akun membuat k
   const reset = (await (await answer).json()).data as { user_id: string; temporary_password: string };
   const notice = dialog.getByRole("status").filter({ hasText: "Kata sandi sementara dibuat" });
   await expect(notice).toContainText(reset.temporary_password);
+  await expect(notice.getByRole("button", { name: "Salin kata sandi" })).toBeFocused();
   await expect(row).toContainText("Wajib ganti kata sandi");
   await notice.getByRole("button", { name: "Selesai" }).click();
   await expect(dialog).toHaveCount(0);

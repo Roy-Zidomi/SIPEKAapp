@@ -98,10 +98,12 @@ export async function updateManagedUser(
     from app.users u join app.roles role on role.id = u.role_id where u.id = ${targetId} for update of u
   `;
   if (!current[0]) throw new ApiError(404, "USER_NOT_FOUND", "Akun tidak ditemukan.");
-  if (targetId === actor.id && input.role && input.role !== current[0].role) {
+  // Compare the id the database returned: uuid input ignores case, so the path id may be written differently.
+  const self = current[0].id === actor.id;
+  if (self && input.role && input.role !== current[0].role) {
     throw new ApiError(403, "SELF_ROLE_CHANGE_FORBIDDEN", "Anda tidak dapat mengubah peran akun sendiri.");
   }
-  if (targetId === actor.id && input.is_active === false) {
+  if (self && input.is_active === false) {
     throw new ApiError(403, "SELF_DEACTIVATION_FORBIDDEN", "Anda tidak dapat menonaktifkan akun sendiri.");
   }
   const role = input.role ?? current[0].role;
@@ -129,12 +131,13 @@ export async function resetCredentials(
   input: z.infer<typeof resetCredentialsSchema>,
   requestId: string,
 ) {
-  // Admins change their own password on the Profile page.
-  if (targetId === actor.id) {
+  const target = await tx<Array<{ id: string }>>`select id from app.users where id = ${targetId} for update`;
+  if (!target[0]) throw new ApiError(404, "USER_NOT_FOUND", "Akun tidak ditemukan.");
+  // Admins change their own password on the Profile page. The database id is compared,
+  // since uuid input ignores case and the path id may be written differently.
+  if (target[0].id === actor.id) {
     throw new ApiError(403, "SELF_CREDENTIALS_RESET_FORBIDDEN", "Ganti kata sandi Anda sendiri melalui menu Profil.");
   }
-  const target = await tx`select id from app.users where id = ${targetId} for update`;
-  if (!target[0]) throw new ApiError(404, "USER_NOT_FOUND", "Akun tidak ditemukan.");
   const password = temporaryPassword();
   // Database writes first: if either fails the transaction rolls back before
   // the password changes, instead of leaving a new password with no audit.

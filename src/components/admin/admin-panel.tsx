@@ -40,9 +40,15 @@ function CheckboxGroup({ legend, name, options, defaults }: {
 function ResetPasswordDialog({ user, onReset, onClose }: { user: UserRow; onReset: () => void; onClose: () => void }) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const copyRef = useRef<HTMLButtonElement>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const [password, setPassword] = useState<string>();
+
+  // The form and its focused button go away on success; keep keyboard focus inside the dialog.
+  useEffect(() => {
+    if (password) copyRef.current?.focus();
+  }, [password]);
 
   useEffect(() => {
     if (!dialogRef.current?.open) dialogRef.current?.showModal();
@@ -80,7 +86,7 @@ function ResetPasswordDialog({ user, onReset, onClose }: { user: UserRow; onRese
       <p className="text-sm leading-6">Berikan langsung kepada {user.display_name}, bukan lewat grup atau kanal umum. Kata sandi lamanya sudah tidak berlaku, dan saat masuk ia langsung diminta membuat kata sandi baru.</p>
       <p className="break-all rounded-[var(--radius-control)] bg-[var(--surface-muted)] px-3 py-2.5 font-mono text-sm">{user.email}<br />{password}</p>
       <div className="flex flex-wrap justify-end gap-2">
-        <button className="button button-secondary" type="button" onClick={() => navigator.clipboard.writeText(password)}>Salin kata sandi</button>
+        <button className="button button-secondary" ref={copyRef} type="button" onClick={() => navigator.clipboard.writeText(password)}>Salin kata sandi</button>
         <button className="button button-primary" type="button" onClick={close}>Selesai</button>
       </div>
     </div> : <form aria-label={`Reset kata sandi ${user.display_name}`} className="mt-3 grid gap-4" onSubmit={submit}>

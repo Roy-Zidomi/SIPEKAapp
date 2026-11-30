@@ -31,6 +31,9 @@ export const updateUserSchema = z.object({
   message: "Tidak ada perubahan yang dikirim.",
 });
 
+/** A user id from the URL, in the canonical lowercase form the database returns. */
+export const userIdSchema = z.uuid().transform((value) => value.toLowerCase());
+
 export const resetCredentialsSchema = z.object({ reason: z.string().trim().min(3).max(1000) });
 
 /** Takes a catalog item (bookable resource, equipment type) in or out of service. */

@@ -326,6 +326,8 @@ a.metric-card:hover .icon-chip { background: var(--accent-soft); color: var(--ac
   .app-sidebar { display: none; }
   .mobile-header { position: sticky; top: 0; z-index: 30; display: flex; min-height: 3.5rem; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--surface) 92%, transparent); padding: 0.375rem 1rem 0.375rem 0.5rem; backdrop-filter: blur(8px); }
   .app-content { padding: 1rem 1rem 2rem; }
+  /* Anchored sections scroll clear of the sticky header. */
+  html { scroll-padding-top: 4.5rem; }
   .detail-grid { grid-template-columns: 1fr; }
   .metric-card { padding: 1rem; }
   .metric-value { font-size: 1.5rem; }
