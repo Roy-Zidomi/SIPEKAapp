@@ -1,5 +1,6 @@
 "use client";
 
+import { Copy } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -31,7 +32,7 @@ export function DuplicateNotice({ target, canOpen }: { target: DuplicateTarget; 
   }
 
   return <section className="panel p-5 sm:p-6" aria-labelledby="duplicate-title">
-    <h2 id="duplicate-title" className="text-lg font-semibold">Ditangani bersama laporan lain</h2>
+    <h2 id="duplicate-title" className="card-title text-lg"><Copy aria-hidden="true" className="card-title-icon" size={20} />Ditangani bersama laporan lain</h2>
     <p className="mt-2 text-sm leading-6 text-[var(--foreground-muted)]">Masalah yang sama sudah dilaporkan, sehingga laporan ini ditutup dan penanganannya dilakukan melalui laporan utama berikut.</p>
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border)] p-4">
       <div><p className="font-mono text-sm font-semibold text-[var(--accent-strong)]">{target.ticket_number}</p><p className="mt-1 font-semibold">{target.title}</p></div>

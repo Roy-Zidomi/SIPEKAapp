@@ -17,7 +17,7 @@ export type TicketAnalytics = {
   daily: DailyPoint[];
   byCategory: CountItem[];
   byBuilding: CountItem[];
-  technicianLoad: Array<{ label: string; active: number; waiting: number }>;
+  technicianLoad: Array<{ id: string; label: string; active: number; waiting: number }>;
   onTimeRate: number | null;
   overdueOpen: number;
   satisfaction: { average: number | null; total: number; distribution: CountItem[] };
@@ -116,8 +116,9 @@ export async function ticketAnalytics(tx: TransactionSql, days: AnalyticsPeriod,
     where created_at >= ${from}
     group by rating
   `;
-  const technicianLoad = await tx<Array<{ label: string; active: number; waiting: number }>>`
-    select technician.name as label,
+  // Keyed by id: two technicians can share a display name.
+  const technicianLoad = await tx<Array<{ id: string; label: string; active: number; waiting: number }>>`
+    select technician.id, technician.name as label,
       count(*)::int as active,
       count(*) filter (where ticket.status = 'WAITING')::int as waiting
     from app.ticket_assignments assignment

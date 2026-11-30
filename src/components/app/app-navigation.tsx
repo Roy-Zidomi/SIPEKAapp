@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
-import { List, X } from "@phosphor-icons/react";
+import { Buildings, List, X } from "@phosphor-icons/react";
 
-export type NavItem = { href: string; label: string };
+import { navIcons, type NavIconName } from "@/components/app/nav-icons";
+
+export type NavItem = { href: string; label: string; icon: NavIconName; count?: number };
 
 // The longest matching href wins, so /app/tickets/new marks "Buat laporan"
 // instead of "Laporan", and /app only matches the dashboard itself.
@@ -18,11 +20,22 @@ function activeHref(items: NavItem[], pathname: string) {
 export function NavLinks({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   const current = activeHref(items, pathname);
-  return items.map((item) => (
-    <Link aria-current={item.href === current ? "page" : undefined} className="nav-link" href={item.href} key={item.href}>
-      {item.label}
-    </Link>
-  ));
+  return items.map((item) => {
+    const Icon = navIcons[item.icon];
+    return <Link aria-current={item.href === current ? "page" : undefined} className="nav-link" href={item.href} key={item.href}>
+      <Icon aria-hidden="true" className="nav-icon" size={18} />
+      <span>{item.label}</span>
+      {item.count ? <span className="nav-count"><span className="sr-only">, belum dibaca: </span>{item.count}</span> : null}
+    </Link>;
+  });
+}
+
+/** The product name with its mark, as on the landing page. */
+export function Brand() {
+  return <>
+    <span aria-hidden="true" className="brand-mark"><Buildings size={16} weight="bold" /></span>
+    <span className="brand-text">SIPEKA <span>Campus</span></span>
+  </>;
 }
 
 export function MobileNav({ items, footer, search }: { items: NavItem[]; footer: ReactNode; search?: ReactNode }) {
@@ -44,7 +57,7 @@ export function MobileNav({ items, footer, search }: { items: NavItem[]; footer:
         onClick={() => dialogRef.current?.showModal()}
         type="button"
       >
-        <List size={22} weight="bold" aria-hidden="true" />
+        <List size={22} aria-hidden="true" />
       </button>
       <dialog
         aria-label="Menu navigasi"
@@ -58,9 +71,9 @@ export function MobileNav({ items, footer, search }: { items: NavItem[]; footer:
       >
         <div className="mobile-drawer-panel">
           <div className="flex items-center justify-between">
-            <span className="brand">SIPEKA <span>Campus</span></span>
+            <span className="brand"><Brand /></span>
             <button aria-label="Tutup menu navigasi" className="icon-button" onClick={() => dialogRef.current?.close()} type="button">
-              <X size={22} weight="bold" aria-hidden="true" />
+              <X size={22} aria-hidden="true" />
             </button>
           </div>
           {search}

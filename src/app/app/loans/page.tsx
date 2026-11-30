@@ -1,3 +1,4 @@
+import { Warning } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -84,7 +85,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
       {result.summary ? (
         <section className="panel mt-6 overflow-hidden" aria-labelledby="loan-deadline-summary">
           <div className="border-b border-[var(--border)] p-4 sm:px-5">
-            <h2 className="font-semibold" id="loan-deadline-summary">Perlu perhatian</h2>
+            <h2 className="card-title" id="loan-deadline-summary"><Warning aria-hidden="true" className="card-title-icon" size={18} />Perlu perhatian</h2>
             <p className="mt-1 text-sm text-[var(--foreground-muted)]">
               Tenggat dihitung langsung dari peminjaman yang masih berstatus sedang dipinjam.
             </p>
@@ -124,7 +125,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
           </div>
           <div className="flex flex-wrap gap-2">
             <button className="button button-secondary" type="submit">Terapkan</button>
-            {hasFilters ? <Link className="button button-secondary" href="/app/loans">Atur ulang</Link> : null}
+            {hasFilters ? <Link className="button button-secondary" href="/app/loans">Hapus filter</Link> : null}
           </div>
         </div>
         <p className="text-xs text-[var(--foreground-muted)]">

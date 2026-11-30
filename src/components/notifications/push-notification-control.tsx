@@ -1,5 +1,6 @@
 "use client";
 
+import { Bell } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 
 import { getApi, mutateApi } from "@/lib/http/client";
@@ -71,7 +72,7 @@ export function PushNotificationControl() {
       });
       const serialized = subscription.toJSON();
       if (!serialized.endpoint || !serialized.keys?.p256dh || !serialized.keys.auth) {
-        throw new Error("Browser tidak menghasilkan subscription push yang lengkap.");
+        throw new Error("Browser tidak menghasilkan data notifikasi push yang lengkap.");
       }
       await mutateApi("/api/v1/push/subscriptions", {
         endpoint: serialized.endpoint,
@@ -80,7 +81,7 @@ export function PushNotificationControl() {
       });
       setState("ACTIVE");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Push notification gagal diaktifkan.");
+      setError(caught instanceof Error ? caught.message : "Notifikasi push gagal diaktifkan.");
     } finally { setPending(false); }
   }
 
@@ -94,18 +95,18 @@ export function PushNotificationControl() {
       }
       setState("INACTIVE");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Push notification gagal dinonaktifkan.");
+      setError(caught instanceof Error ? caught.message : "Notifikasi push gagal dinonaktifkan.");
     } finally { setPending(false); }
   }
 
   const descriptions: Record<PushState, string> = {
     CHECKING: "Memeriksa dukungan browser…",
     UNSUPPORTED: "Browser ini belum mendukung Web Push.",
-    SERVER_DISABLED: "Server belum memiliki VAPID key. Inbox aplikasi tetap aktif.",
+    SERVER_DISABLED: "Server belum dikonfigurasi untuk mengirim notifikasi push. Notifikasi di aplikasi tetap aktif.",
     INACTIVE: "Aktifkan agar pembaruan penting muncul meski SIPEKA tidak sedang dibuka.",
-    ACTIVE: "Push notification aktif pada browser ini.",
+    ACTIVE: "Notifikasi push aktif pada browser ini.",
     DENIED: "Izin notifikasi diblokir. Ubah izin situs melalui pengaturan browser.",
   };
 
-  return <section className="panel mb-5 flex flex-wrap items-center justify-between gap-4 p-5" aria-live="polite"><div><h2 className="font-semibold">Push notification browser</h2><p className="mt-1 text-sm text-[var(--foreground-muted)]">{descriptions[state]}</p>{error ? <p className="mt-2 text-sm text-[var(--danger)]" role="alert">{error}</p> : null}</div>{state === "INACTIVE" ? <button className="button button-primary" disabled={pending} type="button" onClick={enable}>{pending ? "Mengaktifkan…" : "Aktifkan push"}</button> : null}{state === "ACTIVE" ? <button className="button button-secondary" disabled={pending} type="button" onClick={disable}>{pending ? "Memproses…" : "Nonaktifkan"}</button> : null}</section>;
+  return <section className="panel mb-5 flex flex-wrap items-center justify-between gap-4 p-5" aria-live="polite"><div><h2 className="card-title"><Bell aria-hidden="true" className="card-title-icon" size={18} />Notifikasi push</h2><p className="mt-1 text-sm text-[var(--foreground-muted)]">{descriptions[state]}</p>{error ? <p className="mt-2 text-sm text-[var(--danger)]" role="alert">{error}</p> : null}</div>{state === "INACTIVE" ? <button className="button button-primary" disabled={pending} type="button" onClick={enable}>{pending ? "Mengaktifkan…" : "Aktifkan push"}</button> : null}{state === "ACTIVE" ? <button className="button button-secondary" disabled={pending} type="button" onClick={disable}>{pending ? "Memproses…" : "Nonaktifkan"}</button> : null}</section>;
 }

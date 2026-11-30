@@ -1,12 +1,13 @@
 import Link from "next/link";
 
 import { AnnouncementBanner } from "@/components/announcements/announcement-views";
-import { MobileNav, NavLinks, type NavItem } from "@/components/app/app-navigation";
+import { Brand, MobileNav, NavLinks, type NavItem } from "@/components/app/app-navigation";
 import { LogoutButton } from "@/components/auth/logout-button";
+import { TextSizeControl } from "@/components/theme/text-size-control";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { ThemeSwitch } from "@/components/theme/theme-switch";
 import { requirePageActor } from "@/lib/auth/actor";
-import { requestThemeChoice } from "@/lib/theme-server";
+import { requestTextSize, requestThemeChoice } from "@/lib/theme-server";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { roleLabels } from "@/lib/labels";
 import { currentAnnouncements } from "@/modules/announcements/service";
@@ -27,7 +28,7 @@ function initials(name: string) {
 
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const actor = await requirePageActor();
-  const theme = await requestThemeChoice();
+  const [theme, textSize] = await Promise.all([requestThemeChoice(), requestTextSize()]);
   const now = new Date();
   const [avatarUrl, { unreadNotificationCount, announcements }] = await Promise.all([
     getActorAvatarUrl(actor.id),
@@ -41,19 +42,19 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     }),
   ]);
   const navigation: NavItem[] = [
-    { href: "/app", label: "Ringkasan" },
-    ...(actor.role !== "ADMIN" ? [{ href: "/app/tickets", label: "Laporan" }] : []),
-    ...(actor.role === "REPORTER" ? [{ href: "/app/tickets/new", label: "Buat laporan" }] : []),
-    ...(actor.role !== "ADMIN" ? [{ href: "/app/helpdesk", label: "Helpdesk" }] : []),
-    { href: "/app/readiness", label: "Kesiapan ruang" },
-    { href: "/app/announcements", label: "Pengumuman" },
-    ...(actor.role === "REPORTER" || actor.role === "ADMIN" ? [{ href: "/app/bookings", label: "Booking" }] : []),
-    ...(actor.role === "REPORTER" || actor.role === "ADMIN" ? [{ href: "/app/loans", label: "Peminjaman" }] : []),
-    { href: "/app/notifications", label: unreadNotificationCount ? `Notifikasi (${unreadNotificationCount})` : "Notifikasi" },
-    ...(actor.role === "ADMIN" ? [{ href: "/app/admin", label: "Administrasi" }] : []),
-    ...(actor.role === "ADMIN" ? [{ href: "/app/admin/services", label: "Layanan" }] : []),
-    ...(actor.role === "ADMIN" ? [{ href: "/app/admin/activity", label: "Log aktivitas" }] : []),
-    ...(actor.role === "COORDINATOR" || actor.role === "ADMIN" ? [{ href: "/app/exports", label: "Ekspor data" }] : []),
+    { href: "/app", label: "Ringkasan", icon: "dashboard" },
+    ...(actor.role !== "ADMIN" ? [{ href: "/app/tickets", label: "Laporan", icon: "tickets" } as const] : []),
+    ...(actor.role === "REPORTER" ? [{ href: "/app/tickets/new", label: "Buat laporan", icon: "newTicket" } as const] : []),
+    ...(actor.role !== "ADMIN" ? [{ href: "/app/helpdesk", label: "Helpdesk", icon: "helpdesk" } as const] : []),
+    { href: "/app/readiness", label: "Kesiapan ruang", icon: "readiness" },
+    { href: "/app/announcements", label: "Pengumuman", icon: "announcements" },
+    ...(actor.role === "REPORTER" || actor.role === "ADMIN" ? [{ href: "/app/bookings", label: "Booking", icon: "bookings" } as const] : []),
+    ...(actor.role === "REPORTER" || actor.role === "ADMIN" ? [{ href: "/app/loans", label: "Peminjaman", icon: "loans" } as const] : []),
+    { href: "/app/notifications", label: "Notifikasi", icon: "notifications", count: unreadNotificationCount },
+    ...(actor.role === "ADMIN" ? [{ href: "/app/admin", label: "Administrasi", icon: "accounts" } as const] : []),
+    ...(actor.role === "ADMIN" ? [{ href: "/app/admin/services", label: "Layanan", icon: "services" } as const] : []),
+    ...(actor.role === "ADMIN" ? [{ href: "/app/admin/activity", label: "Log aktivitas", icon: "activity" } as const] : []),
+    ...(actor.role === "COORDINATOR" || actor.role === "ADMIN" ? [{ href: "/app/exports", label: "Ekspor data", icon: "exports" } as const] : []),
   ];
 
   // Rendered in the sidebar and in the mobile drawer, so each copy needs its own id.
@@ -88,18 +89,19 @@ export default async function AppLayout({ children }: Readonly<{ children: React
         </div>
       </Link>
       <ThemeSwitch />
+      <TextSizeControl />
       <LogoutButton />
     </>
   );
 
   return (
-    <ThemeProvider className="app-shell" initial={theme}>
+    <ThemeProvider className="app-shell" initial={theme} initialTextSize={textSize}>
       <aside className="app-sidebar">
         <div>
-          <Link className="brand" href="/app">SIPEKA <span>Campus</span></Link>
+          <Link aria-label="SIPEKA Campus, ringkasan" className="brand" href="/app"><Brand /></Link>
           {quickSearch("quick-search")}
-          <p className="mt-7 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--foreground-muted)]">Navigasi</p>
-          <nav className="mt-3 grid gap-1" aria-label="Navigasi utama">
+          <p className="sidebar-section-label">Navigasi</p>
+          <nav className="mt-2 grid gap-1" aria-label="Navigasi utama">
             <NavLinks items={navigation} />
           </nav>
         </div>
@@ -109,7 +111,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
         <header className="mobile-header">
           <div className="flex items-center gap-1">
             <MobileNav items={navigation} footer={accountActions} search={quickSearch("quick-search-mobile")} />
-            <Link className="brand" href="/app">SIPEKA</Link>
+            <Link aria-label="SIPEKA Campus, ringkasan" className="brand" href="/app"><Brand /></Link>
           </div>
           <div className="flex items-center gap-3">
             <Link

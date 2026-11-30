@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarBlank } from "@phosphor-icons/react";
 import { useEffect, useMemo, useState } from "react";
 
 import { addCalendarDays, calendarWeekday, campusDayAndMinutes, campusLocalToIso } from "@/lib/format/datetime";
@@ -93,7 +94,7 @@ export function ResourceWeekCalendar({ resourceId, onPick }: {
   return <section aria-label="Jadwal mingguan" className="grid gap-3">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h3 className="font-semibold">Jadwal {schedule?.resource.name ?? ""}</h3>
+        <h3 className="card-title"><CalendarBlank aria-hidden="true" className="card-title-icon" size={18} />Jadwal {schedule?.resource.name ?? ""}</h3>
         {schedule ? <p className="text-sm text-[var(--foreground-muted)]">{rangeFormat.format(asDate(schedule.week_start))} – {rangeFormat.format(asDate(addCalendarDays(schedule.week_start, 6)))}, WIB</p> : null}
       </div>
       <div className="flex flex-wrap gap-2">

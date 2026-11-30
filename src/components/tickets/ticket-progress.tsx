@@ -1,3 +1,5 @@
+import { Steps } from "@phosphor-icons/react/dist/ssr";
+
 import { formatDateTime, formatShortDateTime } from "@/lib/format/datetime";
 import { labelOf, priorityLabels } from "@/lib/labels";
 import {
@@ -46,7 +48,7 @@ export function TicketProgress(props: Milestones) {
   const open = !terminal && props.status !== "CLOSED";
 
   return <section aria-labelledby="progress-title" className="panel p-5 sm:p-6">
-    <h2 className="text-lg font-semibold" id="progress-title">Progres penanganan</h2>
+    <h2 className="card-title text-lg" id="progress-title"><Steps aria-hidden="true" className="card-title-icon" size={20} />Progres penanganan</h2>
     <ol className="ticket-steps mt-5">
       {steps.map((label, index) => {
         const done = index < reached;

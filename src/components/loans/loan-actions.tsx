@@ -1,5 +1,6 @@
 "use client";
 
+import { Lightning } from "@phosphor-icons/react";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
@@ -54,7 +55,7 @@ export function LoanActions({
   }
 
   return <section className="panel p-5">
-    <h2 className="text-lg font-semibold">Tindakan peminjaman</h2>
+    <h2 className="card-title text-lg"><Lightning aria-hidden="true" className="card-title-icon" size={20} />Tindakan peminjaman</h2>
     {error ? <p className="alert alert-error mt-4" role="alert">{error}</p> : null}
     {notice ? <p className="alert alert-info mt-4" role="status">{notice}</p> : null}
     <div className="mt-4 grid gap-5">
@@ -85,7 +86,7 @@ export function LoanActions({
       {role === "ADMIN" && status === "APPROVED" ? <button className="button button-primary" disabled={pending} type="button" onClick={() => void run(
         { title: "Serahkan alat sekarang?", body: "Pastikan seluruh aset sudah diterima pemohon. Tenggat pengembalian mulai dipantau.", confirmLabel: "Serahkan" },
         `/api/v1/loans/${loanId}/checkout`, { expected_version: version }, "Alat tercatat telah diserahkan.",
-      )}>Serahkan alat / checkout</button> : null}
+      )}>Serahkan alat</button> : null}
       {role === "ADMIN" && status === "ON_LOAN" ? <form className="grid gap-3" onSubmit={(event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);

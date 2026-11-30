@@ -1,3 +1,4 @@
+import { ArrowUUpLeft, Chair, ClipboardText } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -55,18 +56,18 @@ export default async function RoomHistoryPage({ params, searchParams }: {
     </section>
 
     {recurring.length ? <section aria-labelledby="recurring-title" className="rounded-[var(--radius-panel)] border border-[var(--danger-border)] bg-[var(--danger-soft)] p-5">
-      <h2 className="font-semibold text-[var(--danger-text)]" id="recurring-title">Masalah berulang</h2>
+      <h2 className="card-title text-[var(--danger-text)]" id="recurring-title"><ArrowUUpLeft aria-hidden="true" className="card-title-icon" size={18} />Masalah berulang</h2>
       <p className="mt-1 text-sm text-[var(--danger-text)]">Kategori yang dilaporkan {recurringThreshold} kali atau lebih dalam {historyWindowDays} hari. Pertimbangkan pemeriksaan menyeluruh atau penggantian, bukan perbaikan satu per satu.</p>
       <ul className="mt-3 grid gap-2">{recurring.map((item) => <li className="rounded-[var(--radius-control)] bg-[var(--surface)] p-3 text-sm" key={item.category_name}><strong>{item.category_name}</strong>: {item.total} laporan, terakhir {formatDate(item.last_submitted_at)}</li>)}</ul>
     </section> : null}
 
     {facilities.length ? <section className="panel overflow-hidden">
-      <div className="border-b border-[var(--border)] p-5"><h2 className="text-lg font-semibold">Fasilitas di ruangan ini</h2></div>
+      <div className="border-b border-[var(--border)] p-5"><h2 className="card-title text-lg"><Chair aria-hidden="true" className="card-title-icon" size={20} />Fasilitas di ruangan ini</h2></div>
       <div className="overflow-x-auto"><table className="data-table"><thead><tr><th>Fasilitas</th><th>Laporan {historyWindowDays} hari</th><th>Terbuka</th></tr></thead><tbody>{facilities.map((facility) => <tr key={facility.id}><td><strong>{facility.name}</strong><br /><span className="font-mono">{facility.asset_code}</span></td><td className="tabular-nums">{facility.total}</td><td className="tabular-nums">{facility.open}</td></tr>)}</tbody></table></div>
     </section> : null}
 
     <section className="panel overflow-hidden">
-      <div className="border-b border-[var(--border)] p-5"><h2 className="text-lg font-semibold">Semua laporan</h2><p className="mt-1 text-sm text-[var(--foreground-muted)]">Laporan fasilitas dan helpdesk di ruangan ini, terbaru lebih dahulu.</p></div>
+      <div className="border-b border-[var(--border)] p-5"><h2 className="card-title text-lg"><ClipboardText aria-hidden="true" className="card-title-icon" size={20} />Semua laporan</h2><p className="mt-1 text-sm text-[var(--foreground-muted)]">Laporan fasilitas dan helpdesk di ruangan ini, terbaru lebih dahulu.</p></div>
       {tickets.items.length ? <ul className="divide-y divide-[var(--border)]">{tickets.items.map((ticket) => <TicketListItem key={ticket.id} ticket={ticket} />)}</ul> : <p className="p-6 text-sm text-[var(--foreground-muted)]">Belum ada laporan di ruangan ini.</p>}
     </section>
     <Pagination basePath={`/app/rooms/${room.id}`} params={{}} page={page.page} pageSize={page.page_size} total={tickets.total} shown={tickets.items.length} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { Lightning } from "@phosphor-icons/react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
@@ -81,7 +82,7 @@ export function TicketActions({
   const internalTechnicians = technicians.filter((item) => item.type === "INTERNAL");
 
   return <section className="panel p-5" aria-labelledby="actions-title">
-    <h2 id="actions-title" className="text-lg font-semibold">Tindakan tersedia</h2>
+    <h2 id="actions-title" className="card-title text-lg"><Lightning aria-hidden="true" className="card-title-icon" size={20} />Tindakan tersedia</h2>
     <div className="mt-5 grid gap-5">
       {role === "COORDINATOR" && status === "SUBMITTED" ? <>
         <ActionForm title="Triage laporan" pending={pending} onSubmit={(data, form) => void run(form, () => mutateApi(`/api/v1/tickets/${ticketId}/triage`, { action: "TRIAGE", category_id: data.get("category_id"), priority: data.get("priority"), expected_version: version }), "Laporan berhasil ditriage.")}>
@@ -126,7 +127,7 @@ export function TicketActions({
         });
       }}>
         <select aria-label="Jenis pelaksana" className="form-control" value={handlerType} onChange={(event) => setHandlerType(event.target.value as "INTERNAL" | "EXTERNAL")}><option value="INTERNAL">Teknisi internal</option><option value="EXTERNAL">Vendor</option></select>
-        {handlerType === "INTERNAL" ? <><select aria-label="Teknisi" className="form-control" name="internal_id" required><option value="">Pilih teknisi sesuai gedung &amp; bidang</option>{internalTechnicians.map((item) => <option value={item.id} key={item.id}>{item.name} — {item.building_names} / {item.category_names}</option>)}</select>{internalTechnicians.length === 0 ? <p className="text-sm text-[var(--foreground-muted)]">Belum ada teknisi aktif yang mencakup gedung dan kategori laporan ini. Admin perlu mengatur scope teknisi terlebih dahulu.</p> : null}</>
+        {handlerType === "INTERNAL" ? <><select aria-label="Teknisi" className="form-control" name="internal_id" required><option value="">Pilih teknisi sesuai gedung &amp; bidang</option>{internalTechnicians.map((item) => <option value={item.id} key={item.id}>{item.name} — {item.building_names} / {item.category_names}</option>)}</select>{internalTechnicians.length === 0 ? <p className="text-sm text-[var(--foreground-muted)]">Belum ada teknisi aktif yang mencakup gedung dan kategori laporan ini. Admin perlu mengatur cakupan teknisi terlebih dahulu.</p> : null}</>
           : <select aria-label="Vendor" className="form-control" name="vendor_id" required><option value="">Pilih vendor</option>{vendors.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select>}
         <input aria-label={status === "TRIAGED" ? "Catatan penugasan" : "Alasan pergantian"} className="form-control" name="reason" placeholder={status === "TRIAGED" ? "Catatan penugasan (opsional)" : "Alasan pergantian (wajib)"} required={status !== "TRIAGED"} />
       </ActionForm> : null}
@@ -172,7 +173,7 @@ export function TicketActions({
           confirmLabel: "Terima dan tutup",
         } : undefined);
       }}>
-        <select aria-label="Keputusan verifikasi" className="form-control" name="decision"><option value="ACCEPTED">Terima dan tutup ticket</option><option value="RETURNED">Kembalikan untuk dikerjakan</option></select>
+        <select aria-label="Keputusan verifikasi" className="form-control" name="decision"><option value="ACCEPTED">Terima dan tutup laporan</option><option value="RETURNED">Kembalikan untuk dikerjakan</option></select>
         <textarea aria-label="Dasar pemeriksaan" className="form-control min-h-24" name="notes" required placeholder="Dasar pemeriksaan" />
       </ActionForm> : null}
 
@@ -191,7 +192,7 @@ export function TicketActions({
         <textarea aria-label="Alasan pembatalan" className="form-control min-h-20" name="reason" required placeholder="Alasan pembatalan" />
       </ActionForm> : null}
 
-      {["CLOSED", "REJECTED", "CANCELLED"].includes(status) ? <p className="text-sm text-[var(--foreground-muted)]">Ticket sudah terminal; tidak ada tindakan operasional lanjutan.</p> : null}
+      {["CLOSED", "REJECTED", "CANCELLED"].includes(status) ? <p className="text-sm text-[var(--foreground-muted)]">Laporan sudah berakhir; tidak ada tindakan operasional lanjutan.</p> : null}
     </div>
     {message ? <p className="alert alert-info mt-5" role="status">{message}</p> : null}
     {error ? <p className="alert alert-error mt-5" role="alert">{error}</p> : null}

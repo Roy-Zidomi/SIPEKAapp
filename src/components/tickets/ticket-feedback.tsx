@@ -1,5 +1,6 @@
 "use client";
 
+import { Star } from "@phosphor-icons/react";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -57,7 +58,7 @@ export function TicketFeedback({ ticketId, feedback, canRate, followUpHref }: {
 
   if (feedback) {
     return <section aria-labelledby="feedback-title" className="panel p-5 sm:p-6">
-      <h2 className="text-lg font-semibold" id="feedback-title">Penilaian pelapor</h2>
+      <h2 className="card-title text-lg" id="feedback-title"><Star aria-hidden="true" className="card-title-icon" size={20} />Penilaian pelapor</h2>
       <p className="mt-3 flex flex-wrap items-center gap-2"><Stars rating={feedback.rating} /><strong>{feedback.rating} dari 5</strong><span className="text-sm text-[var(--foreground-muted)]">· {ratingLabels[feedback.rating]} · {formatDateTime(feedback.created_at)}</span></p>
       {feedback.comment ? <p className="mt-3 whitespace-pre-wrap text-sm leading-6">{feedback.comment}</p> : null}
       {followUp}
@@ -66,7 +67,7 @@ export function TicketFeedback({ ticketId, feedback, canRate, followUpHref }: {
   if (!canRate) return followUp ? <section className="panel p-5 sm:p-6">{followUp}</section> : null;
 
   return <section aria-labelledby="feedback-title" className="panel p-5 sm:p-6">
-    <h2 className="text-lg font-semibold" id="feedback-title">Bagaimana penanganan laporan ini?</h2>
+    <h2 className="card-title text-lg" id="feedback-title"><Star aria-hidden="true" className="card-title-icon" size={20} />Bagaimana penanganan laporan ini?</h2>
     <p className="mt-1 text-sm text-[var(--foreground-muted)]">Penilaian Anda membantu unit layanan memperbaiki kualitas. Hanya Koordinator yang melihatnya.</p>
     <form className="mt-4 grid gap-4" onSubmit={submit}>
       <fieldset>

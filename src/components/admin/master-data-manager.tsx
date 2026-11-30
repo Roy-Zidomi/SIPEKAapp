@@ -1,5 +1,6 @@
 "use client";
 
+import { Buildings } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -47,7 +48,7 @@ const entities: Array<{ value: string; label: string; singular: string; fields: 
   },
   { value: "service-domains", label: "Domain layanan", singular: "domain layanan", fields: [code, name, { name: "description", label: "Deskripsi", kind: "textarea" }] },
   {
-    value: "ticket-categories", label: "Kategori ticket", singular: "kategori ticket", fields: [
+    value: "ticket-categories", label: "Kategori laporan", singular: "kategori laporan", fields: [
       { name: "service_domain_id", label: "Domain layanan", kind: "select", source: "service-domains" }, code, name,
       { name: "requires_location", label: "Pelapor wajib memilih lokasi", kind: "checkbox", defaultChecked: true },
       { name: "requires_building_scope", label: "Teknisi dibatasi per gedung", kind: "checkbox", defaultChecked: true },
@@ -65,7 +66,7 @@ const entities: Array<{ value: string; label: string; singular: string; fields: 
       { name: "vendor_id", label: "Vendor", kind: "select", source: "vendors" },
       { name: "specialty", label: "Keahlian", kind: "text" },
     ],
-    note: "Teknisi internal dibuat otomatis saat Anda membuat akun dengan role Teknisi. Formulir ini untuk teknisi dari vendor.",
+    note: "Teknisi internal dibuat otomatis saat Anda membuat akun dengan peran Teknisi. Formulir ini untuk teknisi dari vendor.",
   },
 ];
 
@@ -221,7 +222,7 @@ export function MasterDataManager({ buildings, categories, revision }: {
 
   return <section className="panel overflow-hidden">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] p-5">
-      <div><h2 className="text-xl font-semibold">Data induk</h2><p className="mt-1 text-sm text-[var(--foreground-muted)]">Data tidak dihapus, hanya dinonaktifkan. Setiap perubahan dicatat dalam audit sistem.</p></div>
+      <div><h2 className="card-title text-xl"><Buildings aria-hidden="true" className="card-title-icon" size={20} />Data induk</h2><p className="mt-1 text-sm text-[var(--foreground-muted)]">Data tidak dihapus, hanya dinonaktifkan. Setiap perubahan dicatat dalam audit sistem.</p></div>
       <div><label className="sr-only" htmlFor="master-entity">Jenis data induk</label><select className="form-control max-w-56" id="master-entity" value={entity} onChange={(event) => { setRows([]); setEntity(event.target.value); setQuery(""); setRenaming(undefined); setNotice(undefined); }}>{entities.map((item) => <option value={item.value} key={item.value}>{item.label}</option>)}</select></div>
     </div>
 

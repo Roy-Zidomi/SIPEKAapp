@@ -1,5 +1,6 @@
 "use client";
 
+import { Broadcast, CalendarBlank, ClockCounterClockwise, Megaphone, type Icon } from "@phosphor-icons/react";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
@@ -163,9 +164,10 @@ function AnnouncementItem({ announcement, canManage, buildings, domains, now, vi
   </li>;
 }
 
-function Section({ title, empty, items, ...rest }: {
+function Section({ title, icon: SectionIcon, empty, items, ...rest }: {
   viewerRole: Role;
   title: string;
+  icon: Icon;
   empty: string;
   items: Announcement[];
   canManage: boolean;
@@ -175,7 +177,7 @@ function Section({ title, empty, items, ...rest }: {
   onDone: (message: string) => void;
 }) {
   return <section aria-label={title} className="panel mt-6 overflow-hidden">
-    <h2 className="border-b border-[var(--border)] p-5 text-xl font-semibold">{title}</h2>
+    <h2 className="card-title border-b border-[var(--border)] p-5 text-xl"><SectionIcon aria-hidden="true" className="card-title-icon" size={20} />{title}</h2>
     {items.length
       ? <ul className="divide-y divide-[var(--border)]">{items.map((item) => <AnnouncementItem announcement={item} key={item.id} {...rest} />)}</ul>
       : <p className="p-5 text-sm text-[var(--foreground-muted)]">{empty}</p>}
@@ -200,12 +202,12 @@ export function AnnouncementManager({ current, recent, canManage, buildings, dom
   return <div>
     {notice ? <p className="alert alert-info mt-6" role="status">{notice}</p> : null}
     {canManage ? <section aria-labelledby="announcement-new-title" className="panel mt-6 p-5 sm:p-6">
-      <h2 className="text-xl font-semibold" id="announcement-new-title">Terbitkan pengumuman</h2>
+      <h2 className="card-title text-xl" id="announcement-new-title"><Megaphone aria-hidden="true" className="card-title-icon" size={20} />Terbitkan pengumuman</h2>
       <p className="mb-5 mt-1 text-sm text-[var(--foreground-muted)]">Pengumuman tampil di setiap halaman dan pada formulir laporan, helpdesk, serta halaman ruang yang terkait. Tidak ada notifikasi atau email yang dikirim per akun.</p>
       <AnnouncementForm buildings={buildings} domains={domains} now={now} viewerRole={viewerRole} onDone={setNotice} />
     </section> : null}
-    <Section empty="Tidak ada gangguan atau pemeliharaan yang sedang berlangsung." items={active} title="Sedang berlaku" {...shared} />
-    <Section empty="Belum ada pemeliharaan terjadwal." items={upcoming} title="Akan datang" {...shared} />
-    <Section empty="Tidak ada pengumuman yang berakhir dalam 30 hari terakhir." items={recent} title="Riwayat 30 hari" {...shared} />
+    <Section empty="Tidak ada gangguan atau pemeliharaan yang sedang berlangsung." icon={Broadcast} items={active} title="Sedang berlaku" {...shared} />
+    <Section empty="Belum ada pemeliharaan terjadwal." icon={CalendarBlank} items={upcoming} title="Akan datang" {...shared} />
+    <Section empty="Tidak ada pengumuman yang berakhir dalam 30 hari terakhir." icon={ClockCounterClockwise} items={recent} title="Riwayat 30 hari" {...shared} />
   </div>;
 }

@@ -1,3 +1,5 @@
+import { Paperclip } from "@phosphor-icons/react/dist/ssr";
+
 import { formatDateTime } from "@/lib/format/datetime";
 import { labelOf } from "@/lib/labels";
 
@@ -11,7 +13,7 @@ export function AttachmentGallery({ attachments }: { attachments: ReadonlyArray<
   if (!attachments.length) return null;
   return (
     <section className="panel p-5 sm:p-6">
-      <h2 className="text-lg font-semibold">Foto lampiran</h2>
+      <h2 className="card-title text-lg"><Paperclip aria-hidden="true" className="card-title-icon" size={20} />Foto lampiran</h2>
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {attachments.map((attachment, index) => {
           const href = `/api/v1/attachments/${String(attachment.id)}/view`;

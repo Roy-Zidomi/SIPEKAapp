@@ -1,3 +1,4 @@
+import { CalendarCheck, CalendarX, Clock } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -41,20 +42,20 @@ export default async function ManageBookableResourcePage({ params }: { params: P
     </div>
 
     <section className="panel scroll-mt-6 p-5 sm:p-6" id="aturan">
-      <h2 className="text-xl font-semibold">Aturan dan jam operasional</h2>
+      <h2 className="card-title text-xl"><Clock aria-hidden="true" className="card-title-icon" size={20} />Aturan dan jam operasional</h2>
       <p className="mb-5 mt-2 text-sm text-[var(--foreground-muted)]">Pemohon melihat aturan ini saat mengajukan booking. Setiap perubahan tercatat di log aktivitas beserta alasannya.</p>
       <ResourcePolicyForm features={detail.features} hours={detail.hours} policy={resource} />
     </section>
 
     <section className="panel scroll-mt-6 p-5 sm:p-6" id="penutupan">
-      <h2 className="text-xl font-semibold">Penutupan jadwal</h2>
+      <h2 className="card-title text-xl"><CalendarX aria-hidden="true" className="card-title-icon" size={20} />Penutupan jadwal</h2>
       <p className="mb-5 mt-2 text-sm text-[var(--foreground-muted)]">Tutup ruang untuk ujian, perbaikan, atau kegiatan kampus. Selama ditutup, ruang tidak dapat dipesan dan jadwalnya menampilkan alasan penutupan. <Link className="font-semibold text-[var(--accent-strong)]" href="/app/bookings/calendar">Lihat jadwal ruang</Link></p>
       <ResourceBlackouts blackouts={detail.blackouts.map(toItem)} pastBlackouts={detail.pastBlackouts.map(toItem)} resourceId={resource.id} resourceName={resource.name} />
     </section>
 
     <section className="panel scroll-mt-6 overflow-hidden" id="booking-mendatang">
       <div className="border-b border-[var(--border)] p-5">
-        <h2 className="text-xl font-semibold">Booking mendatang</h2>
+        <h2 className="card-title text-xl"><CalendarCheck aria-hidden="true" className="card-title-icon" size={20} />Booking mendatang</h2>
         <p className="mt-1 text-sm text-[var(--foreground-muted)]">Permintaan yang menunggu, booking yang disetujui, dan yang sedang berlangsung di ruang ini.</p>
       </div>
       {detail.upcomingBookings.length ? <ul className="divide-y divide-[var(--border)]">{detail.upcomingBookings.map((booking) => <li key={booking.id}><Link className="grid gap-2 p-4 hover:bg-[var(--surface-muted)] sm:grid-cols-[16rem_1fr_auto] sm:items-center" href={`/app/bookings/${booking.id}`}>

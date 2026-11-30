@@ -1,5 +1,6 @@
 "use client";
 
+import { IdentificationCard, Image as ImageIcon, Key, UserCircle } from "@phosphor-icons/react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
@@ -186,8 +187,8 @@ export function ProfileClient({ initialProfile }: Readonly<{ initialProfile: Pro
             </div>
             <div>
               <p className="eyebrow">Identitas visual</p>
-              <h2 id="avatar-title" className="mt-2 text-xl font-semibold">Foto profil</h2>
-              <p className="mt-2 text-sm leading-6 text-[var(--foreground-muted)]">JPG, PNG, atau WebP. Maksimal 1 MB dan disimpan pada bucket privat.</p>
+              <h2 id="avatar-title" className="card-title mt-2 text-xl"><ImageIcon aria-hidden="true" className="card-title-icon" size={20} />Foto profil</h2>
+              <p className="mt-2 text-sm leading-6 text-[var(--foreground-muted)]">JPG, PNG, atau WebP. Maksimal 1 MB dan disimpan di penyimpanan privat.</p>
             </div>
           </div>
           <form className="mt-6 grid gap-4" onSubmit={uploadAvatar}>
@@ -203,7 +204,7 @@ export function ProfileClient({ initialProfile }: Readonly<{ initialProfile: Pro
 
         <section className="panel p-5 sm:p-7" aria-labelledby="identity-title">
           <p className="eyebrow">Data profil</p>
-          <h2 id="identity-title" className="mt-2 text-xl font-semibold">Nama pengguna</h2>
+          <h2 id="identity-title" className="card-title mt-2 text-xl"><IdentificationCard aria-hidden="true" className="card-title-icon" size={20} />Nama pengguna</h2>
           <form className="mt-5 grid gap-4" onSubmit={updateName}>
             <div>
               <label className="form-label" htmlFor="profile_display_name">Nama lengkap</label>
@@ -217,7 +218,7 @@ export function ProfileClient({ initialProfile }: Readonly<{ initialProfile: Pro
 
         <section className="panel p-5 sm:p-7" aria-labelledby="password-title">
           <p className="eyebrow">Keamanan</p>
-          <h2 id="password-title" className="mt-2 text-xl font-semibold">Ganti kata sandi</h2>
+          <h2 id="password-title" className="card-title mt-2 text-xl"><Key aria-hidden="true" className="card-title-icon" size={20} />Ganti kata sandi</h2>
           <p className="mt-2 text-sm leading-6 text-[var(--foreground-muted)]">Gunakan minimal 12 karakter dengan huruf besar, huruf kecil, angka, dan simbol.</p>
           <form className="mt-5 grid gap-4" onSubmit={updatePassword}>
             <div>
@@ -238,17 +239,17 @@ export function ProfileClient({ initialProfile }: Readonly<{ initialProfile: Pro
       <aside className="panel overflow-hidden lg:sticky lg:top-6" aria-labelledby="account-title">
         <div className="border-b border-[var(--border)] p-5 sm:p-6">
           <p className="eyebrow">Informasi akun</p>
-          <h2 id="account-title" className="mt-2 text-xl font-semibold">{profile.display_name}</h2>
+          <h2 id="account-title" className="card-title mt-2 text-xl"><UserCircle aria-hidden="true" className="card-title-icon" size={20} />{profile.display_name}</h2>
           <p className="mt-1 break-all text-sm text-[var(--foreground-muted)]">{profile.email}</p>
         </div>
         <dl className="detail-grid p-5 sm:p-6">
-          <div><dt>Role</dt><dd>{roleLabels[profile.role]}</dd></div>
+          <div><dt>Peran</dt><dd>{roleLabels[profile.role]}</dd></div>
           <div><dt>Status akun</dt><dd><span className={`badge ${profile.is_active ? "badge-success" : "badge-danger"}`}>{profile.is_active ? "Aktif" : "Nonaktif"}</span></dd></div>
           <div><dt>Terdaftar sejak</dt><dd>{formatLongDate(profile.created_at)}</dd></div>
           <div><dt>Terakhir diperbarui</dt><dd>{formatLongDate(profile.updated_at)}</dd></div>
           <div><dt>ID pengguna</dt><dd className="break-all font-mono text-xs">{profile.id}</dd></div>
         </dl>
-        <p className="border-t border-[var(--border)] p-5 text-xs leading-5 text-[var(--foreground-muted)] sm:p-6">Email, role, dan status akun hanya dapat diubah melalui pengelola sistem.</p>
+        <p className="border-t border-[var(--border)] p-5 text-xs leading-5 text-[var(--foreground-muted)] sm:p-6">Email, peran, dan status akun hanya dapat diubah melalui Administrator.</p>
       </aside>
       {confirmDialog}
     </div>

@@ -1,3 +1,4 @@
+import type { Icon } from "@phosphor-icons/react";
 import Link from "next/link";
 
 import { analyticsPeriods, type AnalyticsPeriod, type CountItem, type DailyPoint } from "@/modules/analytics/domain";
@@ -18,15 +19,19 @@ export function PeriodTabs({ current, basePath }: { current: AnalyticsPeriod; ba
   </nav>;
 }
 
-export function StatTile({ label, value, hint, href }: { label: string; value: string | number; hint?: string; href?: string }) {
+/** One figure with its label and an optional line of context; the icon names what is counted. */
+export function StatTile({ label, value, hint, href, icon: IconComponent }: { label: string; value: string | number; hint?: string; href?: string; icon?: Icon }) {
   const content = <>
-    <p className="metric-label">{label}</p>
-    <p className="mt-2 text-2xl font-semibold tracking-[-0.03em]">{value}</p>
-    {hint ? <p className="mt-1 text-xs text-[var(--foreground-muted)]">{hint}</p> : null}
+    <div className="metric-card-head">
+      <p className="metric-label">{label}</p>
+      {IconComponent ? <span aria-hidden="true" className="icon-chip"><IconComponent size={18} /></span> : null}
+    </div>
+    <p className="metric-value">{value}</p>
+    {hint ? <p className="metric-hint">{hint}</p> : null}
   </>;
   return href
-    ? <Link className="bg-[var(--surface)] p-5 transition-colors hover:bg-[var(--surface-muted)]" href={href}>{content}</Link>
-    : <div className="bg-[var(--surface)] p-5">{content}</div>;
+    ? <Link className="metric-card" href={href}>{content}</Link>
+    : <div className="metric-card">{content}</div>;
 }
 
 /** Horizontal bars scaled to the largest value in the list. */

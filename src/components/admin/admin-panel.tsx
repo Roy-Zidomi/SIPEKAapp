@@ -1,5 +1,6 @@
 "use client";
 
+import { UserPlus, UsersThree } from "@phosphor-icons/react";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import { MasterDataManager } from "@/components/admin/master-data-manager";
@@ -79,7 +80,7 @@ function ResetPasswordDialog({ user, onReset, onClose }: { user: UserRow; onRese
       <p className="text-sm leading-6">Berikan langsung kepada {user.display_name}, bukan lewat grup atau kanal umum. Kata sandi lamanya sudah tidak berlaku, dan saat masuk ia langsung diminta membuat kata sandi baru.</p>
       <p className="break-all rounded-[var(--radius-control)] bg-[var(--surface-muted)] px-3 py-2.5 font-mono text-sm">{user.email}<br />{password}</p>
       <div className="flex flex-wrap justify-end gap-2">
-        <button className="button button-secondary" type="button" onClick={() => navigator.clipboard.writeText(password)}>Salin password</button>
+        <button className="button button-secondary" type="button" onClick={() => navigator.clipboard.writeText(password)}>Salin kata sandi</button>
         <button className="button button-primary" type="button" onClick={close}>Selesai</button>
       </div>
     </div> : <form aria-label={`Reset kata sandi ${user.display_name}`} className="mt-3 grid gap-4" onSubmit={submit}>
@@ -171,15 +172,15 @@ export function AdminPanel({ currentUserId }: { currentUserId: string }) {
 
   return <div className="grid gap-6">
     {error ? <p className="alert alert-error" role="alert">{error}</p> : null}
-    {credential ? <div className="alert alert-warning" role="status"><strong>Simpan sekarang—hanya ditampilkan sekali.</strong><p className="mt-2 font-mono text-xs">{credential.email}<br />{credential.password}</p><button className="button button-secondary mt-3" type="button" onClick={() => navigator.clipboard.writeText(credential.password)}>Salin password</button></div> : null}
+    {credential ? <div className="alert alert-warning" role="status"><strong>Simpan sekarang—hanya ditampilkan sekali.</strong><p className="mt-2 font-mono text-xs">{credential.email}<br />{credential.password}</p><button className="button button-secondary mt-3" type="button" onClick={() => navigator.clipboard.writeText(credential.password)}>Salin kata sandi</button></div> : null}
 
     <section className="panel p-5 sm:p-6">
-      <h2 className="text-xl font-semibold">Buat akun</h2>
+      <h2 className="card-title text-xl"><UserPlus aria-hidden="true" className="card-title-icon" size={20} />Buat akun</h2>
       <form className="mt-5 grid gap-4" onSubmit={createUser}>
         <div className="grid gap-3 sm:grid-cols-2">
           <input aria-label="Nama tampilan" className="form-control" name="display_name" required placeholder="Nama tampilan" />
           <input aria-label="Email" className="form-control" name="email" type="email" required placeholder="Email" />
-          <select aria-label="Role" className="form-control" name="role" value={role} onChange={(event) => setRole(event.target.value)}>
+          <select aria-label="Peran" className="form-control" name="role" value={role} onChange={(event) => setRole(event.target.value)}>
             <option value="REPORTER">Pelapor</option><option value="COORDINATOR">Koordinator</option><option value="TECHNICIAN">Teknisi</option><option value="ADMIN">Administrator</option>
           </select>
         </div>
@@ -193,14 +194,14 @@ export function AdminPanel({ currentUserId }: { currentUserId: string }) {
 
     <section className="panel overflow-hidden">
       <div className="grid gap-3 border-b border-[var(--border)] p-5">
-        <h2 className="text-xl font-semibold">Akun aplikasi</h2>
+        <h2 className="card-title text-xl"><UsersThree aria-hidden="true" className="card-title-icon" size={20} />Akun aplikasi</h2>
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_10rem]">
           <div><label className="sr-only" htmlFor="user-search">Cari akun</label><input className="form-control" id="user-search" onChange={(event) => setUserFilter((current) => ({ ...current, q: event.target.value }))} placeholder="Cari nama atau email" type="search" value={userFilter.q} /></div>
-          <div><label className="sr-only" htmlFor="user-role-filter">Filter role</label><select className="form-control" id="user-role-filter" onChange={(event) => setUserFilter((current) => ({ ...current, role: event.target.value }))} value={userFilter.role}><option value="">Semua role</option>{Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
+          <div><label className="sr-only" htmlFor="user-role-filter">Filter peran</label><select className="form-control" id="user-role-filter" onChange={(event) => setUserFilter((current) => ({ ...current, role: event.target.value }))} value={userFilter.role}><option value="">Semua peran</option>{Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
           <div><label className="sr-only" htmlFor="user-status-filter">Filter status</label><select className="form-control" id="user-status-filter" onChange={(event) => setUserFilter((current) => ({ ...current, status: event.target.value }))} value={userFilter.status}><option value="">Semua status</option><option value="active">Aktif</option><option value="inactive">Nonaktif</option></select></div>
         </div>
       </div>
-      {users.length ? <div className="overflow-x-auto"><table className="data-table"><thead><tr><th>Pengguna</th><th>Role</th><th>Status</th><th>Aksi</th></tr></thead><tbody>{users.map((user) => <tr key={user.id}>
+      {users.length ? <div className="overflow-x-auto"><table className="data-table"><thead><tr><th>Pengguna</th><th>Peran</th><th>Status</th><th>Aksi</th></tr></thead><tbody>{users.map((user) => <tr key={user.id}>
         <td><strong>{user.display_name}</strong><br /><span>{user.email}</span></td>
         <td>{labelOf(roleLabels, user.role)}</td>
         <td><span className={`badge ${user.is_active ? "badge-success" : "badge-danger"}`}>{user.is_active ? "Aktif" : "Nonaktif"}</span>{user.must_change_password ? <span className="mt-1 block">Wajib ganti kata sandi</span> : null}</td>

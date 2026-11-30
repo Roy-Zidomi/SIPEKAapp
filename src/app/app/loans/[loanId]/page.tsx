@@ -1,3 +1,4 @@
+import { ClockCounterClockwise, Package, Toolbox } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -65,7 +66,7 @@ export default async function LoanDetailPage({ params, searchParams }: { params:
           </section>
 
           <section className="panel overflow-hidden">
-            <div className="border-b border-[var(--border)] p-5"><h2 className="text-xl font-semibold">Alat diminta</h2></div>
+            <div className="border-b border-[var(--border)] p-5"><h2 className="card-title text-xl"><Package aria-hidden="true" className="card-title-icon" size={20} />Alat diminta</h2></div>
             <ul className="divide-y divide-[var(--border)]">
               {result.items.map((item) => (
                 <li className="flex items-center justify-between gap-4 p-4" key={String(item.id)}>
@@ -81,7 +82,7 @@ export default async function LoanDetailPage({ params, searchParams }: { params:
 
           {result.allocations.length ? (
             <section className="panel overflow-hidden">
-              <div className="border-b border-[var(--border)] p-5"><h2 className="text-xl font-semibold">Aset dialokasikan</h2></div>
+              <div className="border-b border-[var(--border)] p-5"><h2 className="card-title text-xl"><Toolbox aria-hidden="true" className="card-title-icon" size={20} />Aset dialokasikan</h2></div>
               <ul className="divide-y divide-[var(--border)]">
                 {result.allocations.map((item) => (
                   <li className="p-4" key={String(item.id)}>
@@ -102,7 +103,7 @@ export default async function LoanDetailPage({ params, searchParams }: { params:
           ) : null}
 
           <section className="panel overflow-hidden">
-            <div className="border-b border-[var(--border)] p-5"><h2 className="text-xl font-semibold">Riwayat</h2></div>
+            <div className="border-b border-[var(--border)] p-5"><h2 className="card-title text-xl"><ClockCounterClockwise aria-hidden="true" className="card-title-icon" size={20} />Riwayat</h2></div>
             <ol className="divide-y divide-[var(--border)]">
               {result.events.map((event) => (
                 <li className="p-4" key={String(event.id)}>

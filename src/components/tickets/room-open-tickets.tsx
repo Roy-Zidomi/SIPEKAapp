@@ -1,5 +1,6 @@
 "use client";
 
+import { ClipboardText } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
@@ -52,7 +53,7 @@ export function RoomOpenTickets({ roomId }: { roomId: string }) {
   if (!items.length) return null;
   const shown = showAll ? items : items.slice(0, collapsedCount);
   return <section aria-labelledby="room-open-title" className="rounded-[var(--radius-control)] border border-[var(--warning-border)] bg-[var(--warning-soft)] p-4">
-    <h2 className="font-semibold text-[var(--warning-text)]" id="room-open-title">Sudah ada {items.length} laporan aktif di ruangan ini</h2>
+    <h2 className="card-title text-[var(--warning-text)]" id="room-open-title"><ClipboardText aria-hidden="true" className="card-title-icon" size={18} />Sudah ada {items.length} laporan aktif di ruangan ini</h2>
     <p className="mt-1 text-sm text-[var(--warning-text)]">Bila masalahnya sama, pilih <strong>Saya juga mengalami</strong>. Anda akan menerima kabar perkembangannya tanpa membuat laporan baru.</p>
     <ul className="mt-3 grid gap-2">
       {shown.map((ticket) => <li className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] bg-[var(--surface)] p-3" key={ticket.id}>

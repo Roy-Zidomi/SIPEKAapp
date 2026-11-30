@@ -1,26 +1,37 @@
 "use client";
 
-import { Desktop, MoonStars, Sun } from "@phosphor-icons/react";
-import { useId } from "react";
+import { MoonStars, Sun } from "@phosphor-icons/react";
+import { useId, useSyncExternalStore } from "react";
 
 import { useTheme } from "@/components/theme/theme-provider";
-import type { ThemeChoice } from "@/lib/theme";
 
-const options: Array<{ value: ThemeChoice; label: string; hint: string; Icon: typeof Sun }> = [
-  { value: "light", label: "Terang", hint: "Selalu tampilan terang", Icon: Sun },
-  { value: "dark", label: "Gelap", hint: "Selalu tampilan gelap", Icon: MoonStars },
-  { value: "system", label: "Sistem", hint: "Ikuti pengaturan perangkat", Icon: Desktop },
-];
+const darkQuery = "(prefers-color-scheme: dark)";
 
-/** Light, dark or the device's setting; remembered on this device. */
+function subscribe(onChange: () => void) {
+  const media = window.matchMedia(darkQuery);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+const options = [
+  { value: "light", label: "Terang", Icon: Sun },
+  { value: "dark", label: "Gelap", Icon: MoonStars },
+] as const;
+
+/**
+ * Light or dark, remembered on this device. Until someone picks one, the page
+ * follows the device setting, and the switch shows whichever is in effect.
+ */
 export function ThemeSwitch() {
   const { theme, setTheme } = useTheme();
   const name = useId();
+  const deviceDark = useSyncExternalStore(subscribe, () => window.matchMedia(darkQuery).matches, () => false);
+  const shown = theme === "system" ? (deviceDark ? "dark" : "light") : theme;
   return <fieldset className="theme-switch">
     <legend className="sr-only">Tema tampilan</legend>
-    {options.map(({ value, label, hint, Icon }) => <label className="theme-option" key={value} title={hint}>
-      <input checked={theme === value} className="sr-only" name={name} type="radio" value={value} onChange={() => setTheme(value)} />
-      <Icon aria-hidden="true" size={16} weight="bold" />
+    {options.map(({ value, label, Icon }) => <label className="theme-option" key={value} title={`Tampilan ${label.toLowerCase()}`}>
+      <input checked={shown === value} className="sr-only" name={name} type="radio" value={value} onChange={() => setTheme(value)} />
+      <Icon aria-hidden="true" size={16} />
       <span>{label}</span>
     </label>)}
   </fieldset>;

@@ -1,3 +1,5 @@
+import { Alarm } from "@phosphor-icons/react/dist/ssr";
+
 import type { LoanReminderMonitoring } from "@/modules/loans/reminder-monitoring";
 import { formatDateTime } from "@/lib/format/datetime";
 
@@ -16,13 +18,13 @@ export function LoanReminderMonitor({ data }: { data: LoanReminderMonitoring }) 
   const lastRun = data.recentRuns[0] ?? null;
   const health = healthPresentation[data.health];
   const warning = data.health === "WAITING"
-    ? "Belum ada riwayat eksekusi. Cron pertama setelah deployment akan mengisi panel ini."
+    ? "Belum ada riwayat eksekusi. Panel ini terisi setelah Vercel Cron berjalan untuk pertama kali."
     : lastRun?.status === "FAILED"
       ? `Eksekusi terakhir gagal dengan kode ${lastRun.errorCode ?? "INTERNAL_ERROR"}. Periksa log fungsi Vercel.`
       : lastRun?.push?.deferred
-        ? "Inbox berhasil diproses, tetapi pengiriman Web Push ditunda. Job berikutnya akan mencoba outbox lagi."
+        ? "Notifikasi di aplikasi berhasil diproses, tetapi pengiriman Web Push ditunda. Eksekusi berikutnya akan mencoba mengirim ulang."
         : lastRun?.email?.deferred
-          ? "Inbox berhasil diproses, tetapi pengiriman email ditunda. Job berikutnya akan mencoba outbox lagi."
+          ? "Notifikasi di aplikasi berhasil diproses, tetapi pengiriman email ditunda. Eksekusi berikutnya akan mencoba mengirim ulang."
           : data.stale
             ? `Belum ada eksekusi berhasil dalam ${data.healthyWithinHours} jam. Periksa Vercel Cron dan CRON_SECRET.`
             : null;
@@ -31,7 +33,7 @@ export function LoanReminderMonitor({ data }: { data: LoanReminderMonitoring }) 
     <section className="panel mt-6 overflow-hidden" aria-labelledby="loan-reminder-monitor-title">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] p-5">
         <div>
-          <h2 className="text-xl font-semibold" id="loan-reminder-monitor-title">Otomasi pengingat</h2>
+          <h2 className="card-title text-xl" id="loan-reminder-monitor-title"><Alarm aria-hidden="true" className="card-title-icon" size={20} />Otomasi pengingat</h2>
           <p className="mt-1 text-sm text-[var(--foreground-muted)]">
             Ringkasan aman tanpa nama peminjam, tujuan, alamat email, endpoint, atau kunci perangkat.
           </p>
@@ -61,7 +63,7 @@ export function LoanReminderMonitor({ data }: { data: LoanReminderMonitoring }) 
       </dl>
 
       <div className="border-t border-[var(--border)] p-5">
-        <h3 className="font-semibold">Kondisi outbox Web Push</h3>
+        <h3 className="font-semibold">Antrean pengiriman Web Push</h3>
         <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div><dt className="text-sm text-[var(--foreground-muted)]">Menunggu</dt><dd className="mt-1 text-lg font-semibold">{data.deliveries.pending}</dd></div>
           <div><dt className="text-sm text-[var(--foreground-muted)]">Sedang diproses</dt><dd className="mt-1 text-lg font-semibold">{data.deliveries.processing}</dd></div>
@@ -70,13 +72,13 @@ export function LoanReminderMonitor({ data }: { data: LoanReminderMonitoring }) 
         </dl>
         {lastRun?.push && !lastRun.push.configured ? (
           <p className="mt-4 text-sm text-[var(--foreground-muted)]">
-            Web Push belum dikonfigurasi. Notifikasi inbox tetap aktif dan menjadi sumber utama.
+            Web Push belum dikonfigurasi. Notifikasi di aplikasi tetap aktif dan menjadi sumber utama.
           </p>
         ) : null}
       </div>
 
       <div className="border-t border-[var(--border)] p-5">
-        <h3 className="font-semibold">Kondisi outbox email</h3>
+        <h3 className="font-semibold">Antrean pengiriman email</h3>
         <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div><dt className="text-sm text-[var(--foreground-muted)]">Menunggu</dt><dd className="mt-1 text-lg font-semibold">{data.email.pending}</dd></div>
           <div><dt className="text-sm text-[var(--foreground-muted)]">Sedang diproses</dt><dd className="mt-1 text-lg font-semibold">{data.email.processing}</dd></div>
@@ -85,7 +87,7 @@ export function LoanReminderMonitor({ data }: { data: LoanReminderMonitoring }) 
         </dl>
         {data.email.state === "OFF" ? (
           <p className="mt-4 text-sm text-[var(--foreground-muted)]">
-            Email belum dikonfigurasi. Isi variable <code>SMTP_*</code> di Vercel agar pengguna dapat mengaktifkan notifikasi email.
+            Email belum dikonfigurasi. Isi variabel <code>SMTP_*</code> di Vercel agar pengguna dapat mengaktifkan notifikasi email.
           </p>
         ) : null}
         {data.email.state === "INVALID" ? (

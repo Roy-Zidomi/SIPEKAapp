@@ -1,3 +1,4 @@
+import { Megaphone } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 
 import { AnnouncementTicketLink } from "@/components/announcements/announcement-ticket";
@@ -52,7 +53,7 @@ export function KnownIssues({ items, intro, viewerRole }: { items: Announcement[
   if (!items.length) return null;
   return <section aria-label="Gangguan yang sudah diketahui" className="alert alert-warning grid gap-3">
     <div>
-      <h3 className="font-semibold">Gangguan dan pemeliharaan yang sudah diketahui</h3>
+      <h3 className="card-title"><Megaphone aria-hidden="true" className="card-title-icon" size={18} />Gangguan dan pemeliharaan yang sudah diketahui</h3>
       <p className="mt-1 text-sm">{intro ?? "Bila masalah Anda sama dengan salah satu di bawah ini, tim sudah menanganinya dan Anda tidak perlu melapor lagi."}</p>
     </div>
     <ul className="grid gap-2">

@@ -1,5 +1,6 @@
 "use client";
 
+import { Lightning } from "@phosphor-icons/react";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
@@ -40,7 +41,7 @@ export function BookingActions({ bookingId, role, status, version }: { bookingId
   if (terminal) return notice ? <p className="alert alert-info" role="status">{notice}</p> : null;
 
   return <section className="panel p-5">
-    <h2 className="text-lg font-semibold">Tindakan booking</h2>
+    <h2 className="card-title text-lg"><Lightning aria-hidden="true" className="card-title-icon" size={20} />Tindakan booking</h2>
     {error ? <p className="alert alert-error mt-4" role="alert">{error}</p> : null}
     {notice ? <p className="alert alert-info mt-4" role="status">{notice}</p> : null}
     <div className="mt-4 grid gap-4">
