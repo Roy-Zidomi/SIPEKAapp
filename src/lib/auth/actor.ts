@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import { ApiError } from "@/lib/http/api-error";
-import { database } from "@/lib/db/client";
+import { withDatabaseRetry } from "@/lib/db/client";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { roles, type Role } from "@/modules/tickets/domain";
 
@@ -22,8 +22,7 @@ function isRole(value: string): value is Role {
 }
 
 async function profileFor(user: User): Promise<Actor> {
-  const sql = database();
-  const rows = await sql<
+  const rows = await withDatabaseRetry((sql) => sql<
     Array<{
       id: string;
       display_name: string;
@@ -38,7 +37,7 @@ async function profileFor(user: User): Promise<Actor> {
     join app.roles r on r.id = u.role_id
     where u.id = ${user.id}
     limit 1
-  `;
+  `);
   const profile = rows[0];
   if (!profile || !profile.is_active || !isRole(profile.role)) {
     throw new ApiError(403, "ACCOUNT_NOT_READY", "Akun belum aktif atau profil belum siap.");

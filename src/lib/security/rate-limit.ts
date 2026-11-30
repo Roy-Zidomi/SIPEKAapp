@@ -3,13 +3,12 @@ import "server-only";
 import { createHmac } from "node:crypto";
 
 import { serverEnv } from "@/lib/config/env";
-import { database } from "@/lib/db/client";
+import { withDatabaseRetry } from "@/lib/db/client";
 import { ApiError } from "@/lib/http/api-error";
 
 export async function enforceRateLimit(scope: string, action: string, limit: number, windowSeconds: number) {
   const hash = createHmac("sha256", serverEnv().RATE_LIMIT_HASH_SECRET).update(scope).digest("hex");
-  const sql = database();
-  const count = await sql.begin(async (tx) => {
+  const count = await withDatabaseRetry((sql) => sql.begin(async (tx) => {
     await tx`set local role fixflow_runtime`;
     await tx`delete from app.rate_limit_buckets where key_hash = ${hash} and action = ${action} and expires_at < clock_timestamp()`;
     const rows = await tx<Array<{ request_count: number }>>`
@@ -25,7 +24,7 @@ export async function enforceRateLimit(scope: string, action: string, limit: num
       returning request_count
     `;
     return rows[0].request_count;
-  });
+  }));
   if (Number(count) > limit) throw new ApiError(429, "RATE_LIMITED", "Terlalu banyak permintaan. Coba kembali beberapa saat lagi.");
 }
 
