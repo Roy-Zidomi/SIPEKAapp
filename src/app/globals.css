@@ -1490,3 +1490,5 @@ textarea {
   .bell-panel { position: fixed; top: 3.75rem; right: 0.75rem; left: 0.75rem; width: auto; max-height: calc(100dvh - 5rem); }
 }
 @media print { .app-topbar, .bell { display: none !important; } }
+/* Narrow phones: the bell needs the room; the role is in the menu and on the profile page. */
+@media (max-width: 419px) { .mobile-header .status-chip { display: none; } }
