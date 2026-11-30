@@ -9,7 +9,7 @@ import { pushSubscriptionSchema, revokePushSubscriptionSchema } from "@/modules/
 export async function POST(request: Request) {
   return handleApi(request, async (requestId) => {
     const actor = await requireActor();
-    if (!pushConfiguration()) throw new ApiError(503, "PUSH_NOT_CONFIGURED", "Push notification belum dikonfigurasi server.");
+    if (!pushConfiguration()) throw new ApiError(503, "PUSH_NOT_CONFIGURED", "Server belum dikonfigurasi untuk mengirim notifikasi push.");
     const input = pushSubscriptionSchema.parse(await request.json());
     const expiresAt = input.expiration_time ? new Date(input.expiration_time) : null;
     const rows = await withActorTransaction(actor, (tx) => tx<Array<{ id: string }>>`
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
       where push_subscriptions.user_id = ${actor.id}
       returning id
     `);
-    if (!rows[0]) throw new ApiError(409, "PUSH_SUBSCRIPTION_CONFLICT", "Subscription browser terhubung ke akun lain. Keluar lalu aktifkan kembali.");
+    if (!rows[0]) throw new ApiError(409, "PUSH_SUBSCRIPTION_CONFLICT", "Notifikasi push di browser ini terhubung ke akun lain. Keluar lalu aktifkan kembali.");
     return apiSuccess(rows[0], 201, requestId);
   }, { csrf: true });
 }

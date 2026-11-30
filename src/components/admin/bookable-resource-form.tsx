@@ -32,11 +32,11 @@ export function BookableResourceForm({ rooms, features }: { rooms: Option[]; fea
         lead_time_minutes: Number(form.get("lead_time_minutes")),
         feature_ids: form.getAll("feature_ids"),
       });
-      setSuccess("Resource booking berhasil dibuat.");
+      setSuccess("Ruang booking berhasil dibuat.");
       formElement.reset();
       router.refresh();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Resource gagal dibuat.");
+      setError(caught instanceof Error ? caught.message : "Ruang booking gagal dibuat.");
     } finally {
       setPending(false);
     }
@@ -48,14 +48,14 @@ export function BookableResourceForm({ rooms, features }: { rooms: Option[]; fea
     <div className="grid gap-4 sm:grid-cols-2">
       <div><label className="form-label" htmlFor="resource-room">Ruangan</label><select className="form-control" id="resource-room" name="room_id" required><option value="">Pilih ruangan</option>{rooms.map((room) => <option key={room.id} value={room.id}>{room.name} ({room.code})</option>)}</select></div>
       <div><label className="form-label" htmlFor="resource-type">Jenis</label><select className="form-control" id="resource-type" name="resource_type"><option value="ROOM">Ruangan</option><option value="LAB">Laboratorium</option></select></div>
-      <div><label className="form-label" htmlFor="resource-code">Kode resource</label><input className="form-control" id="resource-code" name="code" required placeholder="BOOK-TULT-101" /></div>
-      <div><label className="form-label" htmlFor="resource-name">Nama resource</label><input className="form-control" id="resource-name" name="name" required placeholder="Ruang Kolaborasi TULT 101" /></div>
+      <div><label className="form-label" htmlFor="resource-code">Kode ruang booking</label><input className="form-control" id="resource-code" name="code" required placeholder="BOOK-TULT-101" /></div>
+      <div><label className="form-label" htmlFor="resource-name">Nama ruang booking</label><input className="form-control" id="resource-name" name="name" required placeholder="Ruang Kolaborasi TULT 101" /></div>
       <div><label className="form-label" htmlFor="resource-capacity">Kapasitas</label><input className="form-control" defaultValue="20" id="resource-capacity" min="1" name="capacity" required type="number" /></div>
-      <div><label className="form-label" htmlFor="resource-lead">Lead time (menit)</label><input className="form-control" defaultValue="60" id="resource-lead" min="0" name="lead_time_minutes" required type="number" /></div>
+      <div><label className="form-label" htmlFor="resource-lead">Diajukan paling lambat (menit sebelum mulai)</label><input className="form-control" defaultValue="60" id="resource-lead" min="0" name="lead_time_minutes" required type="number" /></div>
       <div><label className="form-label" htmlFor="resource-min-duration">Durasi minimum</label><input className="form-control" defaultValue="30" id="resource-min-duration" min="15" name="min_duration_minutes" required type="number" /></div>
       <div><label className="form-label" htmlFor="resource-max-duration">Durasi maksimum</label><input className="form-control" defaultValue="240" id="resource-max-duration" min="30" name="max_duration_minutes" required type="number" /></div>
     </div>
     <fieldset className="rounded-[var(--radius-control)] border border-[var(--border)] p-4"><legend className="px-1 font-semibold">Fitur</legend><div className="mt-2 grid gap-2 sm:grid-cols-2">{features.map((feature) => <label className="flex items-center gap-2 text-sm" key={feature.id}><input name="feature_ids" type="checkbox" value={feature.id} /> {feature.name}</label>)}</div></fieldset>
-    <button className="button button-primary justify-self-start" disabled={pending} type="submit">{pending ? "Menyimpan..." : "Buat resource"}</button>
+    <button className="button button-primary justify-self-start" disabled={pending} type="submit">{pending ? "Menyimpan..." : "Tambah ruang booking"}</button>
   </form>;
 }

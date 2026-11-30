@@ -39,7 +39,7 @@ export default async function ActivityLogPage({ searchParams }: { searchParams: 
       <div><label className="form-label" htmlFor="activity-from">Dari tanggal</label><input className="form-control" defaultValue={filters.from ?? ""} id="activity-from" name="from" type="date" /></div>
       <div><label className="form-label" htmlFor="activity-to">Sampai tanggal</label><input className="form-control" defaultValue={filters.to ?? ""} id="activity-to" name="to" type="date" /></div>
       <div><label className="form-label" htmlFor="activity-q">Pelaku</label><input className="form-control" defaultValue={filters.q ?? ""} id="activity-q" maxLength={100} name="q" placeholder="Nama, email, atau Sistem" type="search" /></div>
-      <div className="flex gap-2"><button className="button button-secondary" type="submit">Terapkan</button>{hasFilters ? <Link className="button button-secondary" href="/app/admin/activity">Reset</Link> : null}</div>
+      <div className="flex gap-2"><button className="button button-secondary" type="submit">Terapkan</button>{hasFilters ? <Link className="button button-secondary" href="/app/admin/activity">Hapus filter</Link> : null}</div>
     </form>
 
     <div className="panel mt-4 overflow-hidden">
@@ -49,7 +49,7 @@ export default async function ActivityLogPage({ searchParams }: { searchParams: 
         const details = entry.safe_changes && Object.keys(entry.safe_changes).length ? JSON.stringify(entry.safe_changes, null, 2) : null;
         return <li className="grid gap-2 p-4 lg:grid-cols-[11rem_14rem_minmax(0,1fr)]" key={entry.id}>
           <p className="text-sm font-semibold">{formatDateTime(entry.created_at)}</p>
-          <p className="text-sm">{entry.actor_name ?? "Sistem"}<br /><span className="text-xs text-[var(--foreground-muted)]">{entry.actor_role ? labelOf(roleLabels, entry.actor_role) : "Job otomatis"}</span></p>
+          <p className="text-sm">{entry.actor_name ?? "Sistem"}<br /><span className="text-xs text-[var(--foreground-muted)]">{entry.actor_role ? labelOf(roleLabels, entry.actor_role) : "Proses otomatis"}</span></p>
           <div className="min-w-0">
             <p className="font-semibold">{activityLabel(entry.action)}{category ? <span className="status-chip ml-2 align-middle">{activityCategories[category]}</span> : null}</p>
             <p className="mt-1 text-sm text-[var(--foreground-muted)]">{activityResourceLabel(entry.resource_type)}{" "}{href ? <Link className="font-mono text-xs font-semibold text-[var(--accent-strong)]" href={href}>{entry.resource_id.slice(0, 8)}</Link> : <span className="font-mono text-xs">{entry.resource_id.length > 12 ? entry.resource_id.slice(0, 8) : entry.resource_id}</span>}</p>

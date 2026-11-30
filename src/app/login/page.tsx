@@ -24,7 +24,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </p>
         <div className="mt-8 grid max-w-lg gap-3 text-sm text-[var(--foreground-muted)] sm:grid-cols-3">
           <p className="border-l-2 border-[var(--accent)] pl-3">Laporan terstruktur</p>
-          <p className="border-l-2 border-[var(--accent)] pl-3">Assignment berperiode</p>
+          <p className="border-l-2 border-[var(--accent)] pl-3">Penugasan berperiode</p>
           <p className="border-l-2 border-[var(--accent)] pl-3">Penutupan terverifikasi</p>
         </div>
       </section>
@@ -35,7 +35,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         {next?.startsWith("/app/readiness/") ? <p className="alert alert-info mb-5" role="status">Masuk untuk melihat status ruang yang Anda pindai dan melaporkan masalah di sana.</p> : null}
         {!configured ? (
           <div className="alert alert-warning" role="status">
-            Environment Supabase belum dikonfigurasi. Lihat <code>.env.example</code> sebelum mencoba login.
+            Variabel lingkungan Supabase belum dikonfigurasi. Lihat <code>.env.example</code> sebelum mencoba masuk.
           </div>
         ) : (
           <LoginForm next={next} />

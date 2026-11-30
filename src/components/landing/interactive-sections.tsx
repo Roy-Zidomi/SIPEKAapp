@@ -33,7 +33,7 @@ const workflowSteps = [
     stepNumber: "02",
     status: "ASSIGNED",
     title: "Penilaian & Penugasan",
-    desc: "Koordinator menilai keparahan, menetapkan prioritas (Low s/d Critical), dan menugaskan teknisi internal atau vendor.",
+    desc: "Koordinator menilai keparahan, menetapkan prioritas (Rendah s/d Kritis), dan menugaskan teknisi internal atau vendor.",
     actor: "Koordinator Fasilitas",
     keyRule: "Tepat satu penugasan aktif untuk mencegah duplikasi penanganan di lapangan",
     icon: UserFocus,
@@ -43,9 +43,9 @@ const workflowSteps = [
     stepNumber: "03",
     status: "IN_PROGRESS",
     title: "Eksekusi & Catatan Kerja",
-    desc: "Teknisi tiba di lokasi, mulai perbaikan, mencatat log kerja berkala, dan melaporkan kendala suku cadang jika tertahan.",
+    desc: "Teknisi tiba di lokasi, mulai perbaikan, menulis catatan pekerjaan secara berkala, dan melaporkan kendala suku cadang jika tertahan.",
     actor: "Teknisi Internal / Vendor",
-    keyRule: "Seluruh catatan progres bersifat append-only dan tidak dapat dimanipulasi",
+    keyRule: "Seluruh catatan progres hanya dapat ditambah, tidak dapat diubah atau dihapus",
     icon: Wrench,
   },
   {
@@ -53,9 +53,9 @@ const workflowSteps = [
     stepNumber: "04",
     status: "CLOSED",
     title: "Verifikasi & Penutupan",
-    desc: "Hasil uji fungsi dipastikan normal di lokasi sebelum koordinator menyetujui tiket untuk ditutup secara permanen.",
+    desc: "Hasil uji fungsi dipastikan normal di lokasi sebelum koordinator menyetujui laporan untuk ditutup secara permanen.",
     actor: "Koordinator Fasilitas",
-    keyRule: "Wajib verifikasi lapangan (ACCEPTED); tiket tidak bisa ditutup sepihak",
+    keyRule: "Hasil wajib diterima pada verifikasi lapangan; laporan tidak bisa ditutup sepihak",
     icon: CheckCircle,
   },
 ] as const;
@@ -277,7 +277,7 @@ const faqItems = [
     id: "faq-2",
     question: "Bagaimana jika fasilitas yang rusak sangat mendesak atau berbahaya?",
     answer:
-      "Saat membuat laporan, pelapor dapat mencentang indikator 'Urgensi Mendesak'. Laporan tersebut akan otomatis ditandai di antrean koordinator dan diberi prioritas CRITICAL untuk penanganan teknisi sesegera mungkin.",
+      "Saat membuat laporan, pelapor dapat mencentang 'Terindikasi mendesak' dan menjelaskan bahayanya. Koordinator menentukan prioritas akhir saat triage; laporan berprioritas Kritis ditangani teknisi sesegera mungkin.",
   },
   {
     id: "faq-3",
@@ -295,13 +295,13 @@ const faqItems = [
     id: "faq-5",
     question: "Apa yang terjadi jika perbaikan teknisi belum tuntas atau rusak kembali?",
     answer:
-      "SIPEKA memiliki tahap verifikasi ketat. Jika hasil perbaikan dinilai belum memuaskan oleh koordinator, tiket tidak akan ditutup melainkan dikembalikan (RETURNED) ke teknisi untuk dikerjakan ulang hingga tuntas dan teruji.",
+      "SIPEKA memiliki tahap verifikasi ketat. Jika hasil perbaikan dinilai belum memuaskan oleh koordinator, laporan tidak akan ditutup melainkan dikembalikan ke teknisi untuk dikerjakan ulang hingga tuntas dan teruji.",
   },
   {
     id: "faq-6",
     question: "Apakah saya bisa memantau perkembangan perbaikan secara transparan?",
     answer:
-      "Ya! Pelapor dapat membuka detail tiket kapan saja untuk melihat status terbaru, catatan kerja berkala (work log) dari teknisi di lapangan, perkiraan waktu selesai, serta percakapan klarifikasi jika diperlukan.",
+      "Ya! Pelapor dapat membuka detail laporan kapan saja untuk melihat status terbaru, catatan pekerjaan berkala dari teknisi di lapangan, target waktu selesai, serta percakapan klarifikasi jika diperlukan.",
   },
 ] as const;
 

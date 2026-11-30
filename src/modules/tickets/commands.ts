@@ -234,7 +234,7 @@ export async function triageTicket(
   const ticket = await lockedTicket(tx, ticketId);
   assertExpectedVersion(ticket.version, input.expected_version);
   if (ticket.status !== "SUBMITTED") {
-    throw new ApiError(409, "INVALID_TICKET_STATE", "Hanya laporan SUBMITTED yang dapat ditriage.");
+    throw new ApiError(409, "INVALID_TICKET_STATE", "Hanya laporan berstatus Dikirim yang dapat ditriage.");
   }
 
   let next: TicketStatus;
@@ -388,7 +388,7 @@ export async function assignTicket(
   const ticket = await lockedTicket(tx, ticketId);
   assertExpectedVersion(ticket.version, input.expected_version);
   if (!["TRIAGED", "ASSIGNED", "IN_PROGRESS", "WAITING"].includes(ticket.status)) {
-    throw new ApiError(409, "INVALID_TICKET_STATE", "Ticket belum siap ditugaskan.");
+    throw new ApiError(409, "INVALID_TICKET_STATE", "Laporan belum siap ditugaskan.");
   }
   const previous = await activeAssignment(tx, ticketId);
   if (previous && !input.reason) {
@@ -517,7 +517,7 @@ export async function transitionTicket(
   let reason: string | undefined;
 
   if (input.action === "START") {
-    if (ticket.status !== "ASSIGNED") throw new ApiError(409, "INVALID_TICKET_STATE", "Ticket tidak berstatus ASSIGNED.");
+    if (ticket.status !== "ASSIGNED") throw new ApiError(409, "INVALID_TICKET_STATE", "Pekerjaan hanya dapat dimulai saat laporan berstatus Ditugaskan.");
     assertActiveHandler(actor, assignment);
     next = "IN_PROGRESS";
     await tx`update app.tickets set status = ${next}, first_started_at = coalesce(first_started_at, clock_timestamp()), version = version + 1 where id = ${ticketId}`;
@@ -532,7 +532,7 @@ export async function transitionTicket(
     `;
     await tx`update app.tickets set status = ${next}, version = version + 1 where id = ${ticketId}`;
   } else if (input.action === "RESUME") {
-    if (ticket.status !== "WAITING") throw new ApiError(409, "INVALID_TICKET_STATE", "Ticket tidak sedang WAITING.");
+    if (ticket.status !== "WAITING") throw new ApiError(409, "INVALID_TICKET_STATE", "Pekerjaan hanya dapat dilanjutkan saat laporan berstatus Menunggu.");
     assertActiveHandler(actor, assignment);
     next = "IN_PROGRESS";
     reason = input.description;
@@ -546,9 +546,9 @@ export async function transitionTicket(
       throw new ApiError(403, "CANCELLATION_NOT_ALLOWED", "Laporan tidak dapat Anda batalkan pada tahap ini.");
     }
     if (["CLOSED", "REJECTED", "CANCELLED", "RESOLVED"].includes(ticket.status)) {
-      throw new ApiError(409, "INVALID_TICKET_STATE", "Ticket pada tahap ini tidak dapat dibatalkan.");
+      throw new ApiError(409, "INVALID_TICKET_STATE", "Laporan pada tahap ini tidak dapat dibatalkan.");
     }
-    if (actor.role === "TECHNICIAN") throw new ApiError(403, "FORBIDDEN", "Teknisi tidak dapat membatalkan ticket.");
+    if (actor.role === "TECHNICIAN") throw new ApiError(403, "FORBIDDEN", "Teknisi tidak dapat membatalkan laporan.");
     next = "CANCELLED";
     reason = input.reason;
     if (assignment) {
@@ -594,7 +594,7 @@ export async function addWorkLog(
   requestId: string,
 ) {
   const ticket = await lockedTicket(tx, ticketId);
-  if (ticket.status !== "IN_PROGRESS") throw new ApiError(409, "INVALID_TICKET_STATE", "Catatan pekerjaan memerlukan status IN_PROGRESS.");
+  if (ticket.status !== "IN_PROGRESS") throw new ApiError(409, "INVALID_TICKET_STATE", "Catatan pekerjaan hanya dapat ditambahkan saat laporan berstatus Dikerjakan.");
   const assignment = await activeAssignment(tx, ticketId);
   assertActiveHandler(actor, assignment);
   const rows = await tx<Array<{ id: string; recorded_at: Date }>>`
@@ -626,7 +626,7 @@ export async function submitResolution(
 ) {
   const ticket = await lockedTicket(tx, ticketId);
   assertExpectedVersion(ticket.version, input.expected_version);
-  if (ticket.status !== "IN_PROGRESS") throw new ApiError(409, "INVALID_TICKET_STATE", "Hasil hanya dapat diajukan saat IN_PROGRESS.");
+  if (ticket.status !== "IN_PROGRESS") throw new ApiError(409, "INVALID_TICKET_STATE", "Hasil hanya dapat diajukan saat laporan berstatus Dikerjakan.");
   const assignment = await activeAssignment(tx, ticketId);
   assertActiveHandler(actor, assignment);
   const rows = await tx<Array<{ id: string; status: "PENDING"; recorded_at: Date }>>`
@@ -668,7 +668,7 @@ export async function verifyResolution(
   if (resolution.status !== "PENDING") throw new ApiError(409, "RESOLUTION_ALREADY_VERIFIED", "Pengajuan hasil sudah diperiksa.");
   const ticket = await lockedTicket(tx, resolution.ticket_id);
   assertExpectedVersion(ticket.version, input.expected_version);
-  if (ticket.status !== "RESOLVED") throw new ApiError(409, "INVALID_TICKET_STATE", "Ticket tidak menunggu verifikasi.");
+  if (ticket.status !== "RESOLVED") throw new ApiError(409, "INVALID_TICKET_STATE", "Laporan tidak sedang menunggu verifikasi.");
 
   const verification = await tx<Array<{ id: string; recorded_at: Date }>>`
     insert into app.verifications (resolution_id, verified_by, decision, notes, verified_at)
@@ -717,10 +717,10 @@ export async function addComment(
   // orders a comment after a concurrent closure.
   const ticket = actor.role === "REPORTER" ? await readTicket(tx, ticketId) : await lockedTicket(tx, ticketId);
   if (["CLOSED", "REJECTED", "CANCELLED"].includes(ticket.status)) {
-    throw new ApiError(409, "TERMINAL_TICKET", "Ticket yang sudah terminal tidak menerima komentar baru.");
+    throw new ApiError(409, "TERMINAL_TICKET", "Laporan yang sudah berakhir tidak menerima komentar baru.");
   }
   if (actor.role === "REPORTER" && input.visibility !== "PUBLIC") {
-    throw new ApiError(403, "FORBIDDEN_VISIBILITY", "Pelapor hanya dapat membuat komentar publik pada ticket miliknya.");
+    throw new ApiError(403, "FORBIDDEN_VISIBILITY", "Pelapor hanya dapat membuat komentar publik pada laporan miliknya.");
   }
   if (actor.role === "TECHNICIAN") assertActiveHandler(actor, await activeAssignment(tx, ticketId));
   const rows = await tx<Array<{ id: string; created_at: Date }>>`

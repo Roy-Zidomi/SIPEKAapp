@@ -11,7 +11,7 @@ export const exportDatasets = {
     roles: ["COORDINATOR"],
     // New columns go last so spreadsheets built on earlier exports keep their positions.
     columns: [
-      "Nomor tiket", "Judul", "Domain layanan", "Kategori", "Prioritas", "Status", "Asal laporan", "Gedung", "Ruangan",
+      "Nomor laporan", "Judul", "Domain layanan", "Kategori", "Prioritas", "Status", "Asal laporan", "Gedung", "Ruangan",
       "Pelapor", "Dikirim", "Ditriage pertama", "Mulai dikerjakan", "Ditutup", "Berakhir tanpa penyelesaian",
       "Target selesai", "Status target", "Pelaksana terakhir", "Jumlah pengikut", "Penilaian (1-5)",
       "Duplikat dari", "Jumlah duplikat",

@@ -104,7 +104,7 @@ describe("katalog ekspor", () => {
 
   it("menambah kolom laporan di akhir agar posisi kolom lama tetap", () => {
     const columns = exportDatasets.tickets.columns;
-    expect(columns.indexOf("Nomor tiket")).toBe(0);
+    expect(columns.indexOf("Nomor laporan")).toBe(0);
     expect(columns.indexOf("Penilaian (1-5)")).toBe(19);
     expect(columns.slice(-2)).toEqual(["Duplikat dari", "Jumlah duplikat"]);
   });

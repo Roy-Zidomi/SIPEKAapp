@@ -169,7 +169,7 @@ export async function updateMaster(tx: TransactionSql, actor: Actor, entity: Mas
       select type from app.technicians where id = ${id}
     `;
     if (technicians[0]?.type !== "INTERNAL") {
-      throw new ApiError(422, "INVALID_TECHNICIAN_SCOPE", "Scope gedung dan bidang hanya berlaku untuk teknisi internal.");
+      throw new ApiError(422, "INVALID_TECHNICIAN_SCOPE", "Cakupan gedung dan bidang hanya berlaku untuk teknisi internal.");
     }
     if (data.building_ids !== undefined) {
       const ids = data.building_ids as string[];

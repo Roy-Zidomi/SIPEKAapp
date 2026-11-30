@@ -26,7 +26,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
           Mahasiswa, dosen, tenaga kependidikan, dan warga kampus lainnya dapat melaporkan fasilitas dengan email yang aktif.
         </p>
         <div className="mt-8 max-w-lg border-l-2 border-[var(--accent)] pl-4 text-sm leading-6 text-[var(--foreground-muted)]">
-          Registrasi publik selalu mendapat role Pelapor. Akun koordinator, teknisi, administrator, dan akses vendor dikelola terpisah.
+          Registrasi publik selalu mendapat peran Pelapor. Akun koordinator, teknisi, administrator, dan akses vendor dikelola terpisah.
         </div>
       </section>
       <section className="panel mx-auto w-full max-w-lg p-6 sm:p-8" aria-labelledby="register-title">
@@ -34,7 +34,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
         <p className="mb-6 mt-2 text-sm leading-6 text-[var(--foreground-muted)]">Lengkapi data untuk membuat akun dan langsung masuk sebagai Pelapor.</p>
         {!configured ? (
           <div className="alert alert-warning" role="status">
-            Environment Supabase belum dikonfigurasi. Lihat <code>.env.example</code> sebelum mencoba registrasi.
+            Variabel lingkungan Supabase belum dikonfigurasi. Lihat <code>.env.example</code> sebelum mencoba registrasi.
           </div>
         ) : (
           <RegisterForm next={next} />

@@ -9,7 +9,7 @@ export const activityCategories = {
   admin: "Akun, data induk & pengaturan",
   account: "Profil & keamanan akun",
   announcements: "Pengumuman layanan",
-  automation: "Job otomatis",
+  automation: "Proses otomatis",
 } as const;
 
 export type ActivityCategory = keyof typeof activityCategories;
@@ -36,8 +36,8 @@ const actions: Record<string, { label: string; category: ActivityCategory }> = {
   TICKET_TARGET_REVISED: { label: "Target penyelesaian direvisi", category: "tickets" },
 
   READINESS_CHECK_FINALIZED: { label: "Pemeriksaan kesiapan disimpan", category: "readiness" },
-  READINESS_TICKET_CREATED: { label: "Tiket temuan kritis dibuat", category: "readiness" },
-  READINESS_TEMPLATE_CREATED: { label: "Template checklist dibuat", category: "readiness" },
+  READINESS_TICKET_CREATED: { label: "Laporan temuan kritis dibuat", category: "readiness" },
+  READINESS_TEMPLATE_CREATED: { label: "Template kesiapan dibuat", category: "readiness" },
 
   BOOKING_SUBMITTED: { label: "Booking diajukan", category: "bookings" },
   BOOKING_APPROVE: { label: "Booking disetujui", category: "bookings" },
@@ -88,8 +88,8 @@ const actions: Record<string, { label: string; category: ActivityCategory }> = {
   ANNOUNCEMENT_UPDATED: { label: "Pengumuman diubah", category: "announcements" },
   ANNOUNCEMENT_ENDED: { label: "Pengumuman diakhiri", category: "announcements" },
 
-  HOUSEKEEPING_JOB: { label: "Job housekeeping harian", category: "automation" },
-  LOAN_REMINDER_JOB: { label: "Job pengingat peminjaman", category: "automation" },
+  HOUSEKEEPING_JOB: { label: "Perapian otomatis harian", category: "automation" },
+  LOAN_REMINDER_JOB: { label: "Otomasi pengingat peminjaman", category: "automation" },
 };
 
 const resourceTypes: Record<string, string> = {
@@ -100,7 +100,7 @@ const resourceTypes: Record<string, string> = {
   verification: "Verifikasi",
   ticket_comment: "Komentar",
   readiness_check: "Pemeriksaan kesiapan",
-  readiness_template: "Template checklist",
+  readiness_template: "Template kesiapan",
   booking: "Booking",
   bookable_resource: "Ruang booking",
   loan: "Peminjaman",

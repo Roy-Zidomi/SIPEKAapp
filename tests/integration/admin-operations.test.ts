@@ -374,21 +374,21 @@ suite("Admin operations through the runtime role", () => {
       duplicate_of_ticket_number: ticket.ticket_number, reason: "Proyektor dan ruangan yang sama", expected_version: repeat.version,
     }, crypto.randomUUID()));
     const tickets = await actorTransaction(actors.coordinator, (tx) => loadExport(tx, "tickets", period(today, today)));
-    const ticketRow = tickets.rows.find((row) => row[at("tickets", "Nomor tiket")] === ticket.ticket_number);
+    const ticketRow = tickets.rows.find((row) => row[at("tickets", "Nomor laporan")] === ticket.ticket_number);
     expect(ticketRow?.[at("tickets", "Judul")]).toBe("Proyektor ruang integrasi mati");
     expect(ticketRow?.[at("tickets", "Status")]).toBe("Dikirim");
     expect(ticketRow?.[at("tickets", "Ruangan")]).toBe(roomName);
     expect(ticketRow?.[at("tickets", "Pelapor")]).toBe("ops reporter");
     expect(ticketRow?.[at("tickets", "Duplikat dari")]).toBeNull();
     expect(ticketRow?.[at("tickets", "Jumlah duplikat")]).toBe(1);
-    const repeatRow = tickets.rows.find((row) => row[at("tickets", "Nomor tiket")] === repeat.ticket_number);
+    const repeatRow = tickets.rows.find((row) => row[at("tickets", "Nomor laporan")] === repeat.ticket_number);
     expect(repeatRow?.[at("tickets", "Status")]).toBe("Ditolak");
     expect(repeatRow?.[at("tickets", "Duplikat dari")]).toBe(ticket.ticket_number);
     expect(repeatRow?.[at("tickets", "Jumlah duplikat")]).toBe(0);
     expect(JSON.stringify(tickets.rows)).not.toContain("Uraian yang tidak ikut diekspor");
     // Admins do not read reports, whatever the export asks for.
     const adminTickets = await actorTransaction(actors.admin, (tx) => loadExport(tx, "tickets", period(today, today)));
-    expect(adminTickets.rows.some((row) => row[at("tickets", "Nomor tiket")] === ticket.ticket_number)).toBe(false);
+    expect(adminTickets.rows.some((row) => row[at("tickets", "Nomor laporan")] === ticket.ticket_number)).toBe(false);
 
     // Bookings: the period follows the start of use; earlier tests left this room's January 2037 history.
     const [{ code }] = await sql<Array<{ code: string }>>`select code from app.bookable_resources where id = ${resourceId}`;
@@ -437,7 +437,7 @@ suite("Admin operations through the runtime role", () => {
     const times = activity.rows.map((row) => (row[at("activity", "Waktu")] as Date).getTime());
     expect([...times].sort((a, b) => a - b)).toEqual(times);
     const jobs = await actorTransaction(actors.admin, (tx) => loadExport(tx, "activity", period(today, today), { category: "automation" }));
-    expect(jobs.rows.find((row) => row[at("activity", "Kode aksi")] === "HOUSEKEEPING_JOB")?.slice(1, 3)).toEqual(["Sistem", "Job otomatis"]);
+    expect(jobs.rows.find((row) => row[at("activity", "Kode aksi")] === "HOUSEKEEPING_JOB")?.slice(1, 3)).toEqual(["Sistem", "Proses otomatis"]);
     const coordinatorActivity = await actorTransaction(actors.coordinator, (tx) => loadExport(tx, "activity", period(today, today)));
     expect(coordinatorActivity.rows).toHaveLength(0);
 

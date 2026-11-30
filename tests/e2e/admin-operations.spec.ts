@@ -91,7 +91,7 @@ test("Admin menelusuri log aktivitas per kategori dan pelaku", async ({ page }, 
   await entry.getByText("Rincian perubahan").click();
   await expect(entry.locator("pre")).toContainText("building_id");
 
-  await page.getByLabel("Kategori").selectOption({ label: "Job otomatis" });
+  await page.getByLabel("Kategori").selectOption({ label: "Proses otomatis" });
   await page.getByRole("button", { name: "Terapkan" }).click();
   await page.waitForURL(/category=automation/);
   await expect(page.locator("li", { hasText: "Data induk ditambahkan" })).toHaveCount(0);

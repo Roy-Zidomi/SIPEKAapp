@@ -62,7 +62,7 @@ export function NewBookingForm({ initialResources, initialResourceId }: { initia
       setResources(data.items);
       const firstAvailable = data.items.find((item) => item.available);
       if (firstAvailable) setSelectedId(firstAvailable.id);
-      if (!firstAvailable) setError("Tidak ada resource yang tersedia pada waktu tersebut.");
+      if (!firstAvailable) setError("Tidak ada ruang atau laboratorium yang tersedia pada waktu tersebut.");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Ketersediaan gagal diperiksa.");
     } finally {

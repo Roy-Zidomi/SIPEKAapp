@@ -40,7 +40,7 @@ export default async function RoomQrLabelsPage({ searchParams }: { searchParams:
       <Link className="text-sm font-semibold text-[var(--accent-strong)]" href="/app/readiness">Kembali ke kesiapan ruang</Link>
       <p className="eyebrow mt-5">Administrasi</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">Label QR ruang</h1>
-      <p className="mt-3 max-w-3xl leading-7 text-[var(--foreground-muted)]">Tempel label di pintu atau dinding ruang. Pemindaian membuka halaman ruang: status kesiapan, fasilitas, jadwal booking, dan tombol untuk melaporkan masalah. Label hanya berisi alamat ruang; tanpa login tidak ada data yang terlihat.</p>
+      <p className="mt-3 max-w-3xl leading-7 text-[var(--foreground-muted)]">Tempel label di pintu atau dinding ruang. Pemindaian membuka halaman ruang: status kesiapan, fasilitas, jadwal booking, dan tombol untuk melaporkan masalah. Label hanya berisi alamat ruang; tanpa masuk ke akun, tidak ada data yang terlihat.</p>
       <form className="panel mt-6 grid gap-3 p-4 sm:grid-cols-[1fr_auto]" method="get">
         <div><label className="form-label" htmlFor="qr-building">Gedung</label><select className="form-control" defaultValue={buildingId ?? ""} id="qr-building" name="building"><option value="">Pilih gedung</option>{buildings.map((building) => <option key={building.id} value={building.id}>{building.name}</option>)}</select></div>
         <button className="button button-secondary self-end" type="submit">Tampilkan label</button>

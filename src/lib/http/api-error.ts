@@ -20,7 +20,7 @@ export function normalizeError(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
 
   if (error instanceof SyntaxError) {
-    return new ApiError(400, "INVALID_JSON", "Body permintaan harus berupa JSON yang valid.");
+    return new ApiError(400, "INVALID_JSON", "Isi permintaan harus berupa JSON yang valid.");
   }
 
   if (error instanceof ZodError) {

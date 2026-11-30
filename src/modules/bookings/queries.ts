@@ -107,7 +107,7 @@ export async function resourceAdminDetail(tx: TransactionSql, resourceId: string
     join app.buildings building on building.id = room.building_id
     where resource.id = ${resourceId}
   `;
-  if (!resources[0]) throw new ApiError(404, "RESOURCE_NOT_FOUND", "Resource tidak ditemukan.");
+  if (!resources[0]) throw new ApiError(404, "RESOURCE_NOT_FOUND", "Ruang tidak ditemukan.");
   const features = await tx<ResourceAdminDetail["features"]>`
     select feature.id, feature.name,
       exists (
@@ -162,7 +162,7 @@ export async function resourceWeekSchedule(tx: TransactionSql, resourceId: strin
     select id, name, min_duration_minutes, max_duration_minutes, lead_time_minutes
     from app.bookable_resources where id = ${resourceId}
   `;
-  if (!resources[0]) throw new ApiError(404, "RESOURCE_NOT_FOUND", "Resource tidak ditemukan.");
+  if (!resources[0]) throw new ApiError(404, "RESOURCE_NOT_FOUND", "Ruang tidak ditemukan.");
   const rules = await tx<Array<{ day_of_week: number; opens_at: string; closes_at: string }>>`
     select day_of_week, to_char(opens_at, 'HH24:MI') as opens_at, to_char(closes_at, 'HH24:MI') as closes_at
     from app.resource_availability_rules

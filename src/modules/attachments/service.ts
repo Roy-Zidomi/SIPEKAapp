@@ -52,7 +52,7 @@ export async function createUploadIntent(tx: TransactionSql, actor: Actor, input
       where ticket_id = ${input.ticket_id} and status in ('VALIDATED', 'LINKED')
     `;
     if (Number(ticketTotal[0].used) + input.size_bytes > Number(settings[0].ticket_upload_limit_bytes)) {
-      throw new ApiError(413, "TICKET_UPLOAD_LIMIT", "Total lampiran pada ticket melebihi 12 MB.");
+      throw new ApiError(413, "TICKET_UPLOAD_LIMIT", "Total lampiran pada laporan melebihi 12 MB.");
     }
   }
 

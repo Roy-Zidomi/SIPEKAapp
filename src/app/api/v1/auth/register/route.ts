@@ -42,7 +42,7 @@ export async function POST(request: Request) {
       if (data.user?.identities?.length) {
         await createSupabaseAdminClient().auth.admin.deleteUser(data.user.id, false);
       }
-      throw new ApiError(503, "DIRECT_REGISTRATION_DISABLED", "Registrasi langsung belum aktif pada konfigurasi Auth.");
+      throw new ApiError(503, "DIRECT_REGISTRATION_DISABLED", "Registrasi langsung belum aktif pada konfigurasi autentikasi server.");
     }
 
     const actor = await currentActor().catch(() => null);

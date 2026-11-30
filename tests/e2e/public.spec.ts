@@ -16,7 +16,7 @@ test("landing page exposes the product purpose and login path", async ({ page, i
 test("public registration is explicitly limited to reporters", async ({ page }) => {
   await page.goto("/register");
   await expect(page.getByRole("heading", { level: 1, name: "Buat akun pelapor." })).toBeVisible();
-  await expect(page.getByText("Registrasi publik selalu mendapat role Pelapor.")).toBeVisible();
+  await expect(page.getByText("Registrasi publik selalu mendapat peran Pelapor.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Daftar sebagai pelapor" })).toBeVisible();
   await expect(page.getByText("langsung masuk sebagai Pelapor")).toBeVisible();
 });
@@ -90,7 +90,7 @@ test("workflow process grid and faq accordion work properly", async ({ page }) =
   const faq2 = page.getByRole("button", { name: /fasilitas yang rusak sangat mendesak/ });
   await expect(faq2).toBeVisible();
   await faq2.click();
-  await expect(page.getByText("Urgensi Mendesak")).toBeVisible();
+  await expect(page.getByText("Terindikasi mendesak")).toBeVisible();
 });
 
 test("mobile header hides top theme toggle and masuk button, keeping only brand and hamburger", async ({ page, isMobile }) => {

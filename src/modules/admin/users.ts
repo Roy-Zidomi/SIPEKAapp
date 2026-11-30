@@ -34,7 +34,7 @@ export async function createManagedUser(
     user_metadata: { display_name: input.display_name },
   });
   if (error || !data.user) {
-    throw new ApiError(error?.status === 422 ? 409 : 502, "AUTH_PROVISIONING_FAILED", "Akun Auth tidak dapat dibuat.");
+    throw new ApiError(error?.status === 422 ? 409 : 502, "AUTH_PROVISIONING_FAILED", "Akun tidak dapat dibuat.");
   }
 
   const userId = data.user.id;
@@ -99,7 +99,7 @@ export async function updateManagedUser(
   `;
   if (!current[0]) throw new ApiError(404, "USER_NOT_FOUND", "Akun tidak ditemukan.");
   if (targetId === actor.id && input.role && input.role !== current[0].role) {
-    throw new ApiError(403, "SELF_ROLE_CHANGE_FORBIDDEN", "Anda tidak dapat mengubah role sendiri.");
+    throw new ApiError(403, "SELF_ROLE_CHANGE_FORBIDDEN", "Anda tidak dapat mengubah peran akun sendiri.");
   }
   if (targetId === actor.id && input.is_active === false) {
     throw new ApiError(403, "SELF_DEACTIVATION_FORBIDDEN", "Anda tidak dapat menonaktifkan akun sendiri.");
@@ -142,6 +142,6 @@ export async function resetCredentials(
   await audit(tx, actor, "USER_CREDENTIALS_RESET", targetId, { reason: input.reason }, requestId);
   const supabase = createSupabaseAdminClient();
   const { error } = await supabase.auth.admin.updateUserById(targetId, { password });
-  if (error) throw new ApiError(502, "AUTH_UPDATE_FAILED", "Kredensial tidak dapat diperbarui.");
+  if (error) throw new ApiError(502, "AUTH_UPDATE_FAILED", "Kata sandi tidak dapat direset.");
   return { user_id: targetId, temporary_password: password };
 }

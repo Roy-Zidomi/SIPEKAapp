@@ -181,7 +181,7 @@ async function activityRows(tx: TransactionSql, period: ExportPeriod, category: 
   return rows.map((row) => {
     const rowCategory = activityCategory(row.action);
     return [
-      row.created_at, row.actor_name ?? "Sistem", row.actor_role ? labelOf(roleLabels, row.actor_role) : "Job otomatis",
+      row.created_at, row.actor_name ?? "Sistem", row.actor_role ? labelOf(roleLabels, row.actor_role) : "Proses otomatis",
       rowCategory ? activityCategories[rowCategory] : "", activityLabel(row.action), row.action,
       activityResourceLabel(row.resource_type), row.resource_id,
       Object.keys(row.safe_changes ?? {}).length ? JSON.stringify(row.safe_changes) : "", row.request_id,

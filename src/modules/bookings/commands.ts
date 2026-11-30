@@ -107,7 +107,7 @@ export async function createBooking(tx: TransactionSql, actor: Actor, input: Cre
     where id = ${input.resource_id} and is_active
   `;
   const resource = resources[0];
-  if (!resource) throw new ApiError(422, "RESOURCE_UNAVAILABLE", "Resource tidak tersedia.");
+  if (!resource) throw new ApiError(422, "RESOURCE_UNAVAILABLE", "Ruang tidak tersedia.");
   const startsAt = new Date(input.starts_at);
   if (startsAt.getTime() < Date.now() + resource.lead_time_minutes * 60_000) {
     throw new ApiError(422, "LEAD_TIME_REQUIRED", `Booking harus diajukan minimal ${resource.lead_time_minutes} menit sebelum digunakan.`);
@@ -231,7 +231,7 @@ export async function checkInBooking(tx: TransactionSql, actor: Actor, bookingId
   const windowEnd = booking.starts_at.getTime() + booking.check_in_after_minutes * 60_000;
   if (now < windowStart || now > windowEnd) throw new ApiError(422, "CHECK_IN_WINDOW", "Check-in hanya tersedia pada jendela waktu penggunaan.");
   await tx`update app.bookings set status = 'CHECKED_IN', checked_in_at = clock_timestamp(), version = version + 1 where id = ${booking.id}`;
-  await history(tx, actor, booking.id, booking.status, "CHECKED_IN", requestId, "Requester check-in");
+  await history(tx, actor, booking.id, booking.status, "CHECKED_IN", requestId, "Pemohon telah check-in");
   await audit(tx, actor, booking.id, "BOOKING_CHECKED_IN", {}, requestId);
   await notifyBookingAdmins(tx, booking.id, `BOOKING:CHECKED_IN:${booking.id}`, "Pemohon telah check-in", booking.purpose);
   return { id: booking.id, status: "CHECKED_IN", version: booking.version + 1 };
@@ -241,7 +241,7 @@ export async function transitionBooking(tx: TransactionSql, actor: Actor, bookin
   const booking = await lockedBooking(tx, bookingId);
   assertVersion(booking.version, input.expected_version);
   const next = input.action === "COMPLETE" ? "COMPLETED" : "NO_SHOW";
-  if (input.action === "COMPLETE" && booking.status !== "CHECKED_IN") throw new ApiError(409, "INVALID_BOOKING_STATE", "Hanya booking CHECKED_IN yang dapat diselesaikan.");
+  if (input.action === "COMPLETE" && booking.status !== "CHECKED_IN") throw new ApiError(409, "INVALID_BOOKING_STATE", "Hanya booking berstatus Sedang digunakan yang dapat diselesaikan.");
   if (input.action === "MARK_NO_SHOW" && (booking.status !== "APPROVED" || Date.now() <= booking.starts_at.getTime() + booking.check_in_after_minutes * 60_000)) {
     throw new ApiError(409, "INVALID_BOOKING_STATE", "Booking belum dapat ditandai tidak hadir.");
   }
@@ -272,7 +272,7 @@ export async function setBookableResourceActive(
     update app.bookable_resources set is_active = ${input.is_active} where id = ${resourceId}
     returning id, is_active
   `;
-  if (!rows[0]) throw new ApiError(404, "RESOURCE_NOT_FOUND", "Resource tidak ditemukan.");
+  if (!rows[0]) throw new ApiError(404, "RESOURCE_NOT_FOUND", "Ruang tidak ditemukan.");
   await audit(tx, actor, resourceId, "BOOKABLE_RESOURCE_UPDATED", { is_active: input.is_active, reason: input.reason }, requestId, "bookable_resource");
   return rows[0];
 }
@@ -296,7 +296,7 @@ export async function createBookableResource(tx: TransactionSql, actor: Actor, i
       where feature.id in ${tx(input.feature_ids)} and feature.is_active
       returning feature_id
     `;
-    if (inserted.length !== input.feature_ids.length) throw new ApiError(422, "INVALID_FEATURE", "Fitur resource tidak valid.");
+    if (inserted.length !== input.feature_ids.length) throw new ApiError(422, "INVALID_FEATURE", "Fitur ruang tidak valid.");
   }
   for (let day = 1; day <= 6; day += 1) {
     await tx`
@@ -335,7 +335,7 @@ export async function updateBookableResourcePolicy(
     for update
   `;
   const current = rows[0];
-  if (!current) throw new ApiError(404, "RESOURCE_NOT_FOUND", "Resource tidak ditemukan.");
+  if (!current) throw new ApiError(404, "RESOURCE_NOT_FOUND", "Ruang tidak ditemukan.");
   if (current.revision !== input.expected_revision) {
     throw new ApiError(409, "VERSION_CONFLICT", "Aturan ruang ini baru saja diubah. Muat ulang halaman lalu ulangi perubahan Anda.");
   }
@@ -433,7 +433,7 @@ export async function createResourceBlackout(
   const resources = await tx<Array<{ id: string }>>`
     select id from app.bookable_resources where id = ${resourceId} for update
   `;
-  if (!resources[0]) throw new ApiError(404, "RESOURCE_NOT_FOUND", "Resource tidak ditemukan.");
+  if (!resources[0]) throw new ApiError(404, "RESOURCE_NOT_FOUND", "Ruang tidak ditemukan.");
   const startsAt = new Date(input.starts_at);
   const endsAt = new Date(input.ends_at);
   if (startsAt.getTime() < now.getTime() - blackoutStartGraceMs) {

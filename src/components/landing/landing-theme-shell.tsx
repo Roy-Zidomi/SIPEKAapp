@@ -99,7 +99,7 @@ export function LandingThemeShell({ children }: Readonly<{ children: React.React
   return (
     <div className="landing-page" data-theme={theme}>
       <header className="landing-nav-wrap">
-        <nav className="landing-nav" aria-label="Navigasi landing page SIPEKA">
+        <nav className="landing-nav" aria-label="Navigasi utama SIPEKA">
           <Link className="landing-brand" href="/" aria-label="SIPEKA Campus, beranda">
             <span className="landing-brand-mark" aria-hidden="true">
               <Buildings size={19} weight="bold" />
@@ -194,7 +194,7 @@ export function LandingThemeShell({ children }: Readonly<{ children: React.React
               transition={{ type: "spring", stiffness: 380, damping: 32 }}
               role="dialog"
               aria-modal="true"
-              aria-label="Menu navigasi mobile SIPEKA"
+              aria-label="Menu navigasi SIPEKA"
             >
               <div className="mobile-drawer-header">
                 <div className="landing-brand">

@@ -71,7 +71,7 @@ test("peminjaman kembali rusak membuat laporan perbaikan dan Admin memulihkan as
   await page.getByRole("dialog", { name: "Setujui dan alokasikan aset?" }).getByRole("button", { name: "Setujui" }).click();
   await expect(page.getByText("Peminjaman disetujui dan aset dialokasikan.")).toBeVisible();
 
-  await page.getByRole("button", { name: "Serahkan alat / checkout" }).click();
+  await page.getByRole("button", { name: "Serahkan alat", exact: true }).click();
   await page.getByRole("dialog", { name: "Serahkan alat sekarang?" }).getByRole("button", { name: "Serahkan" }).click();
   await expect(page.getByText("Alat tercatat telah diserahkan.")).toBeVisible();
 
