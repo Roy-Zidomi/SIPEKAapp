@@ -1,6 +1,18 @@
 # SIPEKA Campus
 
+[![CI](https://github.com/Roy-Zidomi/SIPEKAapp/actions/workflows/ci.yml/badge.svg)](https://github.com/Roy-Zidomi/SIPEKAapp/actions/workflows/ci.yml)
+
 Pusat layanan operasional pembelajaran kampus: pelaporan fasilitas, kesiapan ruang, booking ruang/laboratorium, peminjaman alat, dan helpdesk pembelajaran/teknologi.
+
+**Demo daring:** https://sipek-app.vercel.app (data demo fiktif)
+
+| | |
+| --- | --- |
+| Peran | Pelapor, Koordinator, Teknisi, Administrator |
+| Teknologi | Next.js 16 (App Router, TypeScript), Supabase (PostgreSQL 17, Auth, Storage privat), Vercel dan Vercel Cron |
+| Keamanan | Row Level Security dengan role database berhak minimum, CSRF (Origin + token), CSP dengan nonce, rate limit, idempotency key, audit append-only |
+| Pengujian | Unit dan contract (Vitest), integrasi database lewat role runtime, end-to-end desktop dan ponsel (Playwright), CI GitHub Actions di setiap push |
+| Dokumen | [Panduan pengguna](docs/PANDUAN_PENGGUNA.md), [panduan presentasi](docs/PRESENTASI.md), [diagram UML, DFD, ERD, dan wireframe](docs/diagrams/README.md), [keputusan](docs/decisions.md), [laporan pengujian](docs/test-reports) |
 
 ## Yang sudah tersedia
 
@@ -21,7 +33,8 @@ Pusat layanan operasional pembelajaran kampus: pelaporan fasilitas, kesiapan rua
 - Inbox privat, Web Push per perangkat, dan notifikasi email bagi yang mengaktifkannya. Penugasan hanya dikirim kepada teknisi yang dipilih; event lain diarahkan kepada stakeholder terkait.
 - Pengumuman gangguan dan pemeliharaan dari Koordinator atau Administrator, tampil di setiap halaman dan pada formulir laporan, helpdesk, serta halaman ruang yang terkait, agar masalah yang sudah diketahui tidak dilaporkan ulang.
 - Profil mandiri untuk semua role: foto privat, nama tampilan, kata sandi, dan informasi akun.
-- Tampilan terang, gelap, atau mengikuti perangkat; pilihan disimpan per perangkat dan sudah diterapkan sejak halaman pertama kali tampil.
+- Tampilan terang atau gelap (mengikuti perangkat sampai dipilih) dan ukuran teks 90–125%; keduanya disimpan per perangkat dan sudah diterapkan sejak halaman pertama kali tampil.
+- Ikon pada menu dan kartu, tampilan responsif yang diperiksa di lebar ponsel 390 px untuk semua peran.
 - Registrasi mandiri langsung khusus pelapor, tanpa OTP. Kata sandi yang terlupa direset oleh Administrator dengan kata sandi sementara yang wajib diganti, dan role operasional lain tetap dikelola admin.
 - Next.js App Router, Supabase Auth/Storage/PostgreSQL, Vitest, Playwright, dan CI.
 
