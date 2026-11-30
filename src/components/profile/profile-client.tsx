@@ -4,6 +4,7 @@ import { IdentificationCard, Image as ImageIcon, Key, UserCircle } from "@phosph
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
+import { PasswordInput } from "@/components/auth/password-input";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { ClientApiError, mutateApi } from "@/lib/http/client";
 import { roleLabels } from "@/lib/labels";
@@ -223,11 +224,11 @@ export function ProfileClient({ initialProfile }: Readonly<{ initialProfile: Pro
           <form className="mt-5 grid gap-4" onSubmit={updatePassword}>
             <div>
               <label className="form-label" htmlFor="profile_password">Kata sandi baru</label>
-              <input className="form-control" id="profile_password" name="password" type="password" autoComplete="new-password" minLength={12} maxLength={200} required />
+              <PasswordInput id="profile_password" name="password" autoComplete="new-password" minLength={12} maxLength={200} required />
             </div>
             <div>
               <label className="form-label" htmlFor="profile_confirmation">Konfirmasi kata sandi baru</label>
-              <input className="form-control" id="profile_confirmation" name="confirmation" type="password" autoComplete="new-password" minLength={12} maxLength={200} required />
+              <PasswordInput id="profile_confirmation" name="confirmation" autoComplete="new-password" minLength={12} maxLength={200} required />
             </div>
             {passwordMessage ? <p className="alert alert-info" role="status">{passwordMessage}</p> : null}
             {passwordError ? <p className="alert alert-error" role="alert">{passwordError}</p> : null}

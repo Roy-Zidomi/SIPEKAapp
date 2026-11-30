@@ -1399,3 +1399,21 @@ textarea {
   /* About 4.5 cm on paper, so a code on a door still scans from arm's length. */
   .qr-label svg { width: 4.5cm; height: 4.5cm; }
 }
+
+/* Password field with a show/hide button inside its right edge */
+.password-field { position: relative; }
+.password-field .form-control { padding-right: 2.75rem; }
+.password-toggle {
+  position: absolute;
+  inset-block: 0.25rem;
+  right: 0.25rem;
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  border-radius: calc(var(--radius-control) - 0.25rem);
+  color: var(--foreground-muted);
+  transition: color 160ms var(--ease), background-color 160ms var(--ease);
+}
+.password-toggle:hover { color: var(--foreground); background: var(--surface-muted); }
+.password-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.password-field .form-control::-ms-reveal { display: none; }

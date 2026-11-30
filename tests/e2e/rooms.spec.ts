@@ -16,7 +16,7 @@ test("QR ruang membawa pelapor masuk, kembali ke ruangnya, lalu melapor dengan l
   expect(new URL(page.url()).searchParams.get("next")).toBe(`/app/readiness/${roomId}`);
   await expect(page.getByText("Masuk untuk melihat status ruang yang Anda pindai")).toBeVisible();
   await page.getByLabel("Email").fill(account.email);
-  await page.getByLabel("Kata sandi").fill(account.password);
+  await page.getByLabel("Kata sandi", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await page.waitForURL(`**/app/readiness/${roomId}`);
   await expect(page.getByRole("heading", { level: 1, name: "Area Umum TULT" })).toBeVisible();

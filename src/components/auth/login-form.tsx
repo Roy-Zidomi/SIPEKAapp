@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
+import { PasswordInput } from "@/components/auth/password-input";
+
 type ApiErrorBody = { error?: { message?: string; field_errors?: Record<string, string[]> } };
 
 /** `next` is a path already checked by safeReturnPath, such as the room page of a scanned QR code. */
@@ -45,7 +47,7 @@ export function LoginForm({ next }: { next?: string }) {
       </div>
       <div>
         <label className="form-label" htmlFor="password">Kata sandi</label>
-        <input className="form-control" id="password" name="password" type="password" autoComplete="current-password" required />
+        <PasswordInput id="password" name="password" autoComplete="current-password" required />
       </div>
       {error ? <p className="alert alert-error" role="alert">{error}</p> : null}
       <button className="button button-primary" type="submit" disabled={pending}>

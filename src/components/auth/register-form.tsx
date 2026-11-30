@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
+import { PasswordInput } from "@/components/auth/password-input";
+
 type ApiErrorBody = { error?: { message?: string; field_errors?: Record<string, string[]> } };
 
 async function errorMessage(response: Response, fallback: string) {
@@ -58,12 +60,12 @@ export function RegisterForm({ next }: { next?: string }) {
       </div>
       <div>
         <label className="form-label" htmlFor="register_password">Kata sandi</label>
-        <input className="form-control" id="register_password" name="password" type="password" autoComplete="new-password" minLength={12} maxLength={200} required />
+        <PasswordInput id="register_password" name="password" autoComplete="new-password" minLength={12} maxLength={200} required />
         <p className="mt-2 text-xs leading-5 text-[var(--foreground-muted)]">Minimal 12 karakter dengan huruf besar, huruf kecil, angka, dan simbol.</p>
       </div>
       <div>
         <label className="form-label" htmlFor="password_confirmation">Konfirmasi kata sandi</label>
-        <input className="form-control" id="password_confirmation" name="password_confirmation" type="password" autoComplete="new-password" minLength={12} maxLength={200} required />
+        <PasswordInput id="password_confirmation" name="password_confirmation" autoComplete="new-password" minLength={12} maxLength={200} required />
       </div>
       {error ? <p className="alert alert-error" role="alert">{error}</p> : null}
       <button className="button button-primary" type="submit" disabled={pending}>

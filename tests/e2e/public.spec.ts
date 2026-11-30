@@ -103,3 +103,15 @@ test("mobile header hides top theme toggle and masuk button, keeping only brand 
   }
 });
 
+
+test("the eye button shows and hides the typed password", async ({ page }) => {
+  await page.goto("/login");
+  const password = page.getByLabel("Kata sandi", { exact: true });
+  await password.fill("Rahasia-123!");
+  await expect(password).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Tampilkan kata sandi" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await expect(password).toHaveValue("Rahasia-123!");
+  await page.getByRole("button", { name: "Sembunyikan kata sandi" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+});
