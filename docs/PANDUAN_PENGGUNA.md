@@ -102,11 +102,11 @@ Bila masalah Anda sama dengan pengumuman yang berlaku, tim sudah mengetahuinya d
 
 Pengumuman dapat menyebut **Laporan terkait**, yaitu laporan yang dipakai tim untuk melacak gangguan itu, lengkap dengan statusnya. Pelapor dapat memilih **Ikuti perkembangan** untuk menerima kabar laporan tersebut seperti pelapornya, dan laporan itu lalu muncul di **Ringkasan**. Isi laporan, foto, dan percakapannya tetap hanya terlihat oleh pelapornya dan tim yang menangani.
 
-### 3.4 Tampilan terang, gelap, dan ukuran teks
+### 3.4 Tampilan terang, gelap, dan lebar sidebar
 
 Pilih **Terang** atau **Gelap** di bagian bawah menu navigasi, di atas tombol **Keluar**. Di ponsel, pilihan ini ada di menu yang dibuka dari tombol menu di kiri atas. Sebelum Anda memilih, tampilan mengikuti pengaturan perangkat, misalnya otomatis gelap bila perangkat diatur gelap.
 
-Di bawahnya, **Ukuran teks** memperkecil atau memperbesar seluruh tampilan aplikasi: 90%, 100%, 110%, atau 125%. Pakai tombol **−** dan **+**.
+Di layar lebar, tombol di samping logo SIPEKA menciutkan sidebar sehingga hanya ikon menu yang tampil, memberi ruang lebih untuk isi halaman. Arahkan kursor ke ikon untuk melihat nama menunya. Tekan tombol yang sama untuk melebarkan sidebar kembali.
 
 Kedua pilihan disimpan di browser dan perangkat yang dipakai, sehingga laptop dan ponsel boleh memakai tampilan berbeda. Halaman depan dan halaman masuk ikut memakai tema yang sama. Hasil cetak, termasuk label QR ruang, selalu terang.
 

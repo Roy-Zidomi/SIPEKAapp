@@ -56,7 +56,7 @@ Sesaat sebelum mulai:
 | 6:30 | Pelapor dan Administrator: Booking | Jadwal mingguan, ajukan, setujui | Jadwal bentrok ditolak oleh database, bukan hanya oleh tampilan. |
 | 7:00 | Administrator: Peminjaman | Alat per nomor seri, serahkan, pengingat jatuh tempo | Pengingat 48 jam sebelum jatuh tempo dan peringatan keterlambatan berjalan otomatis setiap hari. |
 | 7:30 | Administrator: Administrasi, Log aktivitas | Reset kata sandi (buka dialognya saja), log aktivitas, ekspor CSV | Semua tindakan tercatat dan tidak dapat diubah. |
-| 8:00 | Mana saja | Pilih **Gelap** di bawah menu, lalu tombol **+** pada **Ukuran teks** | Tampilan terang atau gelap, dan ukuran teks bisa diperbesar untuk yang membutuhkan; keduanya diingat per perangkat. |
+| 8:00 | Mana saja | Pilih **Gelap** di bawah menu, lalu tombol di samping logo untuk menciutkan sidebar | Tampilan terang atau gelap, dan sidebar bisa diciutkan menjadi ikon saja; keduanya diingat per perangkat. |
 | 8:30 | Slide | Arsitektur, keamanan, pengujian | Angka di bagian berikut. |
 | 9:30 | Slide | Keterbatasan dan pengembangan | Lihat bagian tanya-jawab. |
 
