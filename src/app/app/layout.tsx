@@ -1,7 +1,8 @@
 import Link from "next/link";
 
-import { AnnouncementBanner } from "@/components/announcements/announcement-views";
+import { announcementBadgeClass, announcementTiming } from "@/components/announcements/announcement-views";
 import { Brand, MobileNav, NavLinks, type NavItem } from "@/components/app/app-navigation";
+import { NotificationBell, type BellAnnouncement, type BellNotification } from "@/components/app/notification-bell";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { SidebarToggle } from "@/components/theme/sidebar-toggle";
 import { ThemeProvider } from "@/components/theme/theme-provider";
@@ -10,6 +11,7 @@ import { requirePageActor } from "@/lib/auth/actor";
 import { requestSidebarState, requestThemeChoice } from "@/lib/theme-server";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { roleLabels } from "@/lib/labels";
+import { announcementKindLabels, announcementScope } from "@/modules/announcements/model";
 import { currentAnnouncements } from "@/modules/announcements/service";
 import { getActorAvatarUrl } from "@/modules/profile/service";
 
@@ -30,17 +32,35 @@ export default async function AppLayout({ children }: Readonly<{ children: React
   const actor = await requirePageActor();
   const [theme, sidebar] = await Promise.all([requestThemeChoice(), requestSidebarState()]);
   const now = new Date();
-  const [avatarUrl, { unreadNotificationCount, announcements }] = await Promise.all([
+  const [avatarUrl, { unreadNotificationCount, announcements, latestNotifications }] = await Promise.all([
     getActorAvatarUrl(actor.id),
     withActorTransaction(actor, async (tx) => {
       const rows = await tx<Array<{ count: number }>>`select count(*)::int as count from app.notifications where not is_read`;
+      const latest = await tx<Array<Omit<BellNotification, "created_at"> & { created_at: Date }>>`
+        select id, title, body, action_url, is_read, created_at
+        from app.notifications
+        order by created_at desc, id desc
+        limit 8
+      `;
       return {
         unreadNotificationCount: Number(rows[0]?.count ?? 0),
         // Planned work shows a day ahead, so people can prepare for it.
         announcements: await currentAnnouncements(tx, { now, upcomingWithinHours: 24 }),
+        latestNotifications: latest.map((row) => ({ ...row, created_at: row.created_at.toISOString() })),
       };
     }),
   ]);
+  const bellAnnouncements: BellAnnouncement[] = announcements.map((item) => ({
+    id: item.id,
+    title: item.title,
+    kindLabel: announcementKindLabels[item.kind],
+    badgeClass: announcementBadgeClass[item.kind],
+    meta: `${announcementScope(item)} · ${announcementTiming(item, now)}`,
+  }));
+  // Rendered in the desktop top bar and in the mobile header; only one is visible.
+  const bell = (idSuffix: string) => (
+    <NotificationBell announcements={bellAnnouncements} idSuffix={idSuffix} notifications={latestNotifications} unreadCount={unreadNotificationCount} />
+  );
   const navigation: NavItem[] = [
     { href: "/app", label: "Ringkasan", icon: "dashboard" },
     ...(actor.role !== "ADMIN" ? [{ href: "/app/tickets", label: "Laporan", icon: "tickets" } as const] : []),
@@ -116,6 +136,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
             <Link aria-label="SIPEKA Campus, ringkasan" className="brand" href="/app"><Brand /></Link>
           </div>
           <div className="flex items-center gap-3">
+            {bell("mobile")}
             <Link
               className="flex items-center gap-2 text-sm font-semibold hover:text-[var(--accent-strong)]"
               href="/app/profile"
@@ -138,7 +159,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
             <span className="status-chip">{roleLabels[actor.role]}</span>
           </div>
         </header>
-        <main className="app-content"><AnnouncementBanner items={announcements} now={now.toISOString()} />{children}</main>
+        <main className="app-content"><div className="app-topbar">{bell("desktop")}</div>{children}</main>
       </div>
     </ThemeProvider>
   );

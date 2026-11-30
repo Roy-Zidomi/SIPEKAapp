@@ -1,5 +1,4 @@
 import { Megaphone } from "@phosphor-icons/react/dist/ssr";
-import Link from "next/link";
 
 import { AnnouncementTicketLink } from "@/components/announcements/announcement-ticket";
 import { formatDateTime } from "@/lib/format/datetime";
@@ -24,25 +23,6 @@ export function announcementTiming(item: Announcement, now = new Date()) {
   return announcementPhase(item, now) === "UPCOMING"
     ? `mulai ${formatDateTime(item.starts_at)}, sampai ${formatDateTime(item.ends_at)}`
     : `sampai ${formatDateTime(item.ends_at)}`;
-}
-
-/** The strip above every page while announcements are in force or about to start. */
-export function AnnouncementBanner({ items, now }: { items: Announcement[]; now: string }) {
-  if (!items.length) return null;
-  const shown = items.slice(0, 3);
-  const at = new Date(now);
-  return <section aria-label="Pengumuman layanan" className="mb-6 grid gap-2">
-    <ul className="grid gap-2">
-      {shown.map((item) => <li className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm" key={item.id}>
-        <span className={`badge ${announcementBadgeClass[item.kind]}`}>{announcementKindLabels[item.kind]}</span>
-        <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{item.title}</span>
-        <span className="text-[var(--foreground-muted)]">{announcementScope(item)} · {announcementTiming(item, at)}</span>
-      </li>)}
-    </ul>
-    <Link className="justify-self-start text-sm font-semibold text-[var(--accent-strong)]" href="/app/announcements">
-      {items.length > shown.length ? `Lihat semua ${items.length} pengumuman` : "Lihat detail pengumuman"}
-    </Link>
-  </section>;
 }
 
 /**

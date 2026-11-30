@@ -44,7 +44,15 @@ test("koordinator mengumumkan gangguan, pelapor melihatnya sebelum melapor, lalu
   // A reporter sees it on every page and next to the forms for Gedung E, not elsewhere.
   await registerReporter(page, "pengumuman");
   await page.goto("/app");
+  // The bell counts the unseen announcement; opening it shows the announcement and clears that count.
+  const bell = page.getByRole("button", { name: /^Notifikasi/ });
+  await expect(bell).toHaveAccessibleName(/^Notifikasi, \d+ baru$/);
+  await bell.click();
   await expect(page.getByRole("region", { name: "Pengumuman layanan" })).toContainText(title);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("region", { name: "Pengumuman layanan" })).toHaveCount(0);
+  await page.reload();
+  await expect(bell).toHaveAccessibleName("Notifikasi");
 
   await page.goto("/app/tickets/new");
   const known = page.getByRole("region", { name: "Gangguan yang sudah diketahui" }).filter({ hasText: title });
@@ -84,6 +92,8 @@ test("koordinator mengumumkan gangguan, pelapor melihatnya sebelum melapor, lalu
   await expect(page.getByRole("region", { name: "Riwayat 30 hari" }).getByRole("listitem").filter({ hasText: title }))
     .toContainText("Sudah pulih pukul 14.30");
   await page.goto("/app");
+  await page.getByRole("button", { name: /^Notifikasi/ }).click();
+  await expect(page.getByRole("region", { name: "Pusat notifikasi" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Pengumuman layanan" }).filter({ hasText: title })).toHaveCount(0);
   await logout(page);
 
