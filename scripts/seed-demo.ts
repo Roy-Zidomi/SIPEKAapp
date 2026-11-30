@@ -32,6 +32,10 @@
  *                      .env.vercel.local or .env.local, whichever names the Supabase
  *                      project the server uses (read from its Content-Security-Policy).
  * SEED_DRY_RUN=1       sign in, check and print the plan, create nothing
+ * SEED_REPORTERS_VIA_ADMIN=1
+ *                      create the reporters as the Admin, like the staff, instead of
+ *                      through public registration. Hosted Supabase Auth refuses
+ *                      sign-up for addresses on reserved domains such as kampus.example.
  *
  * It runs once per domain: when the demo coordinator already exists it stops before
  * changing anything. Reference data (buildings, rooms, categories, bookable rooms,
@@ -339,6 +343,7 @@ const sessions: Session[] = [];
 
 type Config = {
   origin: string; loopback: boolean; adminEmail: string; adminPassword: string; domain: string; output: string; dryRun: boolean;
+  reportersViaAdmin: boolean;
 };
 
 const repoFile = (name: string) => fileURLToPath(new URL(`../${name}`, import.meta.url));
@@ -367,7 +372,11 @@ function readConfig(): Config {
     throw new SeedAbort(`SEED_EMAIL_DOMAIN bukan nama domain yang valid: ${domain}`);
   }
   const output = resolve(value("SEED_OUTPUT") ?? repoFile(".env.demo.local"));
-  return { origin: base.origin, loopback, adminEmail, adminPassword, domain, output, dryRun: value("SEED_DRY_RUN") === "1" };
+  return {
+    origin: base.origin, loopback, adminEmail, adminPassword, domain, output,
+    dryRun: value("SEED_DRY_RUN") === "1",
+    reportersViaAdmin: value("SEED_REPORTERS_VIA_ADMIN") === "1",
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -1433,13 +1442,54 @@ async function main() {
 
   // Reporters first: if registration or photo storage is refused on this server, the run
   // stops having created as little as possible. Photos are uploaded now and linked to reports later.
-  step("3. Pelapor (registrasi mandiri) dan foto laporan");
+  step(config.reportersViaAdmin ? "3. Pelapor (dibuat Admin) dan foto laporan" : "3. Pelapor (registrasi mandiri) dan foto laporan");
   const reporter = {} as Record<ReporterKey, Session>;
   const photo = {} as Record<PhotoKey, Photo>;
   const photoOwners: Record<ReporterKey, PhotoKey[]> = { andi: ["projector", "socket"], siti: ["airConditioner"], budi: ["ceilingLamp"], nadia: [] };
   for (const [index, key] of reporterKeys.entries()) {
     const reporterSession = session(people[key].name);
     const email = emailOf(key, config.domain);
+    if (config.reportersViaAdmin) {
+      // As for staff: the Admin creates the account, which signs in once with the
+      // temporary password and sets its own, keeping that session.
+      const entry = tentative(`Pelapor ${people[key].name} <${email}>`, "akunnya mungkin sudah dibuat, tetapi kata sandi sementaranya tidak diterima", true);
+      let created: { user: { id: string }; temporary_password: string };
+      try {
+        created = await admin.mutate<{ user: { id: string }; temporary_password: string }>("/api/v1/admin/users", {
+          display_name: people[key].name, email, role: "REPORTER", building_ids: [], ticket_category_ids: [],
+        });
+      } catch (error) {
+        if (refused(error)) drop(entry);
+        throw error;
+      }
+      const account: DemoAccount = { role: "REPORTER", index: index + 1, name: people[key].name, email, password: created.temporary_password, temporary: true, confirmed: true };
+      accounts.add(account);
+      confirm(entry, "dibuat Admin, kata sandi sementara");
+      await reporterSession.start("/api/v1/auth/login", { email, password: account.password });
+      const chosen = newPassword();
+      account.nextPassword = chosen;
+      accounts.save();
+      try {
+        await reporterSession.mutate("/api/v1/auth/password", { password: chosen, confirmation: chosen });
+      } catch (error) {
+        if (refused(error)) {
+          account.nextPassword = undefined;
+          accounts.save();
+        } else {
+          const prefix = `DEMO_${account.role}_${account.index}`;
+          entry.unconfirmed = `penggantian kata sandi tidak terjawab; coba ${prefix}_PASSWORD, lalu ${prefix}_TEMPORARY_PASSWORD di ${accounts.path}`;
+        }
+        throw error;
+      }
+      account.password = chosen;
+      account.nextPassword = undefined;
+      account.temporary = false;
+      accounts.save();
+      progress(entry, "kata sandi sementara sudah diganti", true);
+      reporter[key] = reporterSession;
+      for (const photoKey of photoOwners[key]) photo[photoKey] = await uploadPhoto(reporterSession, people[key].name, photoKey, photos[photoKey], storageKeys);
+      continue;
+    }
     const password = newPassword();
     // Into the file before the request: if the answer is lost, the account may exist with this password.
     const account: DemoAccount = { role: "REPORTER", index: index + 1, name: people[key].name, email, password, temporary: false, confirmed: false };
