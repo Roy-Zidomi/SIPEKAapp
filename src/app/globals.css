@@ -1414,6 +1414,6 @@ textarea {
   color: var(--foreground-muted);
   transition: color 160ms var(--ease), background-color 160ms var(--ease);
 }
-.password-toggle:hover { color: var(--foreground); background: var(--surface-muted); }
+@media (hover: hover) { .password-toggle:hover { color: var(--foreground); background: var(--surface-muted); } }
 .password-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .password-field .form-control::-ms-reveal { display: none; }
