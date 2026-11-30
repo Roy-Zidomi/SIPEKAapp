@@ -58,5 +58,7 @@ export function normalizeError(error: unknown): ApiError {
   const reference = typeof error === "object" && error
     ? String(("code" in error && error.code) || ("name" in error && error.name) || "").replace(/[^\w.-]/g, "").slice(0, 40)
     : "";
-  return new ApiError(500, "INTERNAL_ERROR", reference ? `Terjadi kesalahan internal (kode ${reference}).` : "Terjadi kesalahan internal.");
+  // XX000 comes from the connection pooler, not from user data; its text says what failed.
+  const poolerNote = reference === "XX000" && error instanceof Error ? ` ${error.message.replace(/[^\w .:()-]/g, "").slice(0, 100)}` : "";
+  return new ApiError(500, "INTERNAL_ERROR", reference ? `Terjadi kesalahan internal (kode ${reference}).${poolerNote}` : "Terjadi kesalahan internal.");
 }
