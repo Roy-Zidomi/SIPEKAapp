@@ -14,7 +14,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
-import teamImage from "../../public/fixflow-team-workflow.webp";
+import teamImage from "../../public/sipeka-team-workflow.webp";
 import styles from "@/app/landing.module.css";
 import {
   FaqAccordion,
@@ -49,7 +49,7 @@ const corePillars = [
   {
     icon: CheckCircle,
     title: "Penutupan Berbasis Verifikasi",
-    body: "Tiket tidak bisa ditutup sepihak oleh teknisi; hasil perbaikan wajib diuji dan diverifikasi oleh koordinator.",
+    body: "Laporan tidak bisa ditutup sepihak oleh teknisi; hasil perbaikan wajib diuji dan diverifikasi oleh koordinator.",
   },
 ] as const;
 
@@ -94,7 +94,7 @@ export default function HomePage() {
           </div>
           <div className={styles.metric}>
             <strong>Audit Terverifikasi</strong>
-            <span>Setiap perbaikan wajib lolos uji lapangan sebelum tiket ditutup</span>
+            <span>Setiap perbaikan wajib lolos uji lapangan sebelum laporan ditutup</span>
           </div>
         </MotionReveal>
 
@@ -180,9 +180,9 @@ export default function HomePage() {
                 delay={0.1}
               >
                 <ClockCounterClockwise size={28} weight="duotone" aria-hidden="true" />
-                <h3>Audit Trail Append-Only</h3>
+                <h3>Jejak Audit Permanen</h3>
                 <p>
-                  Seluruh log kerja teknisi, catatan kendala, dan keputusan verifikasi tidak dapat
+                  Seluruh catatan pekerjaan teknisi, kendala yang dicatat, dan keputusan verifikasi tidak dapat
                   dihapus atau diubah diam-diam di database.
                 </p>
               </MotionReveal>
@@ -191,7 +191,7 @@ export default function HomePage() {
                 <Camera size={28} weight="duotone" aria-hidden="true" />
                 <h3>Bukti Foto Privat & Aman</h3>
                 <p>
-                  Verifikasi magic bytes otomatis dan batas ukuran 2 MB/file menjamin media aman dari
+                  Verifikasi isi berkas (magic bytes) otomatis dan batas ukuran 2 MB per foto menjamin media aman dari
                   malware dan hemat ruang server.
                 </p>
               </MotionReveal>
@@ -203,7 +203,7 @@ export default function HomePage() {
                 <ShieldCheck size={28} weight="duotone" aria-hidden="true" />
                 <h3>Anti-Konflik & Idempotensi</h3>
                 <p>
-                  Optimistic locking dan HMAC idempotency mencegah duplikasi tiket saat jaringan
+                  Penguncian optimistis dan idempotensi berbasis HMAC mencegah duplikasi laporan saat jaringan
                   lambat atau tombol ditekan berulang kali.
                 </p>
               </MotionReveal>
@@ -219,7 +219,7 @@ export default function HomePage() {
             <p className="landing-eyebrow">Standar Keamanan Rekayasa</p>
             <h2>Transparan bagi Kolaborasi, Ketat pada Akses.</h2>
             <p>
-              Didesain dengan arsitektur enterprise: isolasi sesi least-privilege, validasi skema
+              Didesain dengan arsitektur berstandar industri: isolasi sesi dengan hak akses minimum, validasi skema
               ketat di server, dan enkripsi data berlapis.
             </p>
           </MotionReveal>
@@ -227,7 +227,7 @@ export default function HomePage() {
             <MotionReveal className={styles.securityItem}>
               <UsersThree size={25} weight="duotone" aria-hidden="true" />
               <div>
-                <h3>Role-Based Access Control (RBAC)</h3>
+                <h3>Kontrol Akses Berbasis Peran (RBAC)</h3>
                 <p>
                   Hak akses diverifikasi di lapisan Route Handler dan diproteksi ganda pada skema
                   privat database PostgreSQL.
@@ -239,8 +239,8 @@ export default function HomePage() {
               <div>
                 <h3>Isolasi Database & Row Level Security</h3>
                 <p>
-                  Setiap transaksi mengeksekusi actor context spesifik. Pengguna tidak dapat mengintip
-                  atau memodifikasi tiket di luar wewenangnya.
+                  Setiap transaksi dijalankan dengan identitas dan peran pengguna yang sedang masuk. Pengguna tidak dapat mengintip
+                  atau memodifikasi laporan di luar wewenangnya.
                 </p>
               </div>
             </MotionReveal>
@@ -334,7 +334,7 @@ export default function HomePage() {
                 <span className="status-dot-active" aria-hidden="true" />
                 <span>Operasional Normal</span>
               </div>
-              <p className="footer-subtext">PostgreSQL Least-Privilege & Signed Storage</p>
+              <p className="footer-subtext">Hak Akses Minimum PostgreSQL & Penyimpanan Privat</p>
             </div>
           </div>
         </div>

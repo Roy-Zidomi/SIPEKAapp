@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { PointerEvent, ReactNode } from "react";
 
-import heroImage from "../../../public/fixflow-campus-maintenance.webp";
+import heroImage from "../../../public/sipeka-campus-maintenance.webp";
 
 export function MotionReveal({
   children,

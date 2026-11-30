@@ -7,7 +7,7 @@ export function GET() {
     {
       data: {
         status: "ok",
-        service: "fixflow-campus",
+        service: "sipeka-campus",
       },
     },
     {
