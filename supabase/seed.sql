@@ -1,6 +1,9 @@
--- Hanya data referensi fiktif. Akun dibuat oleh skrip Auth (`npm run bootstrap:admin`
--- dan `npm run seed:demo`) agar ID profil selalu sama dengan auth.users dan
+-- Hanya data referensi fiktif. Akun Admin dibuat lewat Supabase Auth oleh
+-- `npm run bootstrap:admin` agar ID profil selalu sama dengan auth.users dan
 -- kredensial tidak pernah masuk Git.
+-- Data demo (akun, laporan, booking, peminjaman) tidak ada di sini: scripts/seed-demo.ts
+-- membuatnya lewat API HTTP pada server mana pun yang ditunjuk SEED_BASE_URL, termasuk
+-- produksi, bukan hanya lokal. Cara menjalankannya ada di komentar awal skrip itu.
 insert into app.buildings (id, code, name) values
   ('10000000-0000-4000-8000-000000000001', 'A', 'Gedung A'),
   ('10000000-0000-4000-8000-000000000002', 'B', 'Gedung B'),
