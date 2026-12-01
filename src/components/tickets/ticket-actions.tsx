@@ -1,10 +1,12 @@
 "use client";
 
 import { Lightning } from "@phosphor-icons/react";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
+import { PhotoPicker, releasePhotos, type PickedPhoto } from "@/components/tickets/photo-picker";
 import { useConfirm, type ConfirmOptions } from "@/components/ui/confirm-dialog";
+import { uploadPhoto } from "@/lib/attachments/upload-photo";
 import { campusLocalToIso, campusLocalValue } from "@/lib/format/datetime";
 import { getApi, mutateApi } from "@/lib/http/client";
 import { reporterCanCancel, type Role } from "@/modules/tickets/domain";
@@ -48,6 +50,10 @@ export function TicketActions({
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string>();
   const [error, setError] = useState<string>();
+  const [resultPhotos, setResultPhotos] = useState<PickedPhoto[]>([]);
+  const [uploadProgress, setUploadProgress] = useState("");
+  // A retry after a failed submission reuses photos that already reached storage.
+  const uploadedPhotos = useRef(new Map<File, string>());
 
   useEffect(() => {
     if (role !== "COORDINATOR") return;
@@ -80,6 +86,36 @@ export function TicketActions({
   const transition = (form: HTMLFormElement, action: string, extra: Record<string, unknown> = {}, question?: ConfirmOptions) =>
     run(form, () => mutateApi(`/api/v1/tickets/${ticketId}/transitions`, { action, expected_version: version, ...extra }), "Status berhasil diperbarui.", question);
   const internalTechnicians = technicians.filter((item) => item.type === "INTERNAL");
+
+  async function submitResolution(data: FormData) {
+    try {
+      const attachmentIds: string[] = [];
+      for (const [index, photo] of resultPhotos.entries()) {
+        setUploadProgress(`Mengunggah foto ${index + 1} dari ${resultPhotos.length}…`);
+        let id = uploadedPhotos.current.get(photo.file);
+        if (!id) {
+          id = await uploadPhoto(photo.file, "RESOLUTION", { ticketId });
+          uploadedPhotos.current.set(photo.file, id);
+        }
+        attachmentIds.push(id);
+      }
+      setUploadProgress("Menyimpan hasil…");
+      await mutateApi(`/api/v1/tickets/${ticketId}/resolutions`, {
+        finding: data.get("finding") || null,
+        action_summary: data.get("action_summary"),
+        test_result: data.get("test_result"),
+        no_photo_reason: attachmentIds.length ? null : data.get("no_photo_reason"),
+        occurred_at: new Date().toISOString(),
+        attachment_ids: attachmentIds,
+        expected_version: version,
+      });
+      releasePhotos(resultPhotos);
+      setResultPhotos([]);
+      uploadedPhotos.current.clear();
+    } finally {
+      setUploadProgress("");
+    }
+  }
 
   return <section className="panel p-5" aria-labelledby="actions-title">
     <h2 id="actions-title" className="card-title text-lg"><Lightning aria-hidden="true" className="card-title-icon" size={20} />Tindakan tersedia</h2>
@@ -149,15 +185,26 @@ export function TicketActions({
           <select aria-label="Alasan penundaan" className="form-control" name="reason_code"><option value="PART">Menunggu suku cadang</option><option value="ACCESS">Menunggu akses</option><option value="VENDOR_SCHEDULE">Jadwal vendor</option><option value="OTHER">Lainnya</option></select>
           <textarea aria-label="Penjelasan kendala" className="form-control min-h-20" name="description" required placeholder="Jelaskan kendalanya" />
         </ActionForm>
-        <ActionForm title="Ajukan hasil" pending={pending} onSubmit={(data, form) => void run(form, () => mutateApi(`/api/v1/tickets/${ticketId}/resolutions`, { finding: data.get("finding") || null, action_summary: data.get("action_summary"), test_result: data.get("test_result"), no_photo_reason: data.get("no_photo_reason"), occurred_at: new Date().toISOString(), attachment_ids: [], expected_version: version }), "Hasil diajukan untuk verifikasi.", {
+        <ActionForm title="Ajukan hasil" pending={pending} onSubmit={(data, form) => void run(form, () => submitResolution(data), "Hasil diajukan untuk verifikasi.", {
           title: "Ajukan hasil untuk verifikasi?",
-          body: "Koordinator akan memeriksa hasil ini sebelum laporan ditutup, atau mengembalikannya bila perlu perbaikan.",
+          body: resultPhotos.length
+            ? `Koordinator akan memeriksa hasil ini beserta ${resultPhotos.length} foto bukti sebelum laporan ditutup, atau mengembalikannya bila perlu perbaikan.`
+            : "Koordinator akan memeriksa hasil ini sebelum laporan ditutup, atau mengembalikannya bila perlu perbaikan.",
           confirmLabel: "Ajukan hasil",
         })}>
           <textarea aria-label="Temuan atau penyebab" className="form-control" name="finding" placeholder="Temuan / penyebab (opsional)" />
           <textarea aria-label="Tindakan yang dilakukan" className="form-control" name="action_summary" required placeholder="Tindakan yang dilakukan" />
           <textarea aria-label="Hasil uji fungsi" className="form-control" name="test_result" required placeholder="Hasil uji fungsi" />
-          <input aria-label="Alasan tanpa foto hasil" className="form-control" name="no_photo_reason" required placeholder="Alasan tidak menyertakan foto hasil" />
+          <PhotoPicker
+            disabled={pending}
+            hint="Foto kondisi setelah diperbaiki, maksimal 3. Foto besar dari kamera diperkecil otomatis. Hindari wajah dan dokumen pribadi."
+            id={`result-photos-${ticketId}`}
+            label="Foto bukti hasil"
+            onChange={setResultPhotos}
+            photos={resultPhotos}
+          />
+          {resultPhotos.length ? null : <input aria-label="Alasan tanpa foto hasil" className="form-control" name="no_photo_reason" required minLength={3} placeholder="Tanpa foto? Tulis alasannya" />}
+          {uploadProgress ? <p className="text-sm text-[var(--foreground-muted)]" role="status">{uploadProgress}</p> : null}
         </ActionForm>
       </> : null}
 

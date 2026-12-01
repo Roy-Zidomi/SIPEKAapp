@@ -9,6 +9,32 @@ const purposeLabels: Record<string, string> = {
   RESOLUTION: "Foto hasil",
 };
 
+/** The evidence photos of one submitted result, shown inside its card for verification. */
+export function ResolutionPhotos({ attachments, resolutionId }: { attachments: ReadonlyArray<Record<string, unknown>>; resolutionId: string }) {
+  const photos = attachments.filter((attachment) => String(attachment.resolution_id) === resolutionId);
+  if (!photos.length) return null;
+  return (
+    <ul aria-label="Foto bukti hasil" className="mt-3 grid max-w-sm grid-cols-3 gap-2">
+      {photos.map((photo, index) => {
+        const href = `/api/v1/attachments/${String(photo.id)}/view`;
+        return (
+          <li key={String(photo.id)}>
+            <a className="group block" href={href} rel="noopener" target="_blank" title="Buka ukuran penuh">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                alt={`Foto bukti hasil ${index + 1}`}
+                className="aspect-square w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-muted)] object-cover transition-opacity group-hover:opacity-90"
+                loading="lazy"
+                src={href}
+              />
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function AttachmentGallery({ attachments }: { attachments: ReadonlyArray<Record<string, unknown>> }) {
   if (!attachments.length) return null;
   return (

@@ -56,7 +56,7 @@ export async function ticketDetail(tx: TransactionSql, ticketId: string) {
       from app.ticket_status_histories where ticket_id = ${ticketId} order by changed_at, id
     `,
     tx`
-      select id, purpose, mime_type, size_bytes, visibility, created_at
+      select id, purpose, resolution_id, mime_type, size_bytes, visibility, created_at
       from app.attachments where ticket_id = ${ticketId} and status = 'LINKED' order by created_at
     `,
   ]);

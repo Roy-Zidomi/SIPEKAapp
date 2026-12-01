@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import sharp from "sharp";
 
 import { activate, adminEmail, adminPassword, login, logout, registerReporter, staffAccount } from "./helpers";
 
@@ -75,7 +76,19 @@ test("permintaan helpdesk tanpa lokasi ditriage, dikerjakan petugas terpilih, la
   const result = page.getByRole("form", { name: "Ajukan hasil" });
   await result.getByLabel("Tindakan yang dilakukan").fill("Batas ukuran unggahan LMS dinaikkan untuk kelas ini.");
   await result.getByLabel("Hasil uji fungsi").fill("Berkas 80 MB berhasil diunggah dari akun uji.");
-  await result.getByLabel("Alasan tanpa foto hasil").fill("Perubahan konfigurasi tanpa bukti foto.");
+  // Without a photo a reason is required; a camera-sized photo over 2 MB is shrunk in the browser.
+  await expect(result.getByLabel("Alasan tanpa foto hasil")).toBeVisible();
+  const pixels = Buffer.alloc(1400 * 1400 * 3);
+  for (let index = 0; index < pixels.length; index += 1) pixels[index] = Math.floor(index / 3 / 1400 + (index % 4200) / 21) % 256;
+  const photo = await sharp(pixels, { raw: { width: 1400, height: 1400, channels: 3 } }).png({ compressionLevel: 0 }).toBuffer();
+  expect(photo.length).toBeGreaterThan(2_000_000);
+  await result.getByLabel("Pilih foto").setInputFiles({ name: "hasil-lms.png", mimeType: "image/png", buffer: photo });
+  await expect(result.getByRole("img", { name: "Foto bukti hasil 1" })).toBeVisible();
+  await expect(result.getByLabel("Alasan tanpa foto hasil")).toHaveCount(0);
+  await result.getByRole("button", { name: "Hapus foto bukti hasil 1" }).click();
+  await expect(result.getByLabel("Alasan tanpa foto hasil")).toBeVisible();
+  await result.getByLabel("Pilih foto").setInputFiles({ name: "hasil-lms.png", mimeType: "image/png", buffer: photo });
+  await expect(result.getByRole("img", { name: "Foto bukti hasil 1" })).toBeVisible();
   await result.getByRole("button", { name: "Ajukan hasil" }).click();
   await page.getByRole("dialog", { name: "Ajukan hasil untuk verifikasi?" }).getByRole("button", { name: "Ajukan hasil" }).click();
   await expect(page.getByText("Hasil diajukan untuk verifikasi.")).toBeVisible();
@@ -84,6 +97,11 @@ test("permintaan helpdesk tanpa lokasi ditriage, dikerjakan petugas terpilih, la
   // The coordinator accepts the result, which closes the request.
   await login(page, coordinator.email, coordinator.password);
   await page.goto(ticketPath);
+  // The coordinator checks the evidence photo inside the submitted result.
+  const evidence = page.getByRole("list", { name: "Foto bukti hasil" }).getByRole("img");
+  await expect(evidence).toHaveCount(1);
+  await evidence.scrollIntoViewIfNeeded();
+  await expect.poll(() => evidence.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth)).toBeGreaterThan(0);
   const verification = page.getByRole("form", { name: "Simpan verifikasi" });
   await verification.getByLabel("Dasar pemeriksaan").fill("Pelapor dapat mengunggah tugas setelah perubahan.");
   await verification.getByRole("button", { name: "Simpan verifikasi" }).click();
