@@ -36,7 +36,7 @@ Setiap akun memiliki satu peran. Administrator dan Koordinator mempunyai tanggun
 
 ### Vendor bukan peran pengguna
 
-Vendor adalah data pihak eksternal dan tidak mempunyai akun login pada versi aplikasi saat ini. Jika pekerjaan diberikan kepada vendor, Koordinator memilih vendor dan mencatat progres serta hasil pekerjaan vendor ke dalam laporan.
+Vendor adalah data pihak eksternal dan tidak mempunyai akun login pada versi aplikasi saat ini. Jika pekerjaan diberikan kepada vendor, Koordinator memilih vendor, menghubunginya langsung, lalu mencatat progres serta hasil pekerjaan vendor ke dalam laporan. Vendor tidak menerima notifikasi dari aplikasi.
 
 ## 3. Ringkasan hak akses
 
@@ -225,7 +225,15 @@ Setelah triage, Koordinator dapat:
 - memilih vendor eksternal;
 - mengganti pelaksana dengan alasan yang tercatat.
 
-Untuk pekerjaan vendor, Koordinator bertindak sebagai pencatat progres dan hasil karena vendor belum memiliki akun login. Pekerjaan teknisi internal dimulai, dicatat, dan diajukan oleh teknisi yang ditugaskan; Koordinator tidak dapat mencatatnya atas nama teknisi. Bila teknisi berhalangan, pilih **Ganti pelaksana**.
+Untuk pekerjaan vendor, Koordinator bertindak sebagai pencatat progres dan hasil karena vendor belum memiliki akun login. Alurnya:
+
+1. pilih *Jenis pelaksana: Vendor* lalu vendornya pada **Tetapkan pelaksana**;
+2. hubungi vendor. Di **Detail masalah**, bagian **Pelaksana aktif** menampilkan nama kontak vendor beserta tombol **telepon**, **WhatsApp** (untuk nomor ponsel, dengan pesan pembuka berisi nomor laporan), dan **Email**. Kontak ini diisi Administrator di data induk vendor dan hanya terlihat oleh Koordinator;
+3. catat **Mulai pekerjaan**, progres, dan **Tunda pekerjaan** dengan alasan *Jadwal vendor* atau *Menunggu suku cadang* bila perlu;
+4. setelah vendor selesai, isi **Ajukan hasil** dari laporan vendor dan unggah foto bukti yang dikirim vendor;
+5. verifikasi hasilnya. Bila Administrator mengaktifkan aturan **Hasil pekerjaan vendor diverifikasi Koordinator lain**, Koordinator yang mencatat hasil tidak dapat memverifikasinya; Koordinator lain menerima notifikasi dan memeriksanya.
+
+Pekerjaan teknisi internal dimulai, dicatat, dan diajukan oleh teknisi yang ditugaskan; Koordinator tidak dapat mencatatnya atas nama teknisi. Bila teknisi berhalangan, pilih **Ganti pelaksana**.
 
 ### 5.3 Memverifikasi hasil
 
@@ -235,6 +243,8 @@ Ketika pelaksana mengajukan hasil, status berubah menjadi **Menunggu verifikasi*
 - **Kembalikan:** hasil belum diterima dan laporan kembali menjadi **Dikerjakan**.
 
 Laporan tidak dianggap selesai hanya karena teknisi telah mengajukan hasil. Status selesai adalah **Ditutup** setelah verifikasi Koordinator.
+
+Bila aturan verifikasi hasil vendor aktif dan Anda sendiri yang mencatat hasil vendor tersebut, bagian **Tindakan tersedia** menampilkan pemberitahuan sebagai pengganti formulir verifikasi. Koordinator lain yang memverifikasi. Bila tidak ada Koordinator lain, minta Administrator menonaktifkan aturan itu.
 
 ### 5.4 Mengekspor data laporan
 
@@ -313,6 +323,7 @@ Halaman **Layanan** dipakai untuk mengelola katalog layanan:
 
 - target waktu penyelesaian per prioritas, dalam jam atau hari kerja. Perubahan hanya berlaku untuk laporan yang ditriage setelahnya;
 - **hari libur layanan**, seperti libur nasional, cuti bersama, atau libur kampus. Target dalam hari kerja melewati tanggal ini selain Sabtu dan Minggu. Hari libur dapat dicatat paling lama satu tahun ke belakang dan paling jauh dua tahun ke depan, dan hanya berlaku untuk tenggat yang dihitung setelah disimpan. Hari libur yang belum lewat dapat dihapus bila salah masuk; yang sudah lewat disimpan sebagai riwayat. Libur nasional dan cuti bersama 2027 sudah tercatat sesuai SKB 3 Menteri; daftar tahun berikutnya dicatat setelah SKB-nya terbit, biasanya pada bulan September;
+- **Verifikasi hasil vendor**: bila diaktifkan, hasil pekerjaan vendor yang dicatat seorang Koordinator harus diverifikasi Koordinator lain, sehingga pencatat dan pemeriksa adalah orang yang berbeda. Aturan ini nonaktif secara bawaan. Aktifkan hanya bila ada minimal dua Koordinator aktif; halaman ini memperingatkan bila Koordinator aktif kurang dari dua. Setiap perubahan memerlukan alasan dan tercatat di log aktivitas. Hasil teknisi internal tidak terpengaruh;
 - template checklist kesiapan ruang;
 - ruang yang dapat dipesan. **Kelola aturan & penutupan** membuka aturan, jam operasional, fitur, dan penutupan jadwal setiap ruang (lihat 7.5). Untuk ujian, perbaikan, atau renovasi, pakai penutupan jadwal. Menonaktifkan ruang hanya mengeluarkannya dari katalog; booking mendatang tetap berlaku;
 - jenis alat dan aset serial pinjaman.

@@ -65,8 +65,8 @@ Bila waktu terbatas, cukup tunjukkan siklus laporan (1:30–5:30) ditambah satu 
 ## Angka yang bisa disebut
 
 - 4 peran: Pelapor, Koordinator, Teknisi, Administrator.
-- 34 migration database, 54 tabel di schema privat `app`, 132 policy Row Level Security.
-- Pengujian: 150 unit dan contract test, 55 integration test terhadap database melalui role runtime, dan 36 skenario end-to-end Playwright di desktop dan ponsel.
+- 35 migration database, 54 tabel di schema privat `app`, 132 policy Row Level Security.
+- Pengujian: 156 unit dan contract test, 56 integration test terhadap database melalui role runtime, dan 30 skenario end-to-end Playwright di desktop dan ponsel.
 - CI GitHub Actions menjalankan lint, type-check, unit test, build, lint database, dan integration test di setiap push.
 - Biaya Rp0: Vercel Hobby dan Supabase Free.
 
@@ -95,6 +95,9 @@ Pengguna menghubungi Administrator. Setelah memastikan identitas, Administrator 
 
 **Bagaimana notifikasi bekerja?**
 Notifikasi dibuat dalam transaksi yang sama dengan perubahan datanya, lalu dikirim ke inbox aplikasi, Web Push di perangkat, dan email bagi yang mengaktifkannya. Notifikasi hanya ke pihak terkait: laporan baru ke Koordinator, penugasan ke teknisi terpilih, perkembangan ke pelapor.
+
+**Bagaimana jika pekerjaannya dilakukan vendor luar?**
+Vendor tidak punya akun. Koordinator memilih vendor sebagai pelaksana, menghubunginya lewat tombol telepon, WhatsApp, atau email di halaman laporan, lalu mencatat progres, hasil, dan foto buktinya. Administrator dapat mengaktifkan aturan agar hasil vendor diverifikasi Koordinator yang berbeda dari pencatatnya; aturan ini ditegakkan sampai ke database.
 
 **Bagaimana target waktu penyelesaian dihitung?**
 Dari prioritas: Kritis 4 jam; Tinggi, Sedang, dan Rendah dalam hari kerja kampus. Sabtu, Minggu, serta hari libur yang dicatat Administrator (termasuk libur nasional dan cuti bersama 2027) dilewati. Koordinator dapat mengubah target satu laporan dengan alasan.
