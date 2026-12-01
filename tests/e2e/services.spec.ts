@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
+import sharp from "sharp";
 
 import { adminEmail, adminPassword, login, logout, mutate, registerReporter } from "./helpers";
 
@@ -52,7 +53,7 @@ test("peminjaman kembali rusak membuat laporan perbaikan dan Admin memulihkan as
   });
   await logout(page);
 
-  await registerReporter(page, "loan");
+  const borrower = await registerReporter(page, "loan");
   await page.goto("/app/loans/new");
   const day = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
   await page.getByLabel("Mulai digunakan").fill(`${day}T09:00`);
@@ -74,6 +75,33 @@ test("peminjaman kembali rusak membuat laporan perbaikan dan Admin memulihkan as
   await page.getByRole("button", { name: "Serahkan alat", exact: true }).click();
   await page.getByRole("dialog", { name: "Serahkan alat sekarang?" }).getByRole("button", { name: "Serahkan" }).click();
   await expect(page.getByText("Alat tercatat telah diserahkan.")).toBeVisible();
+  await logout(page);
+
+  // The borrower reports they are done, with a photo of the equipment.
+  await login(page, borrower.email, borrower.password);
+  await page.goto(loanPath);
+  const done = page.getByRole("form", { name: "Selesai meminjam" });
+  const photo = await sharp({ create: { width: 64, height: 48, channels: 3, background: "#5b6b7a" } }).jpeg().toBuffer();
+  await done.getByLabel("Pilih foto").setInputFiles({ name: "proyektor.jpg", mimeType: "image/jpeg", buffer: photo });
+  await expect(done.getByRole("img", { name: "Foto bukti alat 1" })).toBeVisible();
+  await done.getByLabel("Kondisi alat dan catatan").fill("Lensa retak setelah dipakai presentasi, kabel lengkap.");
+  await done.getByRole("button", { name: "Kirim laporan selesai" }).click();
+  await page.getByRole("dialog", { name: "Kirim laporan selesai meminjam?" }).getByRole("button", { name: "Kirim laporan" }).click();
+  await expect(page.getByText("Laporan selesai sudah terkirim.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("list", { name: "Foto bukti pengembalian" }).getByRole("img")).toHaveCount(1);
+  await logout(page);
+
+  // The Admin sees the report in the list and on the loan, with the photo, then receives the items.
+  await login(page, adminEmail!, adminPassword!);
+  await page.goto("/app/loans");
+  await expect(page.locator("li", { hasText: "Presentasi tugas akhir dari pengujian E2E" }).first().getByText("Dilaporkan selesai")).toBeVisible();
+  await page.goto(loanPath);
+  await expect(page.getByText("Pemohon sudah melaporkan selesai meminjam.")).toBeVisible();
+  await expect(page.getByText("Lensa retak setelah dipakai presentasi, kabel lengkap.")).toBeVisible();
+  const evidence = page.getByRole("list", { name: "Foto bukti pengembalian" }).getByRole("img");
+  const evidenceResponse = await page.request.get((await evidence.getAttribute("src"))!);
+  expect(evidenceResponse.ok()).toBe(true);
+  expect(evidenceResponse.headers()["content-type"]).toBe("image/jpeg");
 
   await page.getByLabel("Kondisi").selectOption("DAMAGED");
   await page.getByLabel("Catatan").fill("Lensa retak saat dikembalikan.");
