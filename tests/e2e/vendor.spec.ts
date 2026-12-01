@@ -16,6 +16,8 @@ test("pekerjaan vendor: kontak vendor tampil, dan dengan aturan aktif hasilnya d
   const categories = await (await page.request.get("/api/v1/reference-data?entity=ticket-categories")).json();
   const building = buildings.data.items.find((item: { code: string }) => item.code === "TULT").id as string;
   const scope = { building, category: categories.data.items.find((item: { code: string }) => item.code === "ELEKTRIKAL").id as string };
+  // No test technician covers building damage, so the internal list is empty for it.
+  const buildingDamage = categories.data.items.find((item: { code: string }) => item.code === "BANGUNAN").id as string;
   const recorder = await staffAccount(page, "COORDINATOR", scope);
   const checker = await staffAccount(page, "COORDINATOR", scope);
   await page.goto("/app/admin/services#verifikasi");
@@ -40,15 +42,20 @@ test("pekerjaan vendor: kontak vendor tampil, dan dengan aturan aktif hasilnya d
     });
     await logout(page);
 
-    // The first coordinator hands the work to a vendor and sees how to reach it.
+    // The first coordinator finds no internal technician for the work, so hands it to a vendor.
     await login(page, recorder.email, recorder.password);
-    const triaged = await mutate<{ version: number }>(page, `/api/v1/tickets/${ticket.id}/triage`, {
-      action: "TRIAGE", category_id: scope.category, priority: "HIGH", expected_version: ticket.version,
-    });
-    const assigned = await mutate<{ version: number }>(page, `/api/v1/tickets/${ticket.id}/assignments`, {
-      handler_type: "EXTERNAL", vendor_id: vendorId, external_technician_id: null, expected_version: triaged.version,
+    await mutate<{ version: number }>(page, `/api/v1/tickets/${ticket.id}/triage`, {
+      action: "TRIAGE", category_id: buildingDamage, priority: "HIGH", expected_version: ticket.version,
     });
     await page.goto(`/app/tickets/${ticket.id}`);
+    const assign = page.getByRole("form", { name: "Tetapkan pelaksana" });
+    await expect(assign.getByText("Tidak ada teknisi internal untuk laporan ini.")).toBeVisible();
+    await expect(assign.getByRole("button", { name: "Tetapkan pelaksana" })).toBeDisabled();
+    await assign.getByRole("button", { name: "Tugaskan ke vendor" }).click();
+    await assign.getByLabel("Vendor").selectOption(vendorId);
+    await assign.getByRole("button", { name: "Tetapkan pelaksana" }).click();
+    await expect(page.getByText("Pelaksana berhasil ditetapkan.")).toBeVisible();
+    const assigned = (await (await page.request.get(`/api/v1/tickets/${ticket.id}`)).json()).data.ticket as { version: number };
     await expect(page.getByText("Kontak: Budi Demo")).toBeVisible();
     await expect(page.getByRole("link", { name: "0800-0000-0001" })).toHaveAttribute("href", "tel:080000000001");
     await expect(page.getByRole("link", { name: "Email" })).toHaveAttribute("href", /^mailto:layanan@daya-prima\.example\.test\?subject=/);

@@ -13,11 +13,13 @@ import { reporterCanCancel, type Role } from "@/modules/tickets/domain";
 
 type Option = { id: string; code?: string; name: string; type?: string; vendor_id?: string | null; building_names?: string; category_names?: string };
 
-function ActionForm({ title, children, onSubmit, pending, tone = "secondary" }: {
+function ActionForm({ title, children, onSubmit, pending, disabled = false, tone = "secondary" }: {
   title: string;
   children: ReactNode;
   onSubmit: (data: FormData, form: HTMLFormElement) => void;
   pending: boolean;
+  /** The form cannot be sent yet, for example when no handler can be chosen. */
+  disabled?: boolean;
   /** "danger" for actions that end the ticket. */
   tone?: "secondary" | "danger";
 }) {
@@ -27,7 +29,7 @@ function ActionForm({ title, children, onSubmit, pending, tone = "secondary" }: 
   }
   return <form aria-label={title} className="grid gap-3 border-t border-[var(--border)] pt-5 first:border-0 first:pt-0" onSubmit={submit}>
     <h3 className="font-semibold">{title}</h3>{children}
-    <button className={`button ${tone === "danger" ? "button-danger" : "button-secondary"} justify-self-start`} disabled={pending} type="submit">{pending ? "Memproses…" : title}</button>
+    <button className={`button ${tone === "danger" ? "button-danger" : "button-secondary"} justify-self-start`} disabled={pending || disabled} type="submit">{pending ? "Memproses…" : title}</button>
   </form>;
 }
 
@@ -47,6 +49,7 @@ export function TicketActions({
   const [confirm, confirmDialog] = useConfirm();
   const [categories, setCategories] = useState<Option[]>([]);
   const [technicians, setTechnicians] = useState<Option[]>([]);
+  const [referenceLoaded, setReferenceLoaded] = useState(false);
   const [vendors, setVendors] = useState<Option[]>([]);
   const [handlerType, setHandlerType] = useState<"INTERNAL" | "EXTERNAL">("INTERNAL");
   const [pending, setPending] = useState(false);
@@ -72,7 +75,7 @@ export function TicketActions({
       technicianRequest,
       getApi<{ items: Option[] }>("/api/v1/reference-data?entity=vendors"),
     ]).then(([categoryData, technicianData, vendorData]) => {
-      setCategories(categoryData.items); setTechnicians(technicianData.items); setVendors(vendorData.items);
+      setCategories(categoryData.items); setTechnicians(technicianData.items); setVendors(vendorData.items); setReferenceLoaded(true);
     }).catch((caught) => setError(caught instanceof Error ? caught.message : "Data referensi gagal dimuat."));
   }, [role, buildingId, categoryId, serviceDomainId]);
 
@@ -154,7 +157,7 @@ export function TicketActions({
         <textarea aria-label="Informasi tambahan" className="form-control min-h-28" name="body" required placeholder="Lengkapi informasi yang diminta" />
       </ActionForm> : null}
 
-      {role === "COORDINATOR" && ["TRIAGED", "ASSIGNED", "IN_PROGRESS", "WAITING"].includes(status) ? <ActionForm title={status === "TRIAGED" ? "Tetapkan pelaksana" : "Ganti pelaksana"} pending={pending} onSubmit={(data, form) => {
+      {role === "COORDINATOR" && ["TRIAGED", "ASSIGNED", "IN_PROGRESS", "WAITING"].includes(status) ? <ActionForm title={status === "TRIAGED" ? "Tetapkan pelaksana" : "Ganti pelaksana"} pending={pending} disabled={handlerType === "INTERNAL" && (!referenceLoaded || internalTechnicians.length === 0)} onSubmit={(data, form) => {
         const body = handlerType === "INTERNAL"
           ? { handler_type: "INTERNAL", internal_technician_id: data.get("internal_id"), reason: data.get("reason") || undefined, expected_version: version }
           : { handler_type: "EXTERNAL", vendor_id: data.get("vendor_id"), external_technician_id: null, reason: data.get("reason") || undefined, expected_version: version };
@@ -165,7 +168,12 @@ export function TicketActions({
         });
       }}>
         <select aria-label="Jenis pelaksana" className="form-control" value={handlerType} onChange={(event) => setHandlerType(event.target.value as "INTERNAL" | "EXTERNAL")}><option value="INTERNAL">Teknisi internal</option><option value="EXTERNAL">Vendor</option></select>
-        {handlerType === "INTERNAL" ? <><select aria-label="Teknisi" className="form-control" name="internal_id" required><option value="">Pilih teknisi sesuai gedung &amp; bidang</option>{internalTechnicians.map((item) => <option value={item.id} key={item.id}>{item.name} — {item.building_names} / {item.category_names}</option>)}</select>{internalTechnicians.length === 0 ? <p className="text-sm text-[var(--foreground-muted)]">Belum ada teknisi aktif yang mencakup gedung dan kategori laporan ini. Admin perlu mengatur cakupan teknisi terlebih dahulu.</p> : null}</>
+        {handlerType === "INTERNAL" && referenceLoaded && internalTechnicians.length === 0 ? <div className="alert alert-warning grid gap-2" role="status">
+          <p><strong>Tidak ada teknisi internal untuk laporan ini.</strong> Belum ada teknisi aktif yang cakupannya mencakup gedung dan bidang laporan ini.</p>
+          <p>Tugaskan ke vendor, atau minta Administrator menambah cakupan teknisi di <strong>Administrasi → Data induk → Teknisi → Atur gedung &amp; bidang</strong>, lalu muat ulang halaman ini.</p>
+          <button className="button button-secondary button-compact justify-self-start" onClick={() => setHandlerType("EXTERNAL")} type="button">Tugaskan ke vendor</button>
+        </div>
+          : handlerType === "INTERNAL" ? <select aria-label="Teknisi" className="form-control" disabled={!referenceLoaded} name="internal_id" required><option value="">{referenceLoaded ? "Pilih teknisi sesuai gedung & bidang" : "Memuat daftar teknisi…"}</option>{internalTechnicians.map((item) => <option value={item.id} key={item.id}>{item.name} — {item.building_names} / {item.category_names}</option>)}</select>
           : <select aria-label="Vendor" className="form-control" name="vendor_id" required><option value="">Pilih vendor</option>{vendors.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select>}
         <input aria-label={status === "TRIAGED" ? "Catatan penugasan" : "Alasan pergantian"} className="form-control" name="reason" placeholder={status === "TRIAGED" ? "Catatan penugasan (opsional)" : "Alasan pergantian (wajib)"} required={status !== "TRIAGED"} />
       </ActionForm> : null}
