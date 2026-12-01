@@ -12,7 +12,7 @@ Pusat layanan operasional pembelajaran kampus: pelaporan fasilitas, kesiapan rua
 | Teknologi | Next.js 16 (App Router, TypeScript), Supabase (PostgreSQL 17, Auth, Storage privat), Vercel dan Vercel Cron |
 | Keamanan | Row Level Security dengan role database berhak minimum, CSRF (Origin + token), CSP dengan nonce, rate limit, idempotency key, audit append-only |
 | Pengujian | Unit dan contract (Vitest), integrasi database lewat role runtime, end-to-end desktop dan ponsel (Playwright), CI GitHub Actions di setiap push |
-| Dokumen | [Panduan pengguna](docs/PANDUAN_PENGGUNA.md) ([PDF](docs/Panduan_Pengguna_SIPEKA_Campus.pdf), [Word](docs/Panduan_Pengguna_SIPEKA_Campus.docx)), [panduan presentasi](docs/PRESENTASI.md), [diagram UML, DFD, ERD, dan wireframe](docs/diagrams/README.md), [keputusan](docs/decisions.md), [laporan pengujian](docs/test-reports) |
+| Dokumen | [Panduan pengguna](docs/PANDUAN_PENGGUNA.md) ([PDF](docs/Panduan_Pengguna_SIPEKA_Campus.pdf), [Word](docs/Panduan_Pengguna_SIPEKA_Campus.docx)), [panduan presentasi](docs/PRESENTASI.md), [penjelasan sistem untuk presentasi (PDF)](docs/Mengenal_SIPEKA_Campus.pdf), [diagram UML, DFD, ERD, dan wireframe](docs/diagrams/README.md), [keputusan](docs/decisions.md), [laporan pengujian](docs/test-reports) |
 
 ## Yang sudah tersedia
 
