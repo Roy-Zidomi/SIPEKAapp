@@ -78,7 +78,7 @@ Foto profil disimpan secara privat dan hanya diberikan melalui tautan sementara.
 
 ### 3.2 Notifikasi, push browser, dan email
 
-Semua peran memiliki ikon lonceng di pojok kanan atas (di ponsel, di header sebelah foto profil). Angka merahnya adalah jumlah notifikasi yang belum dibaca ditambah pengumuman yang belum dilihat. Pilih lonceng untuk melihat pengumuman yang berlaku dan delapan notifikasi terbaru; notifikasi yang dibuka otomatis ditandai dibaca, dan **Tandai semua dibaca** mengosongkan angkanya. Daftar lengkap ada di menu **Notifikasi**. Untuk menerima pemberitahuan saat aplikasi tidak sedang dibuka:
+Semua peran memiliki ikon lonceng di pojok kanan atas (di ponsel, di header sebelah foto profil). Angka merahnya adalah jumlah notifikasi yang belum dibaca ditambah pengumuman yang belum dilihat. Pilih lonceng untuk melihat pengumuman yang berlaku dan 15 notifikasi terbaru, dikelompokkan menjadi **Hari ini**, **Kemarin**, dan **Lebih awal**. Setiap notifikasi memiliki ikon sesuai jenisnya (laporan, helpdesk, kesiapan ruang, booking, atau peminjaman), dan yang belum dibaca ditandai titik di sisi kanan. Tab **Belum dibaca** menyaring yang belum dibaca saja. Notifikasi yang dibuka otomatis ditandai dibaca, dan **Tandai semua dibaca** mengosongkan angkanya. Daftar lengkap ada di menu **Notifikasi**. Untuk menerima pemberitahuan saat aplikasi tidak sedang dibuka:
 
 1. buka menu **Notifikasi**;
 2. pilih **Aktifkan push**;
