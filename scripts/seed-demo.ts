@@ -996,7 +996,9 @@ async function makePlan(admin: Session, reference: Reference): Promise<Plan> {
   const itDomain = reference.domains.find((domain) => domain.id === category.wifi.service_domain_id);
   if (!itDomain || itDomain.id === facilityDomain.id) throw new SeedAbort("Kategori Wi-Fi harus berada di luar domain Fasilitas.");
 
-  // Rudi: Gedung A, B and GKU, or the first building with rooms. Agus: every other building, with E.
+  // Rudi: facilities in Gedung A, B and GKU, or the first building with rooms. Agus: IT in every
+  // building, as a campus IT officer is, so a Wi-Fi request in GKU still has someone to assign;
+  // his own demo requests sit in the other buildings, with E first.
   const rudiBuildings = ["A", "B", "GKU"].map((code) => buildingByCode.get(code)).filter((building): building is Building => Boolean(building));
   if (!rudiBuildings.some(hasRooms)) {
     const fallback = byPreference.find(hasRooms);
@@ -1010,8 +1012,9 @@ async function makePlan(admin: Session, reference: Reference): Promise<Plan> {
       .filter((item, index, all) => all.findIndex((other) => other.id === item.id) === index),
   };
   const remoteCategories = categories.filter((item) => item.service_domain_id !== facilityDomain.id);
+  const agusHome = [...agusBuildings].sort((left, right) => Number(right.code.toUpperCase() === "E") - Number(left.code.toUpperCase() === "E"));
   const agus: Scope = {
-    buildings: [...agusBuildings].sort((left, right) => Number(right.code.toUpperCase() === "E") - Number(left.code.toUpperCase() === "E")).slice(0, 20),
+    buildings: [...agusHome, ...buildings.filter((building) => !agusHome.includes(building))].slice(0, 20),
     categories: [category.wifi, category.lms, ...remoteCategories]
       .filter((item, index, all) => all.findIndex((other) => other.id === item.id) === index).slice(0, 20),
   };
@@ -1020,7 +1023,7 @@ async function makePlan(admin: Session, reference: Reference): Promise<Plan> {
   const usage = new Map<Room, number>();
   const placed = {} as Record<Placed, Room>;
   for (const placement of placements) {
-    const allowed = placement.scope === "rudi" ? rudi.buildings : placement.scope === "agus" ? agus.buildings : buildings;
+    const allowed = placement.scope === "rudi" ? rudi.buildings : placement.scope === "agus" ? agusHome : buildings;
     const allowedIds = new Set(allowed.map((building) => building.id));
     const rank = (room: Room) => {
       const code = buildings.find((building) => building.id === room.building_id)?.code.toUpperCase() ?? "";
