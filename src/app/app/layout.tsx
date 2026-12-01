@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { announcementBadgeClass, announcementTiming } from "@/components/announcements/announcement-views";
+import { announcementTiming } from "@/components/announcements/announcement-views";
 import { Brand, MobileNav, NavLinks, type NavItem } from "@/components/app/app-navigation";
 import { NotificationBell, type BellAnnouncement, type BellNotification } from "@/components/app/notification-bell";
 import { LogoutButton } from "@/components/auth/logout-button";
@@ -37,10 +37,10 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     withActorTransaction(actor, async (tx) => {
       const rows = await tx<Array<{ count: number }>>`select count(*)::int as count from app.notifications where not is_read`;
       const latest = await tx<Array<Omit<BellNotification, "created_at"> & { created_at: Date }>>`
-        select id, title, body, action_url, is_read, created_at
+        select id, title, body, action_url, resource_type, is_read, created_at
         from app.notifications
         order by created_at desc, id desc
-        limit 8
+        limit 15
       `;
       return {
         unreadNotificationCount: Number(rows[0]?.count ?? 0),
@@ -54,7 +54,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
     id: item.id,
     title: item.title,
     kindLabel: announcementKindLabels[item.kind],
-    badgeClass: announcementBadgeClass[item.kind],
+    kind: item.kind,
     meta: `${announcementScope(item)} · ${announcementTiming(item, now)}`,
   }));
   // Rendered in the desktop top bar and in the mobile header; only one is visible.

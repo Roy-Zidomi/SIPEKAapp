@@ -1,15 +1,37 @@
 "use client";
 
-import { Bell } from "@phosphor-icons/react";
+import {
+  ArrowRight,
+  Bell,
+  BellSimpleSlash,
+  CalendarCheck,
+  Checks,
+  ClipboardText,
+  DoorOpen,
+  Info,
+  Lifebuoy,
+  Package,
+  WarningCircle,
+  Wrench,
+  type Icon,
+} from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { formatDateTime } from "@/lib/format/datetime";
+import { campusTimeZone, formatDateTime } from "@/lib/format/datetime";
 import { mutateApi } from "@/lib/http/client";
 
-export type BellAnnouncement = { id: string; title: string; kindLabel: string; badgeClass: string; meta: string };
-export type BellNotification = { id: string; title: string; body: string; action_url: string; is_read: boolean; created_at: string };
+export type BellAnnouncement = { id: string; kind: "DISRUPTION" | "MAINTENANCE" | "INFO"; title: string; kindLabel: string; meta: string };
+export type BellNotification = {
+  id: string;
+  title: string;
+  body: string;
+  action_url: string;
+  resource_type: string;
+  is_read: boolean;
+  created_at: string;
+};
 
 // Announcements are not per-user records, so "seen" lives in this browser only.
 const seenKey = "sipeka-seen-announcements";
@@ -43,6 +65,40 @@ function markSeen(ids: string[]) {
   }
 }
 
+const announcementIcons: Record<BellAnnouncement["kind"], Icon> = { DISRUPTION: WarningCircle, MAINTENANCE: Wrench, INFO: Info };
+
+function notificationIcon(item: BellNotification): Icon {
+  if (item.action_url.startsWith("/app/helpdesk")) return Lifebuoy;
+  if (item.resource_type === "BOOKING") return CalendarCheck;
+  if (item.resource_type === "LOAN") return Package;
+  if (item.resource_type === "READINESS") return DoorOpen;
+  return ClipboardText;
+}
+
+const campusDay = new Intl.DateTimeFormat("en-CA", { timeZone: campusTimeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+const campusClock = new Intl.DateTimeFormat("id-ID", { timeZone: campusTimeZone, hour: "2-digit", minute: "2-digit" });
+const dayMs = 24 * 60 * 60 * 1000;
+
+/** "Baru saja", "12 mnt lalu", "3 jam lalu", "Kemarin, 20.44", or the full date. */
+function relativeTime(iso: string, now: number) {
+  const at = new Date(iso);
+  const minutes = Math.floor((now - at.getTime()) / 60000);
+  const today = campusDay.format(now);
+  const day = campusDay.format(at);
+  if (minutes < 1) return "Baru saja";
+  if (minutes < 60) return `${minutes} mnt lalu`;
+  if (day === today) return `${Math.floor(minutes / 60)} jam lalu`;
+  if (day === campusDay.format(now - dayMs)) return `Kemarin, ${campusClock.format(at)}`;
+  return formatDateTime(at);
+}
+
+function dayGroup(iso: string, now: number) {
+  const day = campusDay.format(new Date(iso));
+  if (day === campusDay.format(now)) return "Hari ini";
+  if (day === campusDay.format(now - dayMs)) return "Kemarin";
+  return "Lebih awal";
+}
+
 /**
  * The bell in the top corner: unread notifications plus announcements this
  * browser has not opened yet, with the latest of both in a panel.
@@ -55,6 +111,8 @@ export function NotificationBell({ announcements, notifications, unreadCount, id
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<"all" | "unread">("all");
+  const [now, setNow] = useState(0);
   const [readIds, setReadIds] = useState<ReadonlySet<string>>(new Set());
   const [allRead, setAllRead] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
@@ -77,6 +135,15 @@ export function NotificationBell({ announcements, notifications, unreadCount, id
   const total = unread + newAnnouncements;
   const panelId = `notification-panel-${idSuffix}`;
 
+  const shown = tab === "unread" ? notifications.filter((item) => !isRead(item)) : notifications;
+  const groups: Array<{ label: string; items: BellNotification[] }> = [];
+  for (const item of shown) {
+    const label = dayGroup(item.created_at, now);
+    const last = groups.at(-1);
+    if (last?.label === label) last.items.push(item);
+    else groups.push({ label, items: [item] });
+  }
+
   useEffect(() => {
     if (!open) return;
     function onPointer(event: PointerEvent) {
@@ -98,7 +165,9 @@ export function NotificationBell({ announcements, notifications, unreadCount, id
   function toggle() {
     const next = !open;
     setOpen(next);
-    if (next && announcements.length) markSeen(announcements.map((item) => item.id));
+    if (!next) return;
+    setNow(Date.now());
+    if (announcements.length) markSeen(announcements.map((item) => item.id));
   }
 
   function openNotification(item: BellNotification) {
@@ -135,63 +204,96 @@ export function NotificationBell({ announcements, notifications, unreadCount, id
         title={label}
         type="button"
       >
-        <Bell aria-hidden="true" size={20} />
+        <Bell aria-hidden="true" size={20} weight={open ? "fill" : "regular"} />
         {total ? <span aria-hidden="true" className="bell-count">{total > 99 ? "99+" : total}</span> : null}
       </button>
       {open ? (
         <div aria-label="Pusat notifikasi" className="bell-panel" id={panelId} role="region">
-          <div className="bell-panel-head">
-            <p className="font-semibold">Notifikasi</p>
-            {unread ? (
-              <button className="bell-link" disabled={markingAll} onClick={markAllRead} type="button">
-                {markingAll ? "Memproses…" : "Tandai semua dibaca"}
+          <div className="bell-head">
+            <div className="bell-head-row">
+              <p className="bell-heading">Notifikasi</p>
+              {unread ? (
+                <button className="bell-mark-all" disabled={markingAll} onClick={markAllRead} type="button">
+                  <Checks aria-hidden="true" size={16} />
+                  {markingAll ? "Memproses…" : "Tandai semua dibaca"}
+                </button>
+              ) : null}
+            </div>
+            <div aria-label="Saring notifikasi" className="bell-tabs" role="group">
+              <button aria-pressed={tab === "all"} className="bell-tab" onClick={() => setTab("all")} type="button">Semua</button>
+              <button aria-pressed={tab === "unread"} className="bell-tab" onClick={() => setTab("unread")} type="button">
+                Belum dibaca{unread ? <span className="bell-tab-count">{unread > 99 ? "99+" : unread}</span> : null}
               </button>
+            </div>
+          </div>
+
+          <div className="bell-body">
+            {tab === "all" && announcements.length ? (
+              <section aria-label="Pengumuman layanan" className="bell-group">
+                <p className="bell-group-title">Pengumuman layanan</p>
+                <ul>
+                  {announcements.map((item) => {
+                    const KindIcon = announcementIcons[item.kind];
+                    return (
+                      <li key={item.id}>
+                        <Link className="bell-row" href={`/app/announcements#pengumuman-${item.id}`} onClick={() => setOpen(false)}>
+                          <span className={`bell-icon bell-icon-${item.kind.toLowerCase()}`}><KindIcon aria-hidden="true" size={18} weight="duotone" /></span>
+                          <span className="bell-text">
+                            <span className={`bell-kind bell-kind-${item.kind.toLowerCase()}`}>{item.kindLabel}</span>
+                            <span className="bell-title">{item.title}</span>
+                            <span className="bell-time">{item.meta}</span>
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ) : null}
+
+            {groups.map((group) => (
+              <section aria-label={group.label} className="bell-group" key={group.label}>
+                <p className="bell-group-title">{group.label}</p>
+                <ul>
+                  {group.items.map((item) => {
+                    const TypeIcon = notificationIcon(item);
+                    const fresh = !isRead(item);
+                    return (
+                      <li key={item.id}>
+                        <Link className={`bell-row ${fresh ? "bell-row-unread" : ""}`} href={item.action_url} onClick={() => openNotification(item)}>
+                          <span className="bell-icon"><TypeIcon aria-hidden="true" size={18} /></span>
+                          <span className="bell-text">
+                            <span className="bell-title">{fresh ? <span className="sr-only">Belum dibaca: </span> : null}{item.title}</span>
+                            <span className="bell-body-text">{item.body}</span>
+                            <time className="bell-time" dateTime={item.created_at} title={formatDateTime(item.created_at)}>{relativeTime(item.created_at, now)}</time>
+                          </span>
+                          {fresh ? <span aria-hidden="true" className="bell-dot" /> : null}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+
+            {!groups.length && !(tab === "all" && announcements.length) ? (
+              <div className="bell-empty">
+                <span className="bell-empty-icon"><BellSimpleSlash aria-hidden="true" size={22} /></span>
+                <p className="font-semibold">{tab === "unread" ? "Semua sudah dibaca" : "Belum ada notifikasi"}</p>
+                <p className="text-sm text-[var(--foreground-muted)]">
+                  {tab === "unread" ? "Pembaruan baru akan muncul di sini." : "Pembaruan layanan untuk Anda akan muncul di sini."}
+                </p>
+              </div>
+            ) : null}
+            {tab === "unread" && unread > shown.length && shown.length ? (
+              <p className="bell-more">{unread - shown.length} notifikasi lain yang belum dibaca ada di halaman Notifikasi.</p>
             ) : null}
           </div>
 
-          {announcements.length ? (
-            <section aria-label="Pengumuman layanan" className="bell-section">
-              <p className="bell-section-title">Pengumuman layanan</p>
-              <ul>
-                {announcements.map((item) => (
-                  <li key={item.id}>
-                    <Link className="bell-item" href={`/app/announcements#pengumuman-${item.id}`} onClick={() => setOpen(false)}>
-                      <span className={`badge ${item.badgeClass} justify-self-start`}>{item.kindLabel}</span>
-                      <span className="bell-item-title">{item.title}</span>
-                      <span className="bell-item-meta">{item.meta}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-
-          <section aria-label="Notifikasi terbaru" className="bell-section">
-            {announcements.length ? <p className="bell-section-title">Untuk Anda</p> : null}
-            {notifications.length ? (
-              <ul>
-                {notifications.map((item) => (
-                  <li key={item.id}>
-                    <Link className={`bell-item ${isRead(item) ? "" : "bell-item-unread"}`} href={item.action_url} onClick={() => openNotification(item)}>
-                      <span className="bell-item-title">
-                        {isRead(item) ? null : <span className="bell-dot"><span className="sr-only">Belum dibaca: </span></span>}
-                        {item.title}
-                      </span>
-                      <span className="bell-item-body">{item.body}</span>
-                      <span className="bell-item-meta">{formatDateTime(item.created_at)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="bell-empty">Belum ada notifikasi untuk Anda.</p>
-            )}
-          </section>
-
-          <div className="bell-panel-foot">
-            <Link className="bell-link" href="/app/notifications" onClick={() => setOpen(false)}>Lihat semua notifikasi</Link>
-            {announcements.length ? <Link className="bell-link" href="/app/announcements" onClick={() => setOpen(false)}>Semua pengumuman</Link> : null}
-          </div>
+          <Link className="bell-foot" href="/app/notifications" onClick={() => setOpen(false)}>
+            Lihat semua notifikasi
+            <ArrowRight aria-hidden="true" size={16} />
+          </Link>
         </div>
       ) : null}
     </div>
