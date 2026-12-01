@@ -91,17 +91,20 @@ test("permintaan helpdesk tanpa lokasi ditriage, dikerjakan petugas terpilih, la
   await expect(result.getByRole("img", { name: "Foto bukti hasil 1" })).toBeVisible();
   await result.getByRole("button", { name: "Ajukan hasil" }).click();
   await page.getByRole("dialog", { name: "Ajukan hasil untuk verifikasi?" }).getByRole("button", { name: "Ajukan hasil" }).click();
-  await expect(page.getByText("Hasil diajukan untuk verifikasi.")).toBeVisible();
+  // The photo is shrunk and uploaded before the result is saved, so this can take a while.
+  await expect(page.getByText("Hasil diajukan untuk verifikasi.")).toBeVisible({ timeout: 30_000 });
   await logout(page);
 
   // The coordinator accepts the result, which closes the request.
   await login(page, coordinator.email, coordinator.password);
   await page.goto(ticketPath);
-  // The coordinator checks the evidence photo inside the submitted result.
+  // The coordinator checks the evidence photo inside the submitted result, which opens first.
+  await expect(page.getByRole("tab", { name: /^Hasil & verifikasi/ })).toHaveAttribute("aria-selected", "true");
   const evidence = page.getByRole("list", { name: "Foto bukti hasil" }).getByRole("img");
   await expect(evidence).toHaveCount(1);
-  await evidence.scrollIntoViewIfNeeded();
-  await expect.poll(() => evidence.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth)).toBeGreaterThan(0);
+  const photoResponse = await page.request.get((await evidence.getAttribute("src"))!);
+  expect(photoResponse.ok()).toBe(true);
+  expect(photoResponse.headers()["content-type"]).toBe("image/jpeg");
   const verification = page.getByRole("form", { name: "Simpan verifikasi" });
   await verification.getByLabel("Dasar pemeriksaan").fill("Pelapor dapat mengunggah tugas setelah perubahan.");
   await verification.getByRole("button", { name: "Simpan verifikasi" }).click();
@@ -113,4 +116,17 @@ test("permintaan helpdesk tanpa lokasi ditriage, dikerjakan petugas terpilih, la
   await login(page, reporter.email, reporter.password);
   await page.goto(ticketPath);
   await expect(page.locator(".badge", { hasText: "Ditutup" }).first()).toBeVisible();
+
+  // The longer parts are tabs; the chosen tab is kept in the address, so a reload keeps it.
+  const history = page.getByRole("tabpanel", { name: "Riwayat status" });
+  await expect(page.getByRole("tab", { name: "Riwayat status" })).toHaveAttribute("aria-selected", "true");
+  await expect(history.locator(".badge", { hasText: "Ditutup" })).toBeVisible();
+  await page.getByRole("tab", { name: /^Percakapan/ }).click();
+  await expect(history).toBeHidden();
+  await expect(page.getByRole("tabpanel", { name: /^Percakapan/ }).getByText("Laporan sudah berakhir sehingga tidak menerima komentar baru.")).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: /^Foto/ })).toBeFocused();
+  await expect(page.getByRole("tabpanel", { name: /^Foto/ }).getByRole("img", { name: "Foto hasil 1" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("tab", { name: /^Foto/ })).toHaveAttribute("aria-selected", "true");
 });
