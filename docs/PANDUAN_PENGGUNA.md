@@ -228,7 +228,7 @@ Untuk pekerjaan vendor, Koordinator bertindak sebagai pencatat progres dan hasil
 
 ### 5.3 Memverifikasi hasil
 
-Ketika pelaksana mengajukan hasil, status berubah menjadi **Menunggu verifikasi**. Koordinator kemudian dapat:
+Ketika pelaksana mengajukan hasil, status berubah menjadi **Menunggu verifikasi**. Bagian **Hasil dan verifikasi** menampilkan tindakan, hasil uji, dan foto bukti hasil (pilih fotonya untuk ukuran penuh), atau alasan bila pelaksana tidak menyertakan foto. Koordinator kemudian dapat:
 
 - **Terima:** hasil diterima dan laporan menjadi **Ditutup**;
 - **Kembalikan:** hasil belum diterima dan laporan kembali menjadi **Dikerjakan**.
@@ -273,7 +273,10 @@ Teknisi dapat:
 4. menandai pekerjaan **Menunggu** jika terdapat kendala seperti suku cadang, akses lokasi, atau kebutuhan lain;
 5. melanjutkan pekerjaan setelah kendala selesai;
 6. mengisi temuan, tindakan, dan hasil uji;
-7. memilih **Ajukan hasil** agar Koordinator melakukan verifikasi.
+7. menambahkan **Foto bukti hasil**, yaitu kondisi setelah diperbaiki;
+8. memilih **Ajukan hasil** agar Koordinator melakukan verifikasi.
+
+Foto bukti hasil dipilih lewat kotak **Pilih foto**, maksimal 3 foto. Di ponsel, kotak itu dapat langsung membuka kamera. Foto yang dipilih tampil sebagai pratinjau dan dapat dihapus dengan tombol silang sebelum dikirim. Foto kamera yang lebih besar dari 2 MB otomatis diperkecil sebelum diunggah, sehingga tidak perlu diedit dulu. Bila tidak ada foto, misalnya karena area tidak boleh difoto atau pekerjaannya berupa perubahan konfigurasi, isi kolom alasan yang muncul sebagai gantinya. Koordinator melihat foto bukti di bagian **Hasil dan verifikasi** saat memeriksa hasil, dan pelapor juga dapat melihatnya di halaman laporan.
 
 Teknisi hanya dapat bertindak pada penugasan aktif miliknya. Teknisi tidak dapat melakukan triage, mengganti pelaksana, memverifikasi hasil sendiri, atau mengelola akun.
 
