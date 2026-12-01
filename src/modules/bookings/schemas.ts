@@ -22,6 +22,17 @@ export const cancelBookingSchema = z.object({
 
 export const checkInBookingSchema = z.object({ expected_version: z.number().int().positive() });
 
+const confirmed = (message: string) => z.literal(true, { error: message });
+
+/** The requester leaves the room: three confirmations and how they left it. */
+export const checkOutBookingSchema = z.object({
+  expected_version: z.number().int().positive(),
+  room_tidy: confirmed("Pastikan ruang sudah dirapikan."),
+  devices_off: confirmed("Pastikan lampu, AC, dan perangkat sudah dimatikan."),
+  nothing_left: confirmed("Pastikan tidak ada barang yang tertinggal."),
+  notes: z.string().trim().max(1000).nullable().optional().transform((value) => value || null),
+});
+
 export const bookingTransitionSchema = z.object({
   action: z.enum(["COMPLETE", "MARK_NO_SHOW"]),
   expected_version: z.number().int().positive(),

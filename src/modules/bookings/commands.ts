@@ -12,6 +12,7 @@ import type {
   bookingTransitionSchema,
   cancelBookingSchema,
   checkInBookingSchema,
+  checkOutBookingSchema,
   createBookableResourceSchema,
   createBookingSchema,
   createResourceBlackoutSchema,
@@ -21,6 +22,7 @@ type CreateBookingInput = z.infer<typeof createBookingSchema>;
 type BookingDecisionInput = z.infer<typeof bookingDecisionSchema>;
 type CancelBookingInput = z.infer<typeof cancelBookingSchema>;
 type CheckInInput = z.infer<typeof checkInBookingSchema>;
+type CheckOutInput = z.infer<typeof checkOutBookingSchema>;
 type BookingTransitionInput = z.infer<typeof bookingTransitionSchema>;
 type CreateResourceInput = z.infer<typeof createBookableResourceSchema>;
 type ResourcePolicyInput = z.infer<typeof bookableResourcePolicySchema>;
@@ -235,6 +237,23 @@ export async function checkInBooking(tx: TransactionSql, actor: Actor, bookingId
   await audit(tx, actor, booking.id, "BOOKING_CHECKED_IN", {}, requestId);
   await notifyBookingAdmins(tx, booking.id, `BOOKING:CHECKED_IN:${booking.id}`, "Pemohon telah check-in", booking.purpose);
   return { id: booking.id, status: "CHECKED_IN", version: booking.version + 1 };
+}
+
+/**
+ * The requester checks out of a room they checked in to. The booking is
+ * COMPLETED at once; the confirmations and notes stay in its history for the Admin.
+ */
+export async function checkOutBooking(tx: TransactionSql, actor: Actor, bookingId: string, input: CheckOutInput, requestId: string) {
+  const booking = await lockedBooking(tx, bookingId);
+  assertVersion(booking.version, input.expected_version);
+  if (booking.requester_id !== actor.id) throw new ApiError(404, "BOOKING_NOT_FOUND", "Booking tidak ditemukan.");
+  if (booking.status !== "CHECKED_IN") throw new ApiError(409, "INVALID_BOOKING_STATE", "Checkout hanya dapat dilakukan setelah check-in.");
+  const reason = `Pemohon selesai menggunakan ruang: ruang dirapikan, lampu dan perangkat dimatikan, tidak ada barang tertinggal.${input.notes ? ` Catatan: ${input.notes}` : ""}`;
+  await tx`update app.bookings set status = 'COMPLETED', completed_at = clock_timestamp(), version = version + 1 where id = ${booking.id}`;
+  await history(tx, actor, booking.id, booking.status, "COMPLETED", requestId, reason);
+  await audit(tx, actor, booking.id, "BOOKING_CHECKED_OUT", { has_notes: Boolean(input.notes) }, requestId);
+  await notifyBookingAdmins(tx, booking.id, `BOOKING:CHECKED_OUT:${booking.id}`, "Pemohon selesai menggunakan ruang", input.notes ?? booking.purpose);
+  return { id: booking.id, status: "COMPLETED", version: booking.version + 1 };
 }
 
 export async function transitionBooking(tx: TransactionSql, actor: Actor, bookingId: string, input: BookingTransitionInput, requestId: string) {

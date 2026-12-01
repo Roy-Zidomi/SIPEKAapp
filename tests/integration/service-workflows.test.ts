@@ -4,7 +4,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { Actor } from "@/lib/auth/actor";
 import { createManagedUser, updateManagedUser } from "@/modules/admin/users";
-import { cancelBooking, createBooking, createResourceBlackout, decideBooking, setBookableResourceActive } from "@/modules/bookings/commands";
+import { cancelBooking, checkOutBooking, createBooking, createResourceBlackout, decideBooking, setBookableResourceActive } from "@/modules/bookings/commands";
+import { bookingDetail } from "@/modules/bookings/queries";
 import {
   cancelLoan, changeEquipmentAssetStatus, checkoutLoan, createLoanRequest, decideLoan, reportLoanReturn, returnLoan, setEquipmentTypeActive,
 } from "@/modules/loans/commands";
@@ -928,6 +929,41 @@ suite("Service workflows through the runtime role", () => {
     expect(services.bookings.submitted).toBeGreaterThan(0);
     expect(services.assets.map((item) => item.label)).toEqual(["AVAILABLE", "RESERVED", "ON_LOAN", "MAINTENANCE"]);
     expect(services.approvalRate === null || (services.approvalRate >= 0 && services.approvalRate <= 1)).toBe(true);
+  });
+
+  it("pemohon checkout dari ruang yang sedang digunakan, dan booking langsung selesai", async () => {
+    // A random far-future Monday, so runs never collide; inserted as already checked in.
+    const monday = addCalendarDays("2040-01-02", 7 * Math.floor(Math.random() * 2000));
+    const insertBooking = async (status: "APPROVED" | "CHECKED_IN", hour: string) => (await sql<Array<{ id: string; version: number }>>`
+      insert into app.bookings (resource_id, requester_id, purpose, participant_count, starts_at, ends_at, status, decided_by, decided_at, checked_in_at)
+      values (${gkuResourceId}, ${actors.reporter.id}, 'Checkout integration', 10, ${`${monday}T${hour}:00:00+07:00`}, ${`${monday}T${hour}:59:00+07:00`},
+        ${status}, ${actors.admin.id}, clock_timestamp(), ${status === "CHECKED_IN" ? sql`clock_timestamp()` : null})
+      returning id, version
+    `)[0];
+    const inUse = await insertBooking("CHECKED_IN", "09");
+    const notYet = await insertBooking("APPROVED", "11");
+    const input = { room_tidy: true as const, devices_off: true as const, nothing_left: true as const, notes: "Spidol papan tulis habis." };
+
+    await expect(actorTransaction(actors.reporter, (tx) => checkOutBooking(tx, actors.reporter, notYet.id, { ...input, expected_version: notYet.version }, crypto.randomUUID())))
+      .rejects.toMatchObject({ code: "INVALID_BOOKING_STATE" });
+    await expect(actorTransaction(actors.technician, (tx) => checkOutBooking(tx, actors.technician, inUse.id, { ...input, expected_version: inUse.version }, crypto.randomUUID())))
+      .rejects.toMatchObject({ status: 404 });
+
+    const done = await actorTransaction(actors.reporter, (tx) => checkOutBooking(tx, actors.reporter, inUse.id, { ...input, expected_version: inUse.version }, crypto.randomUUID()));
+    expect(done.status).toBe("COMPLETED");
+    const detail = await actorTransaction(actors.admin, (tx) => bookingDetail(tx, inUse.id));
+    expect(detail.booking.status).toBe("COMPLETED");
+    expect(detail.booking.completed_at).not.toBeNull();
+    expect(String(detail.history.at(-1)?.reason)).toContain("Catatan: Spidol papan tulis habis.");
+    const told = await sql`select 1 from app.notifications where recipient_id = ${actors.admin.id} and event_key = ${`BOOKING:CHECKED_OUT:${inUse.id}`}`;
+    expect(told).toHaveLength(1);
+    await expect(actorTransaction(actors.reporter, (tx) => checkOutBooking(tx, actors.reporter, inUse.id, { ...input, expected_version: done.version }, crypto.randomUUID())))
+      .rejects.toMatchObject({ code: "INVALID_BOOKING_STATE" });
+    // The database lets a reporter close only their own booking in use, not someone else's.
+    const other = await insertBooking("CHECKED_IN", "13");
+    await expect(actorTransaction(actors.technician, (tx) => tx`
+      update app.bookings set status = 'COMPLETED', completed_at = clock_timestamp(), version = version + 1 where id = ${other.id}
+    `)).resolves.toHaveLength(0);
   });
 
   it("ketersediaan ruang menyebut alasan bila ruang tidak dapat dibooking", async () => {

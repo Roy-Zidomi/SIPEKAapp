@@ -86,7 +86,7 @@ export async function bookingDetail(tx: TransactionSql, bookingId: string) {
   const bookings = await tx`
     select booking.*, resource.name as resource_name, resource.code as resource_code,
       resource.capacity, resource.cancellation_cutoff_minutes, resource.check_in_before_minutes,
-      resource.check_in_after_minutes, room.name as room_name, building.name as building_name,
+      resource.check_in_after_minutes, room.id as room_id, room.name as room_name, building.name as building_name,
       app.display_name(booking.requester_id) as requester_name,
       app.display_name(booking.decided_by) as decided_by_name
     from app.bookings booking

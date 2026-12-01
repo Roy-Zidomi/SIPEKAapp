@@ -1,13 +1,14 @@
 "use client";
 
 import { Lightning } from "@phosphor-icons/react";
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 import { useConfirm, type ConfirmOptions } from "@/components/ui/confirm-dialog";
 import { mutateApi } from "@/lib/http/client";
 
-export function BookingActions({ bookingId, role, status, version }: { bookingId: string; role: string; status: string; version: number }) {
+export function BookingActions({ bookingId, role, status, version, roomId }: { bookingId: string; role: string; status: string; version: number; roomId?: string }) {
   const router = useRouter();
   const [confirm, confirmDialog] = useConfirm();
   const [pending, setPending] = useState(false);
@@ -59,6 +60,39 @@ export function BookingActions({ bookingId, role, status, version }: { bookingId
         { title: "Check-in sekarang?", body: "Check-in menandakan Anda sudah berada di ruangan dan mulai menggunakannya.", confirmLabel: "Check-in" },
         `/api/v1/bookings/${bookingId}/check-in`, { expected_version: version }, "Check-in tercatat.",
       )}>Check-in</button> : null}
+      {role === "REPORTER" && status === "CHECKED_IN" ? <form aria-label="Selesai menggunakan ruang" className="grid gap-3" onSubmit={(event) => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        void run(
+          { title: "Checkout dari ruang ini?", body: "Booking dicatat selesai dan Admin diberi tahu. Ruang dapat dipakai pemesan berikutnya.", confirmLabel: "Checkout" },
+          `/api/v1/bookings/${bookingId}/check-out`,
+          {
+            expected_version: version,
+            room_tidy: form.get("room_tidy") === "on",
+            devices_off: form.get("devices_off") === "on",
+            nothing_left: form.get("nothing_left") === "on",
+            notes: form.get("notes") || null,
+          },
+          "Checkout tercatat. Terima kasih sudah merapikan ruang.",
+        );
+      }}>
+        <div>
+          <h3 className="font-semibold">Selesai menggunakan ruang</h3>
+          <p className="mt-1 text-sm text-[var(--foreground-muted)]">Sebelum meninggalkan ruang, pastikan semuanya sudah beres lalu lakukan checkout.</p>
+        </div>
+        <fieldset className="grid gap-2">
+          <legend className="sr-only">Konfirmasi kondisi ruang</legend>
+          <label className="flex items-start gap-3 text-sm"><input className="mt-1 size-4" name="room_tidy" required type="checkbox" /><span>Ruang sudah dirapikan, kursi dan meja dikembalikan</span></label>
+          <label className="flex items-start gap-3 text-sm"><input className="mt-1 size-4" name="devices_off" required type="checkbox" /><span>Lampu, AC, proyektor, dan perangkat lain sudah dimatikan</span></label>
+          <label className="flex items-start gap-3 text-sm"><input className="mt-1 size-4" name="nothing_left" required type="checkbox" /><span>Tidak ada barang yang tertinggal</span></label>
+        </fieldset>
+        <div>
+          <label className="form-label" htmlFor="booking-checkout-notes">Catatan kondisi ruang (opsional)</label>
+          <textarea className="form-control min-h-20" id="booking-checkout-notes" maxLength={1000} name="notes" placeholder="Contoh: spidol papan tulis habis" />
+        </div>
+        {roomId ? <p className="text-sm text-[var(--foreground-muted)]">Ada fasilitas yang rusak? <Link className="font-semibold text-[var(--accent-strong)]" href={`/app/tickets/new?room=${roomId}`}>Laporkan kerusakan di ruang ini</Link></p> : null}
+        <button className="button button-primary justify-self-start" disabled={pending} type="submit">Checkout ruang</button>
+      </form> : null}
       {role === "ADMIN" && status === "CHECKED_IN" ? <button className="button button-primary" disabled={pending} type="button" onClick={() => void run(
         { title: "Selesaikan booking?", body: "Penggunaan ruangan dicatat selesai dan booking ditutup.", confirmLabel: "Selesaikan" },
         `/api/v1/bookings/${bookingId}/transitions`, { action: "COMPLETE", expected_version: version }, "Booking diselesaikan.",

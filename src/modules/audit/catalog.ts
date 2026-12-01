@@ -44,6 +44,7 @@ const actions: Record<string, { label: string; category: ActivityCategory }> = {
   BOOKING_REJECT: { label: "Booking ditolak", category: "bookings" },
   BOOKING_CANCELLED: { label: "Booking dibatalkan", category: "bookings" },
   BOOKING_CHECKED_IN: { label: "Check-in booking", category: "bookings" },
+  BOOKING_CHECKED_OUT: { label: "Checkout ruang oleh pemohon", category: "bookings" },
   BOOKING_COMPLETE: { label: "Booking diselesaikan", category: "bookings" },
   BOOKING_MARK_NO_SHOW: { label: "Booking ditandai tidak hadir", category: "bookings" },
   BOOKING_EXPIRED: { label: "Booking kedaluwarsa", category: "bookings" },
