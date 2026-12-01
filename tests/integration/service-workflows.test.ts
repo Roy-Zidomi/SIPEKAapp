@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { Actor } from "@/lib/auth/actor";
 import { createManagedUser, updateManagedUser } from "@/modules/admin/users";
-import { cancelBooking, createBooking, decideBooking, setBookableResourceActive } from "@/modules/bookings/commands";
+import { cancelBooking, createBooking, createResourceBlackout, decideBooking, setBookableResourceActive } from "@/modules/bookings/commands";
 import {
   cancelLoan, changeEquipmentAssetStatus, checkoutLoan, createLoanRequest, decideLoan, returnLoan, setEquipmentTypeActive,
 } from "@/modules/loans/commands";
@@ -18,7 +18,7 @@ import { failUndeliverablePushes } from "@/modules/notifications/push-service";
 import { serviceAnalytics, ticketAnalytics } from "@/modules/analytics/queries";
 import { cleanupAttachments } from "@/modules/attachments/cleanup";
 import { closeStaleBookings, closeStaleLoans, pruneExpiredRecords } from "@/modules/housekeeping/service";
-import { resourceWeekSchedule } from "@/modules/bookings/queries";
+import { listBookableResources, resourceWeekSchedule } from "@/modules/bookings/queries";
 import { createReadinessCheck } from "@/modules/readiness/commands";
 import { recurringProblems, roomHistory } from "@/modules/rooms/history";
 import {
@@ -863,6 +863,47 @@ suite("Service workflows through the runtime role", () => {
     expect(services.bookings.submitted).toBeGreaterThan(0);
     expect(services.assets.map((item) => item.label)).toEqual(["AVAILABLE", "RESERVED", "ON_LOAN", "MAINTENANCE"]);
     expect(services.approvalRate === null || (services.approvalRate >= 0 && services.approvalRate <= 1)).toBe(true);
+  });
+
+  it("ketersediaan ruang menyebut alasan bila ruang tidak dapat dibooking", async () => {
+    // Ruang Kegiatan GKU: Senin–Sabtu 07.00–21.00, 30–240 menit. A random far-future week per run,
+    // so a run never meets the booking and closure an earlier run left behind.
+    const monday = addCalendarDays("2038-06-07", 7 * Math.floor(Math.random() * 2000));
+    expect(calendarWeekday(monday)).toBe(1);
+    const sunday = addCalendarDays(monday, -1);
+    const tuesday = addCalendarDays(monday, 1);
+    const wednesday = addCalendarDays(monday, 2);
+    const at = (day: string, time: string) => `${day}T${time}:00+07:00`;
+    const check = async (startsAt: string, endsAt: string) => {
+      const rows = await actorTransaction(actors.reporter, (tx) => listBookableResources(tx, { startsAt, endsAt }));
+      return rows.find((row) => row.id === gkuResourceId) as Record<string, unknown>;
+    };
+    const fits = await check(at(monday, "09:00"), at(monday, "11:00"));
+    expect(fits).toMatchObject({ available: true, unavailable_reason: null });
+    expect(await check(at(monday, "09:00"), at(monday, "14:00"))).toMatchObject({ available: false, unavailable_reason: "DURATION" });
+    expect(await check(at(monday, "23:00"), at(tuesday, "01:00"))).toMatchObject({ unavailable_reason: "MULTI_DAY" });
+    expect(await check(at(sunday, "09:00"), at(sunday, "10:00"))).toMatchObject({ unavailable_reason: "CLOSED_DAY", day_of_week: 0 });
+    expect(await check(at(monday, "20:00"), at(monday, "22:00")))
+      .toMatchObject({ unavailable_reason: "OUTSIDE_HOURS", day_opens_at: "07:00", day_closes_at: "21:00" });
+
+    const booking = await actorTransaction(actors.reporter, (tx) => createBooking(tx, actors.reporter, {
+      resource_id: gkuResourceId, purpose: "Rapat alasan ketersediaan", participant_count: 10,
+      starts_at: at(tuesday, "09:00"), ends_at: at(tuesday, "11:00"),
+    }, crypto.randomUUID()));
+    // A request still waiting does not block the room; an approved one does.
+    expect(await check(at(tuesday, "10:00"), at(tuesday, "12:00"))).toMatchObject({ available: true });
+    await actorTransaction(actors.admin, (tx) => decideBooking(tx, actors.admin, booking.id, {
+      decision: "APPROVE", expected_version: booking.version, reason: null,
+    }, crypto.randomUUID()));
+    expect(await check(at(tuesday, "10:00"), at(tuesday, "12:00"))).toMatchObject({ unavailable_reason: "BOOKED" });
+
+    await actorTransaction(actors.admin, (tx) => createResourceBlackout(tx, actors.admin, gkuResourceId, {
+      starts_at: at(wednesday, "08:00"), ends_at: at(wednesday, "12:00"), reason: "Ujian akhir semester", resolve_conflicts: false,
+    }, crypto.randomUUID()));
+    expect(await check(at(wednesday, "09:00"), at(wednesday, "10:00"))).toMatchObject({ unavailable_reason: "BLACKOUT" });
+    // Without a requested time there is nothing to explain.
+    expect(await actorTransaction(actors.reporter, (tx) => listBookableResources(tx)).then((rows) => rows.find((row) => row.id === gkuResourceId)))
+      .toMatchObject({ available: null, unavailable_reason: null });
   });
 
   it("jadwal ruang menampilkan rentang waktu terisi tanpa membuka detail booking orang lain", async () => {

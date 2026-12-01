@@ -7,6 +7,7 @@ import { ResourceWeekCalendar } from "@/components/bookings/resource-week-calend
 import { campusLocalToIso } from "@/lib/format/datetime";
 import { getApi, mutateApi } from "@/lib/http/client";
 import { showFieldErrors } from "@/lib/http/field-errors";
+import { describeUnavailable, formatDuration, type UnavailableReason } from "@/modules/bookings/availability";
 
 type Resource = {
   id: string;
@@ -20,6 +21,10 @@ type Resource = {
   max_duration_minutes: number;
   lead_time_minutes: number;
   available: boolean | null;
+  unavailable_reason?: UnavailableReason | null;
+  day_opens_at?: string | null;
+  day_closes_at?: string | null;
+  day_of_week?: number | null;
   features: Array<{ id: string; name: string }>;
 };
 
@@ -34,6 +39,8 @@ export function NewBookingForm({ initialResources, initialResourceId }: { initia
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<string>();
+  // Length of the last checked request, for the reasons shown on rooms that do not fit it.
+  const [checkedMinutes, setCheckedMinutes] = useState(0);
   const startRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLInputElement>(null);
   const selected = resources.find((resource) => resource.id === selectedId);
@@ -60,9 +67,11 @@ export function NewBookingForm({ initialResources, initialResourceId }: { initia
       const params = new URLSearchParams({ starts_at: startsAt, ends_at: endsAt, capacity: String(capacity) });
       const data = await getApi<{ items: Resource[] }>(`/api/v1/bookable-resources?${params}`);
       setResources(data.items);
+      setCheckedMinutes(Math.round((new Date(endsAt).getTime() - new Date(startsAt).getTime()) / 60_000));
       const firstAvailable = data.items.find((item) => item.available);
       if (firstAvailable) setSelectedId(firstAvailable.id);
-      if (!firstAvailable) setError("Tidak ada ruang atau laboratorium yang tersedia pada waktu tersebut.");
+      if (!data.items.length) setError(`Tidak ada ruang atau laboratorium dengan kapasitas minimal ${capacity} orang.`);
+      else if (!firstAvailable) setError("Tidak ada ruang atau laboratorium yang tersedia pada waktu tersebut. Alasannya tertulis di setiap ruang di bawah.");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Ketersediaan gagal diperiksa.");
     } finally {
@@ -105,8 +114,8 @@ export function NewBookingForm({ initialResources, initialResourceId }: { initia
     </div>
     <fieldset>
       <legend className="text-lg font-semibold">Pilih ruang atau laboratorium</legend>
-      <div className="mt-3 grid gap-3">{resources.map((resource) => <label className={`rounded-[var(--radius-control)] border p-4 ${resource.available === false ? "cursor-not-allowed border-[var(--border)] opacity-60" : selectedId === resource.id ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-[var(--border)]"}`} key={resource.id}>
-        <span className="flex items-start gap-3"><input checked={selectedId === resource.id} disabled={resource.available === false} name="resource_id" type="radio" value={resource.id} onChange={() => setSelectedId(resource.id)} /><span><strong>{resource.name}</strong><span className="mt-1 block text-sm text-[var(--foreground-muted)]">{resource.building_name} - kapasitas {resource.capacity}. {resource.min_duration_minutes}-{resource.max_duration_minutes} menit.</span>{resource.features.length ? <span className="mt-2 block text-xs text-[var(--foreground-muted)]">{resource.features.map((feature) => feature.name).join(", ")}</span> : null}</span></span>
+      <div className="mt-3 grid gap-3">{resources.map((resource) => <label className={`rounded-[var(--radius-control)] border p-4 ${resource.available === false ? "cursor-not-allowed border-[var(--border)] bg-[var(--surface-muted)]" : selectedId === resource.id ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-[var(--border)]"}`} key={resource.id}>
+        <span className="flex items-start gap-3"><input checked={selectedId === resource.id} disabled={resource.available === false} name="resource_id" type="radio" value={resource.id} onChange={() => setSelectedId(resource.id)} /><span><strong>{resource.name}</strong><span className="mt-1 block text-sm text-[var(--foreground-muted)]">{resource.building_name} · kapasitas {resource.capacity} orang · durasi {formatDuration(resource.min_duration_minutes)}–{formatDuration(resource.max_duration_minutes)}</span>{resource.available === false ? <span className="mt-2 block text-sm font-medium text-[var(--danger-text)]">{describeUnavailable(resource, checkedMinutes) ?? "Tidak tersedia pada waktu tersebut."}</span> : null}{resource.features.length ? <span className="mt-2 block text-xs text-[var(--foreground-muted)]">{resource.features.map((feature) => feature.name).join(", ")}</span> : null}</span></span>
       </label>)}</div>
     </fieldset>
     {selected ? <ResourceWeekCalendar onPick={pickSlot} resourceId={selected.id} /> : null}

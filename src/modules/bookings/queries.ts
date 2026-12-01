@@ -20,13 +20,40 @@ export async function listBookableResources(
         join app.resource_features feature on feature.id = mapping.feature_id and feature.is_active
         where mapping.resource_id = resource.id
       ), '[]'::jsonb) as features,
+      slot.available,
+      -- Why app.booking_slot_available said no, checked in the same order, so the
+      -- person can fix the request instead of guessing. Null when available.
       case
-        when ${filters.startsAt ?? null}::timestamptz is null or ${filters.endsAt ?? null}::timestamptz is null then null
-        else app.booking_slot_available(resource.id, ${filters.startsAt ?? null}::timestamptz, ${filters.endsAt ?? null}::timestamptz)
-      end as available
+        when slot.available is null or slot.available then null
+        when slot.ends_at <= slot.starts_at then 'INVALID_RANGE'
+        when extract(epoch from (slot.ends_at - slot.starts_at)) / 60
+          not between resource.min_duration_minutes and resource.max_duration_minutes then 'DURATION'
+        when slot.local_start::date <> slot.local_end::date then 'MULTI_DAY'
+        when day_rule.opens_at is null then 'CLOSED_DAY'
+        when slot.local_start::time < day_rule.opens_at or slot.local_end::time > day_rule.closes_at then 'OUTSIDE_HOURS'
+        when exists (
+          select 1 from app.resource_schedule(resource.id, slot.starts_at, slot.ends_at) busy where busy.kind = 'BLACKOUT'
+        ) then 'BLACKOUT'
+        else 'BOOKED'
+      end as unavailable_reason,
+      to_char(day_rule.opens_at, 'HH24:MI') as day_opens_at,
+      to_char(day_rule.closes_at, 'HH24:MI') as day_closes_at,
+      extract(dow from slot.local_start)::int as day_of_week
     from app.bookable_resources resource
     join app.rooms room on room.id = resource.room_id
     join app.buildings building on building.id = room.building_id
+    left join lateral (
+      select requested.starts_at, requested.ends_at,
+        requested.starts_at at time zone zone.name as local_start,
+        requested.ends_at at time zone zone.name as local_end,
+        app.booking_slot_available(resource.id, requested.starts_at, requested.ends_at) as available
+      from (select ${filters.startsAt ?? null}::timestamptz as starts_at, ${filters.endsAt ?? null}::timestamptz as ends_at) requested
+      cross join (select coalesce((select timezone from app.service_settings where id = 1), 'Asia/Jakarta') as name) zone
+      where requested.starts_at is not null and requested.ends_at is not null
+    ) slot on true
+    left join app.resource_availability_rules day_rule
+      on day_rule.resource_id = resource.id and day_rule.is_active
+      and day_rule.day_of_week = extract(dow from slot.local_start)::int
     where resource.is_active and room.is_active and building.is_active
       and (${filters.buildingId ?? null}::uuid is null or building.id = ${filters.buildingId ?? null})
       and (${filters.capacity ?? null}::integer is null or resource.capacity >= ${filters.capacity ?? null})
