@@ -16,7 +16,7 @@ Data demo di produksi bersifat fiktif dan dibuat lewat API aplikasi oleh `script
 | Pelapor | Siti Rahmawati, Budi Santoso, Nadia Putri | Mengikuti laporan, laporan duplikat, helpdesk, booking, peminjaman |
 | Koordinator | Dewi Lestari | Triage, penugasan, verifikasi, pengumuman |
 | Teknisi | Rudi Hartono (Gedung A, B, GKU; mekanikal, elektrikal, bangunan) | Mengerjakan laporan fasilitas |
-| Teknisi | Agus Saputra (gedung lain termasuk E; TI dan perangkat belajar) | Mengerjakan helpdesk dan gangguan jaringan |
+| Teknisi | Agus Saputra (TI dan perangkat belajar di semua gedung) | Mengerjakan helpdesk dan gangguan jaringan |
 | Administrator | akun Administrator Anda | Booking, peminjaman, akun, log aktivitas |
 
 Email dan kata sandi akun demo ada di file `.env.demo.local` di folder project. File itu tidak ikut ke Git. Jangan menampilkan file itu atau kata sandi di layar.

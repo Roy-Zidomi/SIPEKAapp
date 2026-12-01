@@ -221,7 +221,7 @@ Koordinator membuka detail laporan, lalu memilih salah satu tindakan:
 
 Setelah triage, Koordinator dapat:
 
-- memilih teknisi internal yang cakupan gedung dan bidangnya sesuai dengan lokasi serta kategori laporan;
+- memilih teknisi internal yang cakupan gedung dan bidangnya sesuai dengan lokasi serta kategori laporan. Untuk kategori yang tidak terikat gedung, seperti **Learning Management System** dan **Akun Kampus**, cukup bidangnya yang sesuai. Bila tidak ada teknisi yang cocok, formulir menampilkan **Tidak ada teknisi internal untuk laporan ini** beserta tombol **Tugaskan ke vendor**; atau minta Administrator menambah cakupan teknisi di **Administrasi → Data induk → Teknisi → Atur gedung & bidang**;
 - memilih vendor eksternal;
 - mengganti pelaksana dengan alasan yang tercatat.
 
