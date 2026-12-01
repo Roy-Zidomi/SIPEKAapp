@@ -346,7 +346,8 @@ Ruang dianggap **tersedia** untuk waktu yang diminta bila semua syarat ini terpe
 1. Pelapor memilih **Booking**, memeriksa slot, lalu mengajukan waktu, jumlah peserta, dan tujuan. Di bawah daftar ruang tersedia jadwal mingguan ruang terpilih. Klik jam kosong untuk mengisi waktu mulai dan selesai secara otomatis; jam yang sudah terisi, sedang diajukan, atau ditutup tidak dapat dipilih.
 2. Administrator meninjau permintaan dan menyetujui atau menolak.
 3. Pelapor melakukan check-in pada jendela waktu yang ditetapkan.
-4. Administrator menyelesaikan booking atau menandainya tidak hadir.
+4. Setelah selesai memakai ruang, Pelapor mengisi **Selesai menggunakan ruang** di halaman booking: mencentang tiga konfirmasi (ruang sudah dirapikan; lampu, AC, proyektor, dan perangkat lain sudah dimatikan; tidak ada barang tertinggal), menulis catatan kondisi ruang bila perlu, lalu memilih **Checkout ruang**. Booking langsung berstatus **Selesai**, konfirmasi dan catatannya tercatat di riwayat booking, dan Administrator menerima notifikasi. Bila ada fasilitas yang rusak, pilih **Laporkan kerusakan di ruang ini** untuk membuka formulir laporan dengan lokasi terisi.
+5. Bila Pelapor lupa checkout, Administrator dapat memilih **Selesaikan booking**; booking yang sedang digunakan juga ditutup otomatis setelah waktunya berakhir. Administrator menandai **Tidak hadir** bila Pelapor tidak check-in.
 
 Menu **Booking** → **Lihat jadwal ruang** menampilkan jadwal mingguan setiap ruang untuk Pelapor dan Administrator: slot terisi, slot yang menunggu persetujuan, waktu ruang ditutup beserta alasannya, dan jam operasional. Nama pemesan dan tujuan booking orang lain tidak ditampilkan; booking milik sendiri ditandai **Anda**.
 

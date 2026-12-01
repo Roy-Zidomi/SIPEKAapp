@@ -430,6 +430,42 @@ paths:
     post:
       tags: [Bookings]
       responses: { "200": { description: Requester checked in within the configured window } }
+  /bookings/{bookingId}/check-out:
+    post:
+      tags: [Bookings]
+      description: >-
+        The requester leaves a room they checked in to. The three confirmations must be true; the notes are optional.
+        The booking becomes COMPLETED at once, the confirmations and notes go into its history, and Admins are
+        notified. Audited as BOOKING_CHECKED_OUT.
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expected_version, room_tidy, devices_off, nothing_left]
+              properties:
+                expected_version: { type: integer, minimum: 1 }
+                room_tidy: { type: boolean, enum: [true] }
+                devices_off: { type: boolean, enum: [true] }
+                nothing_left: { type: boolean, enum: [true] }
+                notes: { type: string, maxLength: 1000, nullable: true }
+      responses:
+        "200": { description: Booking completed by its requester }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /equipment-types:
+    get:
+      tags: [Loans]
+      description: Active equipment types with max_loan_days and how many units are available now, for Reporters and Admins.
+      responses: { "200": { description: "{ items: [{ id, code, name, description, max_loan_days, available_count }] }" } }
+  /admin/equipment-assets:
+    get:
+      tags: [Admin]
+      description: Every equipment asset with its status, condition, type and home room (Admin only).
+      responses: { "200": { description: "{ items: [{ id, asset_code, name, status, condition, is_active, equipment_type_id, equipment_type_name, home_room_id }] }" } }
   /loans:
     get:
       tags: [Loans]
@@ -659,6 +695,15 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+  /admin/bookable-resources/{resourceId}:
+    get:
+      tags: [Admin]
+      description: >-
+        One bookable room for the Admin: its policy with the revision a policy update must name, features, weekly
+        hours, closures, and upcoming bookings.
+      responses:
+        "200": { description: "{ resource, features, hours, blackouts, pastBlackouts, upcomingBookings }" }
+        "404": { $ref: "#/components/responses/Error" }
   /admin/bookable-resources/{resourceId}/policy:
     put:
       tags: [Admin, Bookings]
