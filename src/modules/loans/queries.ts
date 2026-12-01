@@ -33,6 +33,17 @@ export async function listEquipmentTypes(tx: TransactionSql) {
   `;
 }
 
+/** Every equipment asset, for the Admin: lendable or not, with its type and home room. */
+export async function listEquipmentAssets(tx: TransactionSql) {
+  return tx`
+    select asset.id, asset.asset_code, asset.name, asset.status, asset.condition, asset.is_active,
+      asset.equipment_type_id, equipment_type.name as equipment_type_name, asset.home_room_id
+    from app.equipment_assets asset
+    join app.equipment_types equipment_type on equipment_type.id = asset.equipment_type_id
+    order by equipment_type.name, asset.asset_code
+  `;
+}
+
 export async function listLoans(tx: TransactionSql, filters: LoanListFilters = {}) {
   const evaluatedAt = filters.evaluatedAt ?? new Date();
   const windowEndsAt = new Date(evaluatedAt.getTime() + loanDueSoonWindowHours * 60 * 60 * 1000);
