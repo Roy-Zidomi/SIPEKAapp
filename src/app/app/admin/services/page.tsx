@@ -1,5 +1,5 @@
 import {
-  CalendarBlank, CalendarPlus, DoorOpen, ListChecks, ListPlus, Package, PlusCircle, Timer, Toolbox,
+  CalendarBlank, CalendarPlus, DoorOpen, ListChecks, ListPlus, Package, PlusCircle, SealCheck, Timer, Toolbox,
 } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -9,12 +9,14 @@ import { AssetStatusActions } from "@/components/admin/asset-status-actions";
 import { PriorityTargetsForm } from "@/components/admin/priority-targets-form";
 import { ReadinessTemplateForm } from "@/components/admin/readiness-template-form";
 import { ServiceHolidays } from "@/components/admin/service-holidays";
+import { VerificationRuleForm } from "@/components/admin/verification-rule-form";
 import { BookableResourceForm } from "@/components/admin/bookable-resource-form";
 import { EquipmentCatalogForms } from "@/components/admin/equipment-catalog-forms";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { assetConditionLabels, assetStatusLabels, labelOf, ticketStatusLabels } from "@/lib/labels";
 import { holidayWindow, listPriorityTargets, listServiceHolidays } from "@/modules/tickets/target-settings";
+import { verificationRule } from "@/modules/tickets/verification-rule";
 
 const assetStatusBadges: Record<string, string> = {
   AVAILABLE: "badge-success",
@@ -33,9 +35,10 @@ function ActiveBadge({ active }: { active: unknown }) {
 export default async function AdminServicesPage() {
   const actor = await requirePageActor(["ADMIN"]);
   const holidayRange = holidayWindow();
-  const { targets, holidays, templates, rooms, features, resources, equipmentTypes, equipmentAssets, facilityCategories } = await withActorTransaction(actor, async (tx) => ({
+  const { targets, holidays, rule, templates, rooms, features, resources, equipmentTypes, equipmentAssets, facilityCategories } = await withActorTransaction(actor, async (tx) => ({
     targets: await listPriorityTargets(tx),
     holidays: await listServiceHolidays(tx, holidayRange.earliest),
+    rule: await verificationRule(tx),
     templates: await tx`
       select template.id, template.code, template.name, template.version,
         template.valid_for_minutes, template.is_active,
@@ -107,10 +110,11 @@ export default async function AdminServicesPage() {
     <div>
       <p className="eyebrow">Administrasi layanan</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em]">Layanan dan katalog</h1>
-      <p className="mt-3 max-w-3xl leading-7 text-[var(--foreground-muted)]">Atur target waktu penyelesaian dan hari libur, checklist kesiapan ruang, ruang yang dapat dipesan, dan inventaris alat pinjaman. Katalog tidak dihapus; nonaktifkan bila tidak lagi dipakai.</p>
+      <p className="mt-3 max-w-3xl leading-7 text-[var(--foreground-muted)]">Atur target waktu penyelesaian, hari libur, aturan verifikasi hasil vendor, checklist kesiapan ruang, ruang yang dapat dipesan, dan inventaris alat pinjaman. Katalog tidak dihapus; nonaktifkan bila tidak lagi dipakai.</p>
       <nav aria-label="Bagian halaman" className="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
         <a className="status-chip" href="#target">Target waktu</a>
         <a className="status-chip" href="#libur">Hari libur</a>
+        <a className="status-chip" href="#verifikasi">Verifikasi vendor</a>
         <a className="status-chip" href="#kesiapan">Kesiapan ruang</a>
         <a className="status-chip" href="#booking">Ruang booking</a>
         <a className="status-chip" href="#alat">Alat pinjaman{maintenanceCount ? ` · ${maintenanceCount} perawatan` : ""}</a>
@@ -119,6 +123,7 @@ export default async function AdminServicesPage() {
 
     <section className="panel scroll-mt-6 p-5 sm:p-6" id="target"><h2 className="card-title text-xl"><Timer aria-hidden="true" className="card-title-icon" size={20} />Target waktu penyelesaian</h2><p className="mb-5 mt-2 text-sm text-[var(--foreground-muted)]">Pelapor melihat target ini pada progres laporannya, dan Koordinator memantau laporan yang mendekati atau melewati batas.</p><PriorityTargetsForm targets={targets} /></section>
     <section className="panel scroll-mt-6 p-5 sm:p-6" id="libur"><h2 className="card-title text-xl"><CalendarBlank aria-hidden="true" className="card-title-icon" size={20} />Hari libur layanan</h2><p className="mb-5 mt-2 text-sm text-[var(--foreground-muted)]">Target dalam hari kerja melewati tanggal-tanggal ini selain Sabtu dan Minggu, misalnya libur nasional, cuti bersama, atau libur kampus. Hari libur berlaku untuk tenggat yang dihitung setelah disimpan; tenggat laporan yang sudah berjalan tidak bergeser.</p><ServiceHolidays earliest={holidayRange.earliest} latest={holidayRange.latest} past={pastHolidays} upcoming={upcomingHolidays} /></section>
+    <section className="panel scroll-mt-6 p-5 sm:p-6" id="verifikasi"><h2 className="card-title text-xl"><SealCheck aria-hidden="true" className="card-title-icon" size={20} />Verifikasi hasil vendor</h2><p className="mb-5 mt-2 text-sm text-[var(--foreground-muted)]">Vendor tidak memiliki akun, sehingga Koordinator yang mencatat pekerjaan dan hasilnya. Aktifkan aturan ini bila hasil tersebut harus diperiksa oleh Koordinator yang berbeda.</p><VerificationRuleForm activeCoordinators={rule.active_coordinators} enabled={rule.separate_result_verifier} /></section>
 
     <section className="panel overflow-hidden scroll-mt-6" id="kesiapan"><div className="border-b border-[var(--border)] p-5"><h2 className="card-title text-xl"><ListChecks aria-hidden="true" className="card-title-icon" size={20} />Template kesiapan ruang</h2><p className="mt-1 text-sm text-[var(--foreground-muted)]">Setiap temuan checklist terhubung dengan kategori laporan fasilitas.</p></div>{templates.length ? <ul className="divide-y divide-[var(--border)]">{templates.map((template) => <li className="grid gap-2 p-4 sm:grid-cols-[1fr_auto] sm:items-center" key={String(template.id)}><div><strong>{String(template.name)}</strong><p className="mt-1 font-mono text-xs text-[var(--foreground-muted)]">{String(template.code)} v{String(template.version)}</p></div><p className="text-sm text-[var(--foreground-muted)]">{String(template.item_count)} item, {String(template.room_count)} ruangan, berlaku {String(template.valid_for_minutes)} menit</p></li>)}</ul> : <p className="p-6 text-sm text-[var(--foreground-muted)]">Belum ada template.</p>}</section>
     <section className="panel p-5 sm:p-6"><h2 className="card-title text-xl"><ListPlus aria-hidden="true" className="card-title-icon" size={20} />Buat template baru</h2><p className="mb-5 mt-2 text-sm text-[var(--foreground-muted)]">Template yang sudah digunakan tidak dapat diubah. Buat versi baru bila checklist perlu diperbarui.</p><ReadinessTemplateForm /></section>

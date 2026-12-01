@@ -16,6 +16,7 @@ import type {
   workLogSchema,
 } from "@/modules/tickets/schemas";
 import { assertExpectedVersion, reporterCanCancel, type TicketStatus } from "@/modules/tickets/domain";
+import { assertMayVerify } from "@/modules/tickets/verification-rule";
 import { activeAssignment, canRecordWork, type ActiveAssignment } from "@/modules/tickets/work-handler";
 import type { z } from "zod";
 
@@ -660,12 +661,13 @@ export async function verifyResolution(
   input: VerificationInput,
   requestId: string,
 ) {
-  const resolutions = await tx<Array<{ id: string; ticket_id: string; assignment_id: string; status: string }>>`
-    select id, ticket_id, assignment_id, status from app.resolutions where id = ${resolutionId} for update
+  const resolutions = await tx<Array<{ id: string; ticket_id: string; assignment_id: string; status: string; recorded_by: string }>>`
+    select id, ticket_id, assignment_id, status, recorded_by from app.resolutions where id = ${resolutionId} for update
   `;
   const resolution = resolutions[0];
   if (!resolution) throw new ApiError(404, "RESOLUTION_NOT_FOUND", "Pengajuan hasil tidak ditemukan.");
   if (resolution.status !== "PENDING") throw new ApiError(409, "RESOLUTION_ALREADY_VERIFIED", "Pengajuan hasil sudah diperiksa.");
+  await assertMayVerify(tx, actor, resolution.recorded_by);
   const ticket = await lockedTicket(tx, resolution.ticket_id);
   assertExpectedVersion(ticket.version, input.expected_version);
   if (ticket.status !== "RESOLVED") throw new ApiError(409, "INVALID_TICKET_STATE", "Laporan tidak sedang menunggu verifikasi.");

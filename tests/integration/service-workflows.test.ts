@@ -31,6 +31,7 @@ import { listTickets, parseTicketFilters } from "@/modules/tickets/list";
 import {
   addServiceHoliday, holidayWindow, listServiceHolidays, removeServiceHoliday, reviseTicketTarget, updatePriorityTargets,
 } from "@/modules/tickets/target-settings";
+import { updateVerificationRule, verificationRule } from "@/modules/tickets/verification-rule";
 import { addCalendarDays, calendarWeekday } from "@/lib/format/datetime";
 
 const run = process.env.RUN_DB_INTEGRATION === "1";
@@ -51,7 +52,7 @@ suite("Service workflows through the runtime role", () => {
   let sql: Sql;
   let supabase: SupabaseClient;
   const authUsers: User[] = [];
-  const actors = {} as Record<"reporter" | "coordinator" | "technician" | "technician2" | "admin", Actor>;
+  const actors = {} as Record<"reporter" | "coordinator" | "coordinator2" | "technician" | "technician2" | "admin", Actor>;
   let assetIds: string[] = [];
 
   async function actorTransaction<T>(actor: Actor, callback: (tx: TransactionSql) => Promise<T>) {
@@ -69,7 +70,7 @@ suite("Service workflows through the runtime role", () => {
     });
     const runId = crypto.randomUUID().slice(0, 8);
     for (const [name, role] of [
-      ["reporter", "REPORTER"], ["coordinator", "COORDINATOR"], ["technician", "TECHNICIAN"], ["technician2", "TECHNICIAN"], ["admin", "ADMIN"],
+      ["reporter", "REPORTER"], ["coordinator", "COORDINATOR"], ["coordinator2", "COORDINATOR"], ["technician", "TECHNICIAN"], ["technician2", "TECHNICIAN"], ["admin", "ADMIN"],
     ] as const) {
       const email = `svc-${name}.${runId}@example.test`;
       const { data, error } = await supabase.auth.admin.createUser({ email, password: `Local-${runId}-aA1!`, email_confirm: true });
@@ -495,6 +496,64 @@ suite("Service workflows through the runtime role", () => {
       decision: "ACCEPTED", notes: "Panel diperiksa ulang setelah penggantian.", verified_at: new Date().toISOString(), expected_version: resolution.version,
     }, crypto.randomUUID()));
     expect(verified.ticket_status).toBe("CLOSED");
+  });
+
+  it("dengan aturan verifikasi aktif, hasil vendor yang dicatat Koordinator diverifikasi Koordinator lain", async () => {
+    const vendorId = "60000000-0000-4000-8000-000000000002";
+    const enabled = await actorTransaction(actors.admin, (tx) => updateVerificationRule(tx, actors.admin, {
+      separate_result_verifier: true, reason: "Pemeriksaan pekerjaan pihak ketiga",
+    }, crypto.randomUUID()));
+    expect(enabled.separate_result_verifier).toBe(true);
+    expect(enabled.active_coordinators).toBeGreaterThanOrEqual(2);
+    try {
+      const audit = await sql<Array<{ safe_changes: { separate_result_verifier: boolean } }>>`
+        select safe_changes from app.activity_logs where action = 'VERIFICATION_RULE_UPDATED' and actor_id = ${actors.admin.id}
+        order by created_at desc limit 1
+      `;
+      expect(audit[0]?.safe_changes.separate_result_verifier).toBe(true);
+      // Coordinators read the rule; only the Admin changes it.
+      expect((await actorTransaction(actors.coordinator, (tx) => verificationRule(tx))).separate_result_verifier).toBe(true);
+      await expect(actorTransaction(actors.coordinator, (tx) => tx`update app.service_settings set separate_result_verifier = false where id = 1 returning id`))
+        .resolves.toHaveLength(0);
+
+      const ticket = await actorTransaction(actors.reporter, (tx) => createTicket(tx, actors.reporter, {
+        room_id: tultRoomId, facility_id: null, title: "Stop kontak gosong",
+        description: "Stop kontak di dekat meja dosen gosong dan berbau.", urgent_flag: false, attachment_ids: [],
+      }, crypto.randomUUID()));
+      const triaged = await actorTransaction(actors.coordinator, (tx) => triageTicket(tx, actors.coordinator, ticket.id, {
+        action: "TRIAGE", category_id: electricalCategoryId, priority: "HIGH", expected_version: ticket.version,
+      }, crypto.randomUUID()));
+      const assigned = await actorTransaction(actors.coordinator, (tx) => assignTicket(tx, actors.coordinator, ticket.id, {
+        handler_type: "EXTERNAL", vendor_id: vendorId, external_technician_id: null, expected_version: triaged.version,
+      }, crypto.randomUUID()));
+      const started = await actorTransaction(actors.coordinator, (tx) => transitionTicket(tx, actors.coordinator, ticket.id, {
+        action: "START", expected_version: assigned.version,
+      }, crypto.randomUUID()));
+      const resolution = await actorTransaction(actors.coordinator, (tx) => submitResolution(tx, actors.coordinator, ticket.id, {
+        action_summary: "Vendor mengganti stop kontak", test_result: "Beban 1 kW stabil 30 menit",
+        no_photo_reason: "Pengujian integrasi", occurred_at: new Date().toISOString(), attachment_ids: [], expected_version: started.version,
+      }, crypto.randomUUID()));
+      const notified = await sql`
+        select 1 from app.notifications where recipient_id = ${actors.coordinator2.id} and event_key = ${`TICKET:RESOLUTION:${resolution.id}`}
+      `;
+      expect(notified).toHaveLength(1);
+
+      const decision = { decision: "ACCEPTED" as const, notes: "Diperiksa ulang di lokasi.", verified_at: new Date().toISOString(), expected_version: resolution.version };
+      await expect(actorTransaction(actors.coordinator, (tx) => verifyResolution(tx, actors.coordinator, resolution.id, decision, crypto.randomUUID())))
+        .rejects.toMatchObject({ status: 403, code: "SEPARATE_VERIFIER_REQUIRED" });
+      // The database holds the same line when the application check is bypassed.
+      await expect(actorTransaction(actors.coordinator, (tx) => tx`
+        insert into app.verifications (resolution_id, verified_by, decision, notes, verified_at)
+        values (${resolution.id}, ${actors.coordinator.id}, 'ACCEPTED', 'Langsung ke database', clock_timestamp())
+      `)).rejects.toMatchObject({ code: "42501" });
+
+      const verified = await actorTransaction(actors.coordinator2, (tx) => verifyResolution(tx, actors.coordinator2, resolution.id, decision, crypto.randomUUID()));
+      expect(verified.ticket_status).toBe("CLOSED");
+    } finally {
+      await actorTransaction(actors.admin, (tx) => updateVerificationRule(tx, actors.admin, {
+        separate_result_verifier: false, reason: "Kembali ke bawaan setelah pengujian",
+      }, crypto.randomUUID()));
+    }
   });
 
   it("ticket dan booking yang sedang berjalan tetap dapat diproses setelah master data dinonaktifkan", async () => {

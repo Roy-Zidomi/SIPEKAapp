@@ -32,11 +32,13 @@ function ActionForm({ title, children, onSubmit, pending, tone = "secondary" }: 
 }
 
 export function TicketActions({
-  role, recordsWork = false, duplicateOptions = [], ticketId, status, version, buildingId, categoryId, serviceDomainId, pendingResolutionId, originType, targetAt,
+  role, recordsWork = false, verifiesOwnResult = false, duplicateOptions = [], ticketId, status, version, buildingId, categoryId, serviceDomainId, pendingResolutionId, originType, targetAt,
 }: {
   role: Role;
   /** True when the viewer is the active handler (PRD BR-011): the assigned technician, or a coordinator for vendor work. */
   recordsWork?: boolean;
+  /** True when the service requires a second coordinator and this one recorded the pending result. */
+  verifiesOwnResult?: boolean;
   /** Open reports suggested as the main one when marking a duplicate (PRD FR-022). */
   duplicateOptions?: Array<{ id: string; ticket_number: string; title: string; status: string }>;
   ticketId: string; status: string; version: number; buildingId?: string; categoryId?: string; serviceDomainId?: string; pendingResolutionId?: string; originType?: string; targetAt?: string;
@@ -212,7 +214,12 @@ export function TicketActions({
         <textarea aria-label="Alasan dilanjutkan" className="form-control min-h-20" name="description" required placeholder="Apa yang memungkinkan pekerjaan dilanjutkan?" />
       </ActionForm> : null}
 
-      {role === "COORDINATOR" && status === "RESOLVED" && pendingResolutionId ? <ActionForm title="Simpan verifikasi" pending={pending} onSubmit={(data, form) => {
+      {role === "COORDINATOR" && status === "RESOLVED" && pendingResolutionId && verifiesOwnResult ? <div className="grid gap-2">
+        <h3 className="font-semibold">Verifikasi hasil</h3>
+        <p className="alert alert-info">Hasil ini Anda catat sendiri. Sesuai aturan layanan, verifikasi dilakukan Koordinator lain, yang sudah menerima notifikasinya. Bila tidak ada Koordinator lain, minta Administrator menonaktifkan aturan ini di halaman Layanan.</p>
+      </div> : null}
+
+      {role === "COORDINATOR" && status === "RESOLVED" && pendingResolutionId && !verifiesOwnResult ? <ActionForm title="Simpan verifikasi" pending={pending} onSubmit={(data, form) => {
         const accepted = data.get("decision") === "ACCEPTED";
         void run(form, () => mutateApi(`/api/v1/resolutions/${pendingResolutionId}/verifications`, { decision: data.get("decision"), notes: data.get("notes"), verified_at: new Date().toISOString(), expected_version: version }), "Keputusan verifikasi tersimpan.", accepted ? {
           title: "Terima hasil dan tutup laporan?",

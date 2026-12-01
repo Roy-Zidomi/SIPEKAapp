@@ -267,7 +267,10 @@ paths:
       parameters:
         - { in: path, name: resolutionId, required: true, schema: { type: string, format: uuid } }
         - { $ref: "#/components/parameters/IdempotencyKey" }
-      responses: { "201": { description: ACCEPTED closes ticket; RETURNED resumes work }, "409": { $ref: "#/components/responses/Error" } }
+      responses:
+        "201": { description: ACCEPTED closes ticket; RETURNED resumes work }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /notifications/{notificationId}/read:
     post:
       tags: [Notifications]
@@ -575,6 +578,30 @@ paths:
                 targets: { type: array, minItems: 4, maxItems: 4, items: { $ref: "#/components/schemas/PriorityTarget" } }
       responses:
         "200": { description: Targets replaced and audited }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/verification-rule:
+    get:
+      tags: [Admin]
+      description: Whether a coordinator may verify a result they recorded themselves (vendor work), and the number of active coordinators.
+      responses: { "200": { description: "{ separate_result_verifier: boolean, active_coordinators: integer }" } }
+    put:
+      tags: [Admin]
+      description: >-
+        Turns the rule on or off (Admin only). When on, the person who recorded a resolution cannot verify it; the
+        application answers 403 SEPARATE_VERIFIER_REQUIRED and the database refuses it too. Audited as
+        VERIFICATION_RULE_UPDATED.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [separate_result_verifier, reason]
+              properties:
+                separate_result_verifier: { type: boolean }
+                reason: { type: string, minLength: 3, maxLength: 1000 }
+      responses:
+        "200": { description: Rule saved and audited }
         "422": { $ref: "#/components/responses/Error" }
   /admin/service-holidays:
     get:
