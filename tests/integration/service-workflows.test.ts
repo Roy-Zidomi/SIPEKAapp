@@ -32,6 +32,8 @@ import {
   addServiceHoliday, holidayWindow, listServiceHolidays, removeServiceHoliday, reviseTicketTarget, updatePriorityTargets,
 } from "@/modules/tickets/target-settings";
 import { updateVerificationRule, verificationRule } from "@/modules/tickets/verification-rule";
+import { technicianOptions } from "@/modules/tickets/technician-options";
+import { createHelpdeskTicket } from "@/modules/helpdesk/commands";
 import { addCalendarDays, calendarWeekday } from "@/lib/format/datetime";
 
 const run = process.env.RUN_DB_INTEGRATION === "1";
@@ -45,6 +47,9 @@ const tultBuildingId = "10000000-0000-4000-8000-000000000003";
 const gkuResourceId = "84000000-0000-4000-8000-000000000002";
 const readinessTemplateId = "81000000-0000-4000-8000-000000000001";
 const electricalCategoryId = "40000000-0000-4000-8000-000000000002";
+const wifiCategoryId = "40000000-0000-4000-8000-000000000004";
+const lmsCategoryId = "40000000-0000-4000-8000-000000000006";
+const gkuBuildingId = "10000000-0000-4000-8000-000000000004";
 
 // These tests call the same command functions as the Route Handlers, inside a
 // transaction that runs as fixflow_runtime, so every RLS policy applies.
@@ -553,6 +558,41 @@ suite("Service workflows through the runtime role", () => {
       await actorTransaction(actors.admin, (tx) => updateVerificationRule(tx, actors.admin, {
         separate_result_verifier: false, reason: "Kembali ke bawaan setelah pengujian",
       }, crypto.randomUUID()));
+    }
+  });
+
+  it("pilihan teknisi untuk Koordinator mengikuti aturan penugasan database, termasuk kategori tanpa cakupan gedung", async () => {
+    const officer = (await sql<Array<{ id: string }>>`select id from app.technicians where user_id = ${actors.technician2.id}`)[0].id;
+    await sql`
+      insert into app.technician_ticket_categories (technician_id, ticket_category_id)
+      values (${officer}, ${lmsCategoryId}), (${officer}, ${wifiCategoryId})
+      on conflict do nothing
+    `;
+    try {
+      const options = (buildingId: string, ticketCategoryId: string) => actorTransaction(actors.coordinator, (tx) => technicianOptions(tx, { buildingId, ticketCategoryId }))
+        .then((rows) => rows.map((row) => row.id));
+      // The officer works in TULT only. LMS is not handled per building, so GKU still lists them; Wi-Fi is.
+      expect(await options(gkuBuildingId, lmsCategoryId)).toContain(officer);
+      expect(await options(gkuBuildingId, wifiCategoryId)).not.toContain(officer);
+      expect(await options(tultBuildingId, wifiCategoryId)).toContain(officer);
+
+      // The database accepts the LMS assignment the list offers.
+      const request = await actorTransaction(actors.reporter, (tx) => createHelpdeskTicket(tx, actors.reporter, {
+        category_id: lmsCategoryId, room_id: gkuRoomId, title: "Kuis LMS tidak bisa dibuka",
+        description: "Halaman kuis LMS berhenti memuat saat dibuka dari ruang kelas.", urgent_flag: false, attachment_ids: [],
+      }, crypto.randomUUID()));
+      const triaged = await actorTransaction(actors.coordinator, (tx) => triageTicket(tx, actors.coordinator, request.id, {
+        action: "TRIAGE", category_id: lmsCategoryId, priority: "MEDIUM", expected_version: request.version,
+      }, crypto.randomUUID()));
+      const assigned = await actorTransaction(actors.coordinator, (tx) => assignTicket(tx, actors.coordinator, request.id, {
+        handler_type: "INTERNAL", internal_technician_id: officer, expected_version: triaged.version,
+      }, crypto.randomUUID()));
+      expect(assigned.ticket_status).toBe("ASSIGNED");
+    } finally {
+      await sql`
+        delete from app.technician_ticket_categories
+        where technician_id = ${officer} and ticket_category_id in ${sql([lmsCategoryId, wifiCategoryId])}
+      `.catch(() => undefined);
     }
   });
 

@@ -4,6 +4,7 @@ import { requireActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { handleApi } from "@/lib/http/handler";
 import { apiSuccess } from "@/lib/http/response";
+import { technicianOptions } from "@/modules/tickets/technician-options";
 
 const entitySchema = z.enum(["buildings", "rooms", "facilities", "facility-categories", "service-domains", "ticket-categories", "vendors", "technicians"]);
 
@@ -31,32 +32,7 @@ export async function GET(request: Request) {
           order by name
         `;
         case "vendors": return tx`select id, code, name, service_description from app.vendors where is_active order by name`;
-        case "technicians": return tx`
-          select technician.id, technician.name, technician.type, technician.vendor_id, technician.specialty,
-            coalesce((
-              select string_agg(building.name, ', ' order by building.name)
-              from app.technician_buildings scope
-              join app.buildings building on building.id = scope.building_id
-              where scope.technician_id = technician.id
-            ), '') as building_names,
-            coalesce((
-              select string_agg(category.name, ', ' order by category.name)
-              from app.technician_ticket_categories scope
-              join app.ticket_categories category on category.id = scope.ticket_category_id
-              where scope.technician_id = technician.id
-            ), '') as category_names
-          from app.technicians technician
-          where technician.is_active
-            and (${buildingId ?? null}::uuid is null or exists (
-              select 1 from app.technician_buildings scope
-              where scope.technician_id = technician.id and scope.building_id = ${buildingId ?? null}
-            ))
-            and (${ticketCategoryId ?? null}::uuid is null or exists (
-              select 1 from app.technician_ticket_categories scope
-              where scope.technician_id = technician.id and scope.ticket_category_id = ${ticketCategoryId ?? null}
-            ))
-          order by technician.name
-        `;
+        case "technicians": return technicianOptions(tx, { buildingId, ticketCategoryId });
       }
     });
     return apiSuccess({ items: data }, 200, requestId);
