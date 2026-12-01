@@ -25,7 +25,7 @@
     "bootstrap:admin:production": "node --env-file=.env.vercel.local --env-file=.env.bootstrap.local --import tsx scripts/bootstrap-admin.ts",
     "deploy:prepare": "node scripts/prepare-deploy.mjs",
     "seed:demo": "tsx scripts/seed-demo.ts",
-    "seed:bookings": "tsx scripts/seed-booking-demo.ts",
+    "seed:services": "tsx scripts/seed-services-demo.ts",
     "push:keys": "web-push generate-vapid-keys --json",
     "verify": "npm run lint && npm run typecheck && npm run test && npm run build"
   },
