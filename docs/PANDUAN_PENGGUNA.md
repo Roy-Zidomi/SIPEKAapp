@@ -339,6 +339,10 @@ Administrator tidak melihat antrean laporan, tidak melakukan triage, tidak menug
 
 ### 7.2 Booking ruang atau laboratorium
 
+**Siapa mengatur ketersediaan ruang.** Administrator menentukan ruang mana yang dapat dipesan dan aturannya di **Layanan → Ruang yang dapat dipesan**: menambah ruang lewat **Tambah ruang booking**, lalu **Kelola aturan & penutupan** untuk mengatur kapasitas, durasi minimum dan maksimum, batas waktu pengajuan, batas pembatalan, jendela check-in, jam operasional per hari, fitur ruang, serta **penutupan jadwal** (misalnya ujian atau renovasi). Menonaktifkan ruang mengeluarkannya dari katalog. Pelapor tidak mengatur ketersediaan; Pelapor mengajukan, dan Administrator menyetujui atau menolak.
+
+Ruang dianggap **tersedia** untuk waktu yang diminta bila semua syarat ini terpenuhi: durasinya di antara batas minimum dan maksimum ruang, kapasitasnya cukup untuk jumlah peserta, waktunya di dalam jam operasional pada hari yang sama, tidak bertabrakan dengan penutupan jadwal, dan tidak bertabrakan dengan booking lain yang sudah disetujui. Setelah **Cek ketersediaan**, ruang yang tidak dapat dipilih menampilkan alasannya, misalnya *Durasi 5 jam melebihi batas ruang ini, maksimal 4 jam*, *Di luar jam operasional hari itu*, *Ruang ditutup sementara*, atau *Sudah dibooking pada waktu tersebut*. Ruang dengan kapasitas lebih kecil dari jumlah peserta tidak ditampilkan.
+
 1. Pelapor memilih **Booking**, memeriksa slot, lalu mengajukan waktu, jumlah peserta, dan tujuan. Di bawah daftar ruang tersedia jadwal mingguan ruang terpilih. Klik jam kosong untuk mengisi waktu mulai dan selesai secara otomatis; jam yang sudah terisi, sedang diajukan, atau ditutup tidak dapat dipilih.
 2. Administrator meninjau permintaan dan menyetujui atau menolak.
 3. Pelapor melakukan check-in pada jendela waktu yang ditetapkan.
@@ -355,7 +359,8 @@ Sistem merapikan booking setiap malam sekitar pukul 00.00 WIB. Permintaan yang b
 1. Pelapor memilih jenis, jumlah, periode, dan tujuan peminjaman.
 2. Administrator memilih unit aset fisik yang sesuai lalu menyetujui permintaan.
 3. Administrator mencatat penyerahan melalui **Serahkan alat**.
-4. Saat alat kembali, Administrator mencatat kondisi setiap aset.
+4. Setelah selesai memakai alat, Pelapor mengisi **Selesai meminjam** di halaman peminjaman: lampirkan **foto bukti alat** (wajib, 1–3 foto; foto besar dari kamera diperkecil otomatis), tulis kondisi alat dan catatan, lalu pilih **Kirim laporan selesai**. Administrator menerima notifikasi, daftar peminjaman menampilkan label **Dilaporkan selesai**, dan halaman peminjaman menampilkan bagian **Laporan selesai dari pemohon** beserta fotonya. Laporan ini dikirim sekali dan tidak dapat diubah.
+5. Pelapor menyerahkan alat ke petugas. Administrator memeriksa alat dan foto laporan, lalu mencatat kondisi setiap aset melalui **Selesaikan pengembalian**. Peminjaman baru selesai setelah langkah ini.
 
 Aset rusak masuk status **Perawatan** dan sistem membuat satu laporan fasilitas untuk setiap aset rusak, sesuai kategori dan lokasi asal aset tersebut. Pada halaman **Layanan**, inventaris menampilkan laporan perbaikan untuk setiap aset dalam perawatan. Setelah laporan ditutup dan aset diperiksa, Administrator memilih kondisi aset lalu menekan **Siap dipinjam** agar aset kembali dapat dialokasikan. Administrator juga dapat mengirim aset yang tersedia ke perawatan atau menghapuskan aset yang tidak dapat diperbaiki. Aset yang sedang dipesan atau dipinjam hanya berubah melalui proses peminjamannya.
 

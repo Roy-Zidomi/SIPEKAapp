@@ -29,7 +29,7 @@ Sehari sebelum presentasi:
 2. Periksa data yang bergantung waktu:
    - **Pengumuman:** gangguan Wi-Fi Gedung E berlaku 4 hari sejak data demo dibuat. Bila sudah berakhir, terbitkan ulang sebagai Koordinator di menu **Pengumuman** dan tautkan ke laporan Wi-Fi.
    - **Kesiapan ruang:** status siap berlaku 8 jam. Ini justru bisa menjadi aksi langsung saat demo: Teknisi atau Koordinator mengisi pemeriksaan kesiapan.
-   - **Booking dan peminjaman:** periksa tanggalnya. Booking yang sudah lewat ditutup otomatis oleh job harian.
+   - **Booking dan peminjaman:** periksa tanggalnya. Booking yang sudah lewat ditutup otomatis oleh job harian. Untuk mengisi ulang jadwal booking dua minggu ke depan (ruang tambahan, penutupan jadwal, booking disetujui, ditolak, dan menunggu), jalankan `node --env-file=.env.seed.local --import tsx scripts/seed-booking-demo.ts`; aman dijalankan berulang.
 3. Siapkan empat profil browser (misalnya profil Chrome terpisah): Pelapor, Koordinator, Teknisi, dan Administrator. Masuk di masing-masing dan biarkan tetap masuk. Batas login adalah 10 kali per 15 menit per jaringan, jadi jangan masuk-keluar berulang saat demo.
 4. Siapkan video cadangan `presentasi/demo-sipeka-campus.webm` dan tangkapan layar di `presentasi/shots/`. Putar videonya sekali untuk memastikan bisa diputar di laptop presentasi.
 
@@ -53,8 +53,8 @@ Sesaat sebelum mulai:
 | 5:00 | Koordinator | Verifikasi hasil lalu tutup | Penutupan harus melalui pemeriksaan. |
 | 5:30 | Pelapor | Penilaian dan riwayat lengkap | Pelapor melihat setiap langkah; penilaian 2 bintang ke bawah langsung diteruskan ke Koordinator. |
 | 6:00 | Pelapor: halaman ruang | Buka `/q/<id ruang>` atau pindai label QR | QR di setiap ruang membuka status ruang, laporan aktif, dan tombol lapor dengan lokasi terisi. |
-| 6:30 | Pelapor dan Administrator: Booking | Jadwal mingguan, ajukan, setujui | Jadwal bentrok ditolak oleh database, bukan hanya oleh tampilan. |
-| 7:00 | Administrator: Peminjaman | Alat per nomor seri, serahkan, pengingat jatuh tempo | Pengingat 48 jam sebelum jatuh tempo dan peringatan keterlambatan berjalan otomatis setiap hari. |
+| 6:30 | Pelapor dan Administrator: Booking | Cek ketersediaan 5 jam (ruang menyebut alasannya, Aula GKU bisa 8 jam), jadwal mingguan, ajukan, lalu Admin menyetujui permintaan yang menunggu | Admin yang mengatur ruang, jam, durasi, dan penutupan; jadwal bentrok ditolak oleh database, bukan hanya oleh tampilan. |
+| 7:00 | Pelapor dan Administrator: Peminjaman | Alat per nomor seri, serahkan; Pelapor mengirim **Selesai meminjam** dengan foto; Admin melihat label **Dilaporkan selesai** lalu mencatat kondisi | Ada bukti foto dari peminjam sebelum alat diterima; pengingat 48 jam dan peringatan keterlambatan berjalan otomatis. |
 | 7:30 | Administrator: Administrasi, Log aktivitas | Reset kata sandi (buka dialognya saja), log aktivitas, ekspor CSV | Semua tindakan tercatat dan tidak dapat diubah. |
 | 8:00 | Mana saja | Pilih **Gelap** di bawah menu, lalu tombol di samping logo untuk menciutkan sidebar | Tampilan terang atau gelap, dan sidebar bisa diciutkan menjadi ikon saja; keduanya diingat per perangkat. |
 | 8:30 | Slide | Arsitektur, keamanan, pengujian | Angka di bagian berikut. |
@@ -65,8 +65,8 @@ Bila waktu terbatas, cukup tunjukkan siklus laporan (1:30–5:30) ditambah satu 
 ## Angka yang bisa disebut
 
 - 4 peran: Pelapor, Koordinator, Teknisi, Administrator.
-- 35 migration database, 54 tabel di schema privat `app`, 132 policy Row Level Security.
-- Pengujian: 156 unit dan contract test, 56 integration test terhadap database melalui role runtime, dan 30 skenario end-to-end Playwright di desktop dan ponsel.
+- 36 migration database, 55 tabel di schema privat `app`, 129 policy Row Level Security.
+- Pengujian: 160 unit dan contract test, 59 integration test terhadap database melalui role runtime, dan 30 skenario end-to-end Playwright di desktop dan ponsel.
 - CI GitHub Actions menjalankan lint, type-check, unit test, build, lint database, dan integration test di setiap push.
 - Biaya Rp0: Vercel Hobby dan Supabase Free.
 
