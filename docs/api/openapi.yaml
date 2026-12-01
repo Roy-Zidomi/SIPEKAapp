@@ -452,6 +452,28 @@ paths:
     post:
       tags: [Loans]
       responses: { "200": { description: Return conditions recorded; damaged asset creates linked ticket } }
+  /loans/{loanId}/return-report:
+    post:
+      tags: [Loans]
+      description: >-
+        The requester reports they are done with the equipment, once, while the loan is ON_LOAN, with 1 to 3 photos
+        uploaded beforehand with purpose LOAN_RETURN. The loan stays ON_LOAN until an Admin records the return.
+        Admins are notified. Audited as LOAN_RETURN_REPORTED.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [notes, attachment_ids]
+              properties:
+                notes: { type: string, minLength: 3, maxLength: 2000 }
+                attachment_ids: { type: array, minItems: 1, maxItems: 3, items: { type: string, format: uuid } }
+      responses:
+        "201": { description: Report saved with its photos }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
   /helpdesk:
     get:
       tags: [Helpdesk]

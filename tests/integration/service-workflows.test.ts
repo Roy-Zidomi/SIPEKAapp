@@ -6,8 +6,9 @@ import type { Actor } from "@/lib/auth/actor";
 import { createManagedUser, updateManagedUser } from "@/modules/admin/users";
 import { cancelBooking, createBooking, createResourceBlackout, decideBooking, setBookableResourceActive } from "@/modules/bookings/commands";
 import {
-  cancelLoan, changeEquipmentAssetStatus, checkoutLoan, createLoanRequest, decideLoan, returnLoan, setEquipmentTypeActive,
+  cancelLoan, changeEquipmentAssetStatus, checkoutLoan, createLoanRequest, decideLoan, reportLoanReturn, returnLoan, setEquipmentTypeActive,
 } from "@/modules/loans/commands";
+import { loanDetail } from "@/modules/loans/queries";
 import {
   announcementInputSchema, currentAnnouncements, endAnnouncement, publishAnnouncement, recentAnnouncements, updateAnnouncement,
 } from "@/modules/announcements/service";
@@ -153,6 +154,70 @@ suite("Service workflows through the runtime role", () => {
     `;
     expect(notifications).toContainEqual({ recipient_id: actors.admin.id, type: "BOOKING_SUBMITTED" });
     expect(notifications.filter((item) => item.recipient_id === actors.reporter.id && item.type === "BOOKING_DECISION")).toHaveLength(2);
+  });
+
+  it("pemohon melaporkan selesai meminjam dengan foto, Admin melihatnya lalu mencatat pengembalian", async () => {
+    const assetCode = `PRJ-RET-${crypto.randomUUID().slice(0, 8)}`.toUpperCase();
+    const asset = (await sql<Array<{ id: string }>>`
+      insert into app.equipment_assets (equipment_type_id, home_room_id, asset_code, name, condition)
+      values (${projectorTypeId}, ${tultRoomId}, ${assetCode}, 'Proyektor laporan selesai', 'GOOD')
+      returning id
+    `)[0];
+    const photo = async () => (await sql<Array<{ id: string }>>`
+      insert into app.attachments (uploaded_by, purpose, storage_key, mime_type, size_bytes, reserved_bytes, status, upload_expires_at, validated_at)
+      values (${actors.reporter.id}, 'LOAN_RETURN', ${`${actors.reporter.id}/${crypto.randomUUID()}.jpg`}, 'image/jpeg', 1000, 1000,
+        'VALIDATED', clock_timestamp() + interval '2 hours', clock_timestamp())
+      returning id
+    `)[0].id;
+    try {
+      const loan = await actorTransaction(actors.reporter, (tx) => createLoanRequest(tx, actors.reporter, {
+        purpose: "Presentasi laporan selesai integration",
+        needed_from: "2031-03-03T08:00:00+07:00",
+        due_at: "2031-03-05T08:00:00+07:00",
+        items: [{ equipment_type_id: projectorTypeId, quantity: 1 }],
+      }, crypto.randomUUID()));
+      const approved = await actorTransaction(actors.admin, (tx) => decideLoan(tx, actors.admin, loan.id, {
+        decision: "APPROVE", expected_version: loan.version, asset_ids: [asset.id],
+      }, crypto.randomUUID()));
+      const report = { notes: "Proyektor dan kabel HDMI lengkap, berfungsi normal.", attachment_ids: [await photo()] };
+      // Not before the items are handed over.
+      await expect(actorTransaction(actors.reporter, (tx) => reportLoanReturn(tx, actors.reporter, loan.id, report, crypto.randomUUID())))
+        .rejects.toMatchObject({ code: "INVALID_LOAN_STATE" });
+      const onLoan = await actorTransaction(actors.admin, (tx) => checkoutLoan(tx, actors.admin, loan.id, { expected_version: approved.version }, crypto.randomUUID()));
+      // Only the requester reports, and the database holds the same line.
+      await expect(actorTransaction(actors.admin, (tx) => reportLoanReturn(tx, actors.admin, loan.id, report, crypto.randomUUID())))
+        .rejects.toMatchObject({ code: "LOAN_FORBIDDEN" });
+      await expect(actorTransaction(actors.technician, (tx) => tx`
+        insert into app.loan_return_reports (loan_request_id, reported_by, notes) values (${loan.id}, ${actors.technician.id}, 'Bukan pemohon')
+      `)).rejects.toThrow();
+
+      const sent = await actorTransaction(actors.reporter, (tx) => reportLoanReturn(tx, actors.reporter, loan.id, report, crypto.randomUUID()));
+      expect(sent.photo_count).toBe(1);
+      const secondPhoto = await photo();
+      await expect(actorTransaction(actors.reporter, (tx) => reportLoanReturn(tx, actors.reporter, loan.id, { ...report, attachment_ids: [secondPhoto] }, crypto.randomUUID())))
+        .rejects.toMatchObject({ code: "RETURN_ALREADY_REPORTED" });
+
+      // The loan stays with the Admin to receive; the Admin is told and sees the report with its photo.
+      const adminView = await actorTransaction(actors.admin, (tx) => loanDetail(tx, loan.id));
+      expect(adminView.loan.status).toBe("ON_LOAN");
+      expect(adminView.returnReport).toMatchObject({ notes: report.notes });
+      expect(adminView.returnPhotos.map((item) => item.id)).toEqual(report.attachment_ids);
+      expect(adminView.events.map((event) => event.event_type)).toContain("RETURN_REPORTED");
+      const told = await sql`
+        select 1 from app.notifications where recipient_id = ${actors.admin.id} and event_key = ${`LOAN:RETURN_REPORTED:${loan.id}`}
+      `;
+      expect(told).toHaveLength(1);
+      // Someone else's report and photos stay hidden from another reporter's view of the database.
+      const hidden = await actorTransaction(actors.technician, (tx) => tx`select id from app.attachments where id = ${report.attachment_ids[0]}`);
+      expect(hidden).toHaveLength(0);
+
+      const returned = await actorTransaction(actors.admin, (tx) => returnLoan(tx, actors.admin, loan.id, {
+        expected_version: onLoan.version, assets: [{ asset_id: asset.id, condition: "GOOD", notes: null }],
+      }, crypto.randomUUID()));
+      expect(returned.status).toBe("RETURNED");
+    } finally {
+      await sql`update app.equipment_assets set status = 'RETIRED', is_active = false where id = ${asset.id}`.catch(() => undefined);
+    }
   });
 
   it("pengembalian beberapa alat rusak oleh Admin membuat satu laporan tindak lanjut per aset", async () => {

@@ -4,6 +4,7 @@ import { Lightning } from "@phosphor-icons/react";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
+import { LoanReturnReportForm } from "@/components/loans/loan-return-report-form";
 import { useConfirm, type ConfirmOptions } from "@/components/ui/confirm-dialog";
 import { mutateApi } from "@/lib/http/client";
 import { assetConditionLabels, labelOf } from "@/lib/labels";
@@ -18,6 +19,7 @@ export function LoanActions({
   version,
   availableAssets,
   allocations,
+  returnReported = false,
 }: {
   loanId: string;
   role: string;
@@ -25,6 +27,8 @@ export function LoanActions({
   version: number;
   availableAssets: Asset[];
   allocations: Allocation[];
+  /** The requester already sent their "done" report with photos. */
+  returnReported?: boolean;
 }) {
   const router = useRouter();
   const [confirm, confirmDialog] = useConfirm();
@@ -87,6 +91,10 @@ export function LoanActions({
         { title: "Serahkan alat sekarang?", body: "Pastikan seluruh aset sudah diterima pemohon. Tenggat pengembalian mulai dipantau.", confirmLabel: "Serahkan" },
         `/api/v1/loans/${loanId}/checkout`, { expected_version: version }, "Alat tercatat telah diserahkan.",
       )}>Serahkan alat</button> : null}
+      {role === "REPORTER" && status === "ON_LOAN" ? (returnReported
+        ? <p className="alert alert-info">Laporan selesai sudah terkirim. Serahkan alat ke petugas; peminjaman selesai setelah Admin mencatat kondisi pengembalian.</p>
+        : <LoanReturnReportForm loanId={loanId} />) : null}
+      {role === "ADMIN" && status === "ON_LOAN" && returnReported ? <p className="alert alert-info">Pemohon sudah melaporkan selesai meminjam. Periksa foto buktinya, terima alatnya, lalu catat kondisinya di bawah.</p> : null}
       {role === "ADMIN" && status === "ON_LOAN" ? <form className="grid gap-3" onSubmit={(event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);

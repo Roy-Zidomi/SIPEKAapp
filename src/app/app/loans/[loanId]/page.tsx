@@ -1,4 +1,4 @@
-import { ClockCounterClockwise, Package, Toolbox } from "@phosphor-icons/react/dist/ssr";
+import { Camera, ClockCounterClockwise, Package, Toolbox } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -102,6 +102,30 @@ export default async function LoanDetailPage({ params, searchParams }: { params:
             </section>
           ) : null}
 
+          {result.returnReport ? (
+            <section className="panel p-5 sm:p-6">
+              <h2 className="card-title text-xl"><Camera aria-hidden="true" className="card-title-icon" size={20} />Laporan selesai dari pemohon</h2>
+              <p className="mt-2 text-sm text-[var(--foreground-muted)]">{formatDateTime(result.returnReport.reported_at)}, {String(result.returnReport.reported_by_name)}</p>
+              <p className="mt-3 whitespace-pre-wrap leading-7">{String(result.returnReport.notes)}</p>
+              {result.returnPhotos.length ? (
+                <ul aria-label="Foto bukti pengembalian" className="mt-4 grid max-w-md grid-cols-3 gap-2">
+                  {result.returnPhotos.map((photo, index) => {
+                    const href = `/api/v1/attachments/${String(photo.id)}/view`;
+                    return (
+                      <li key={String(photo.id)}>
+                        <a className="group block" href={href} rel="noopener" target="_blank" title="Buka ukuran penuh">
+                          {/* Private storage behind a short-lived redirect, so not next/image. */}
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img alt={`Foto bukti pengembalian ${index + 1}`} className="aspect-square w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-muted)] object-cover transition-opacity group-hover:opacity-90" loading="lazy" src={href} />
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+            </section>
+          ) : null}
+
           <section className="panel overflow-hidden">
             <div className="border-b border-[var(--border)] p-5"><h2 className="card-title text-xl"><ClockCounterClockwise aria-hidden="true" className="card-title-icon" size={20} />Riwayat</h2></div>
             <ol className="divide-y divide-[var(--border)]">
@@ -132,6 +156,7 @@ export default async function LoanDetailPage({ params, searchParams }: { params:
             allocations={result.allocations as never}
             availableAssets={result.availableAssets as never}
             loanId={String(loan.id)}
+            returnReported={Boolean(result.returnReport)}
             role={actor.role}
             status={String(loan.status)}
             version={Number(loan.version)}

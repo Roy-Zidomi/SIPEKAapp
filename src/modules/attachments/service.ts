@@ -10,7 +10,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 const bucket = "ticket-attachments";
 
 type IntentInput = {
-  purpose: "REPORT" | "WORK_LOG" | "RESOLUTION";
+  purpose: "REPORT" | "WORK_LOG" | "RESOLUTION" | "LOAN_RETURN";
   mime_type: "image/jpeg" | "image/png" | "image/webp";
   size_bytes: number;
   ticket_id?: string | null;

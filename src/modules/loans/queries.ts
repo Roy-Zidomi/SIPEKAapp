@@ -42,6 +42,7 @@ export async function listLoans(tx: TransactionSql, filters: LoanListFilters = {
   const rows = await tx<Array<Record<string, unknown> & { total_count: number }>>`
     select loan.id, loan.purpose, loan.needed_from, loan.due_at, loan.status,
       loan.version, loan.created_at, app.display_name(loan.requester_id) as requester_name,
+      exists (select 1 from app.loan_return_reports report where report.loan_request_id = loan.id) as return_reported,
       case
         when loan.status <> 'ON_LOAN' then null
         when loan.due_at <= ${evaluatedAt} then 'OVERDUE'
@@ -164,5 +165,19 @@ export async function loanDetail(tx: TransactionSql, loanId: string) {
       order by equipment_type.name, building.name, asset.asset_code
     `,
   ]);
-  return { loan: loans[0], items, allocations, events, issues, availableAssets };
+  // The requester's "done" report, with its photos, once they sent it.
+  const reports = await tx<Array<{ id: string; notes: string; reported_at: Date; reported_by_name: string }>>`
+    select report.id, report.notes, report.reported_at, app.display_name(report.reported_by) as reported_by_name
+    from app.loan_return_reports report
+    where report.loan_request_id = ${loanId}
+  `;
+  const returnReport = reports[0] ?? null;
+  const returnPhotos = returnReport
+    ? await tx<Array<{ id: string; created_at: Date }>>`
+        select id, created_at from app.attachments
+        where loan_return_report_id = ${returnReport.id} and status = 'LINKED'
+        order by created_at
+      `
+    : [];
+  return { loan: loans[0], items, allocations, events, issues, availableAssets, returnReport, returnPhotos };
 }

@@ -10,7 +10,7 @@ import { attachmentAccess } from "@/modules/attachments/service";
 // never expire while it stays open.
 export async function GET(request: Request, context: { params: Promise<{ attachmentId: string }> }) {
   return handleApi(request, async () => {
-    const actor = await requireActor(["REPORTER", "COORDINATOR", "TECHNICIAN"]);
+    const actor = await requireActor(["REPORTER", "COORDINATOR", "TECHNICIAN", "ADMIN"]);
     const { attachmentId } = await context.params;
     const access = await withActorTransaction(actor, (tx) => attachmentAccess(tx, attachmentId));
     const response = NextResponse.redirect(access.signed_url, 302);

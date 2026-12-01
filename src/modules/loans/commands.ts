@@ -14,6 +14,7 @@ import type {
   createEquipmentTypeSchema,
   createLoanSchema,
   loanDecisionSchema,
+  reportLoanReturnSchema,
   returnLoanSchema,
 } from "@/modules/loans/schemas";
 
@@ -22,6 +23,7 @@ type LoanDecisionInput = z.infer<typeof loanDecisionSchema>;
 type CancelLoanInput = z.infer<typeof cancelLoanSchema>;
 type CheckoutLoanInput = z.infer<typeof checkoutLoanSchema>;
 type ReturnLoanInput = z.infer<typeof returnLoanSchema>;
+type ReportLoanReturnInput = z.infer<typeof reportLoanReturnSchema>;
 type CreateEquipmentTypeInput = z.infer<typeof createEquipmentTypeSchema>;
 type CreateEquipmentAssetInput = z.infer<typeof createEquipmentAssetSchema>;
 type ChangeEquipmentAssetStatusInput = z.infer<typeof changeEquipmentAssetStatusSchema>;
@@ -300,6 +302,56 @@ export async function checkoutLoan(
   await audit(tx, actor, loan.id, "LOAN_CHECKED_OUT", { asset_count: allocations.length }, requestId);
   await notifyRequester(tx, loan, "ON_LOAN", "Alat telah diserahkan", `${allocations.length} aset tercatat sedang Anda pinjam.`);
   return { id: loan.id, status: "ON_LOAN" as const, version: loan.version + 1 };
+}
+
+/**
+ * The requester reports they are done, with photos, before handing the items
+ * back. The loan stays ON_LOAN: the Admin still receives the items and records
+ * each asset's condition with returnLoan.
+ */
+export async function reportLoanReturn(
+  tx: TransactionSql,
+  actor: Actor,
+  loanId: string,
+  input: ReportLoanReturnInput,
+  requestId: string,
+) {
+  const loan = await lockedLoan(tx, loanId);
+  if (loan.requester_id !== actor.id) throw new ApiError(403, "LOAN_FORBIDDEN", "Hanya pemohon yang dapat melaporkan selesai meminjam.");
+  if (loan.status !== "ON_LOAN") throw new ApiError(409, "INVALID_LOAN_STATE", "Laporan selesai hanya dapat dikirim saat alat sedang dipinjam.");
+  const existing = await tx`select id from app.loan_return_reports where loan_request_id = ${loan.id}`;
+  if (existing[0]) throw new ApiError(409, "RETURN_ALREADY_REPORTED", "Laporan selesai untuk peminjaman ini sudah dikirim.");
+  const reports = await tx<Array<{ id: string; reported_at: Date }>>`
+    insert into app.loan_return_reports (loan_request_id, reported_by, notes)
+    values (${loan.id}, ${actor.id}, ${input.notes})
+    returning id, reported_at
+  `;
+  const report = reports[0];
+  const linked = await tx<Array<{ id: string }>>`
+    update app.attachments
+    set status = 'LINKED', loan_return_report_id = ${report.id}, linked_at = clock_timestamp()
+    where id in ${tx(input.attachment_ids)} and uploaded_by = ${actor.id} and purpose = 'LOAN_RETURN' and status = 'VALIDATED'
+    returning id
+  `;
+  if (linked.length !== input.attachment_ids.length) {
+    throw new ApiError(422, "INVALID_ATTACHMENT", "Satu atau lebih foto tidak dapat dikaitkan. Unggah ulang fotonya.");
+  }
+  await addEvent(tx, actor, loan.id, "RETURN_REPORTED", { photo_count: linked.length }, requestId);
+  await audit(tx, actor, loan.id, "LOAN_RETURN_REPORTED", { photo_count: linked.length }, requestId);
+  const admins = await tx<Array<{ id: string }>>`select user_id as id from app.active_user_ids_for_role('ADMIN')`;
+  for (const admin of admins) {
+    await createNotification(tx, {
+      recipientId: admin.id,
+      type: "LOAN_UPDATE",
+      resourceType: "LOAN",
+      resourceId: loan.id,
+      eventKey: `LOAN:RETURN_REPORTED:${loan.id}`,
+      title: "Pemohon selesai meminjam alat",
+      body: `${input.notes.slice(0, 200)} Terima alatnya, lalu catat kondisi pengembalian.`,
+      actionUrl: `/app/loans/${loan.id}`,
+    });
+  }
+  return { id: report.id, loan_id: loan.id, reported_at: report.reported_at, photo_count: linked.length };
 }
 
 export async function returnLoan(

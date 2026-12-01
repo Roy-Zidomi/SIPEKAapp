@@ -58,6 +58,7 @@ const actions: Record<string, { label: string; category: ActivityCategory }> = {
   LOAN_REJECTED: { label: "Peminjaman ditolak", category: "loans" },
   LOAN_CANCELLED: { label: "Peminjaman dibatalkan", category: "loans" },
   LOAN_CHECKED_OUT: { label: "Alat diserahkan", category: "loans" },
+  LOAN_RETURN_REPORTED: { label: "Pemohon melaporkan selesai meminjam", category: "loans" },
   LOAN_RETURNED: { label: "Alat dikembalikan", category: "loans" },
   LOAN_EXPIRED: { label: "Peminjaman kedaluwarsa", category: "loans" },
   EQUIPMENT_TYPE_CREATED: { label: "Jenis alat dibuat", category: "loans" },

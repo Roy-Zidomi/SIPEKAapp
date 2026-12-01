@@ -156,6 +156,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                     </div>
                     <div className="flex flex-wrap items-center gap-2 sm:max-w-48 sm:justify-end">
                       <LoanDeadlineBadge state={deadlineState} />
+                      {loan.status === "ON_LOAN" && loan.return_reported ? <span className="badge badge-info">Dilaporkan selesai</span> : null}
                       <LoanStatusBadge status={String(loan.status)} />
                     </div>
                   </Link>

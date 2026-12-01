@@ -53,6 +53,12 @@ export const returnLoanSchema = z.object({
   path: ["assets"], message: "Aset yang sama tidak boleh dicatat dua kali.",
 });
 
+/** The requester's own account that they are done, with photos of the equipment. */
+export const reportLoanReturnSchema = z.object({
+  notes: z.string().trim().min(3).max(2000),
+  attachment_ids: z.array(z.uuid()).min(1, "Lampirkan minimal satu foto alat.").max(3),
+});
+
 export const createEquipmentTypeSchema = z.object({
   ticket_category_id: z.uuid(),
   code: z.string().trim().min(2).max(80),

@@ -62,6 +62,7 @@ export const loanEventLabels: Record<string, string> = {
   REJECTED: "Ditolak",
   CANCELLED: "Dibatalkan",
   CHECKED_OUT: "Diserahkan",
+  RETURN_REPORTED: "Pemohon melaporkan selesai",
   RETURNED: "Dikembalikan",
   EXPIRED: "Kedaluwarsa",
 };

@@ -39,7 +39,7 @@ export async function preparePhoto(file: File): Promise<File> {
 }
 
 /** Uploads one photo through a signed URL and returns the validated attachment id. */
-export async function uploadPhoto(file: File, purpose: "REPORT" | "WORK_LOG" | "RESOLUTION", options: { ticketId?: string; failure?: string } = {}) {
+export async function uploadPhoto(file: File, purpose: "REPORT" | "WORK_LOG" | "RESOLUTION" | "LOAN_RETURN", options: { ticketId?: string; failure?: string } = {}) {
   const intent = await mutateApi<{
     attachment: { id: string; bucket: string };
     upload: { path: string; token: string };
