@@ -11,6 +11,7 @@ import { TicketFeedback } from "@/components/tickets/ticket-feedback";
 import { TicketProgress } from "@/components/tickets/ticket-progress";
 import { TicketTabs, type TicketTab } from "@/components/tickets/ticket-tabs";
 import { UnfollowButton } from "@/components/tickets/unfollow-button";
+import { VendorContact, type VendorContactInfo } from "@/components/tickets/vendor-contact";
 import { requirePageActor } from "@/lib/auth/actor";
 import { withActorTransaction } from "@/lib/db/transaction";
 import { ApiError } from "@/lib/http/api-error";
@@ -20,6 +21,7 @@ import { ticketFeedback, withinFeedbackWindow } from "@/modules/tickets/feedback
 import { followedTicketSummary, type FollowedTicket } from "@/modules/tickets/followers";
 import { duplicateCandidates, duplicateCount, duplicateTarget, ticketDetail } from "@/modules/tickets/queries";
 import { DuplicateNotice } from "@/components/tickets/duplicate-notice";
+import { verificationRule } from "@/modules/tickets/verification-rule";
 import { activeAssignment as loadActiveAssignment, canRecordWork } from "@/modules/tickets/work-handler";
 import { formatDateTime } from "@/lib/format/datetime";
 
@@ -69,7 +71,14 @@ export default async function TicketDetailPage({ params, searchParams }: { param
   const loaded = await orNotFound(withActorTransaction(actor, async (tx) => {
     try {
       const detail = await ticketDetail(tx, ticketId);
+      // Coordinators contact vendors directly: they have no account and get no notification.
+      const handler = detail.assignments.find((item) => item.status === "ACTIVE") ?? detail.assignments[0];
+      const vendor = actor.role === "COORDINATOR" && handler?.handler_type === "EXTERNAL" && handler.vendor_id
+        ? (await tx<VendorContactInfo[]>`select name, contact_name, phone, email from app.vendors where id = ${String(handler.vendor_id)}`)[0] ?? null
+        : null;
       return {
+        vendor,
+        separateVerifier: actor.role === "COORDINATOR" && (await verificationRule(tx)).separate_result_verifier,
         detail,
         feedback: actor.role === "TECHNICIAN" ? null : await ticketFeedback(tx, ticketId),
         followers: actor.role === "COORDINATOR"
@@ -90,10 +99,11 @@ export default async function TicketDetailPage({ params, searchParams }: { param
     }
   }));
   if ("followed" in loaded && loaded.followed) return <FollowedTicketView ticket={loaded.followed} />;
-  const { detail, feedback, followers, recordsWork, duplicateOf, duplicateOptions, duplicates } = loaded;
+  const { detail, feedback, followers, recordsWork, duplicateOf, duplicateOptions, duplicates, vendor, separateVerifier } = loaded;
   const ticket = detail.ticket;
   const activeAssignment = detail.assignments.find((item) => item.status === "ACTIVE");
   const pendingResolution = detail.resolutions.find((item) => item.status === "PENDING");
+  const verifiesOwnResult = Boolean(separateVerifier && pendingResolution && String(pendingResolution.recorded_by) === actor.id);
   const query = await searchParams;
   const isFacility = ticket.service_domain_code === "FACILITY";
   const firstAssignedAt = detail.assignments.map((item) => item.assigned_at as Date).sort((a, b) => a.getTime() - b.getTime())[0];
@@ -160,12 +170,12 @@ export default async function TicketDetailPage({ params, searchParams }: { param
           terminatedAt={ticket.terminated_at as Date | null}
           triagedAt={ticket.first_triaged_at as Date | null}
         />
-        <section className="panel p-5 sm:p-6"><h2 className="card-title text-lg"><Info aria-hidden="true" className="card-title-icon" size={20} />Detail masalah</h2><dl className="detail-grid mt-5"><div><dt>Domain layanan</dt><dd>{String(ticket.service_domain_name)}</dd></div><div><dt>Lokasi</dt><dd>{ticket.room_name ? `${String(ticket.building_name)} - ${String(ticket.room_name)}` : "Layanan jarak jauh"}{ticket.room_id && actor.role === "COORDINATOR" ? <Link className="mt-1 block text-sm font-semibold text-[var(--accent-strong)]" href={`/app/rooms/${String(ticket.room_id)}`}>Riwayat ruangan</Link> : null}</dd></div><div><dt>Fasilitas</dt><dd>{ticket.facility_name ? String(ticket.facility_name) : "Tidak ditentukan"}</dd></div><div><dt>Kategori</dt><dd>{ticket.category_name ? String(ticket.category_name) : "Belum ditriage"}</dd></div><div><dt>Prioritas</dt><dd>{ticket.priority ? labelOf(priorityLabels, ticket.priority) : "Belum ditentukan"}</dd></div><div><dt>{activeAssignment || !detail.assignments.length ? "Pelaksana aktif" : "Pelaksana terakhir"}</dt><dd>{activeAssignment ? assignmentLabel(activeAssignment.handler_snapshot) : detail.assignments[0] ? assignmentLabel(detail.assignments[0].handler_snapshot) : "Belum ditetapkan"}</dd></div>{followers ? <div><dt>Terdampak</dt><dd>{followers + 1} orang ({followers} mengikuti laporan ini)</dd></div> : null}{duplicates ? <div><dt>Laporan duplikat</dt><dd>{duplicates} laporan lain ditangani melalui laporan ini</dd></div> : null}</dl><p className="mt-5 whitespace-pre-wrap leading-7">{String(ticket.description)}</p></section>
+        <section className="panel p-5 sm:p-6"><h2 className="card-title text-lg"><Info aria-hidden="true" className="card-title-icon" size={20} />Detail masalah</h2><dl className="detail-grid mt-5"><div><dt>Domain layanan</dt><dd>{String(ticket.service_domain_name)}</dd></div><div><dt>Lokasi</dt><dd>{ticket.room_name ? `${String(ticket.building_name)} - ${String(ticket.room_name)}` : "Layanan jarak jauh"}{ticket.room_id && actor.role === "COORDINATOR" ? <Link className="mt-1 block text-sm font-semibold text-[var(--accent-strong)]" href={`/app/rooms/${String(ticket.room_id)}`}>Riwayat ruangan</Link> : null}</dd></div><div><dt>Fasilitas</dt><dd>{ticket.facility_name ? String(ticket.facility_name) : "Tidak ditentukan"}</dd></div><div><dt>Kategori</dt><dd>{ticket.category_name ? String(ticket.category_name) : "Belum ditriage"}</dd></div><div><dt>Prioritas</dt><dd>{ticket.priority ? labelOf(priorityLabels, ticket.priority) : "Belum ditentukan"}</dd></div><div><dt>{activeAssignment || !detail.assignments.length ? "Pelaksana aktif" : "Pelaksana terakhir"}</dt><dd>{activeAssignment ? assignmentLabel(activeAssignment.handler_snapshot) : detail.assignments[0] ? assignmentLabel(detail.assignments[0].handler_snapshot) : "Belum ditetapkan"}{vendor ? <VendorContact ticketNumber={String(ticket.ticket_number)} vendor={vendor} /> : null}</dd></div>{followers ? <div><dt>Terdampak</dt><dd>{followers + 1} orang ({followers} mengikuti laporan ini)</dd></div> : null}{duplicates ? <div><dt>Laporan duplikat</dt><dd>{duplicates} laporan lain ditangani melalui laporan ini</dd></div> : null}</dl><p className="mt-5 whitespace-pre-wrap leading-7">{String(ticket.description)}</p></section>
         {duplicateOf ? <DuplicateNotice canOpen={actor.role === "COORDINATOR"} target={duplicateOf} /> : null}
         {ticket.status === "CLOSED" || feedback || followUpHref ? <TicketFeedback canRate={canRate} feedback={feedback} followUpHref={followUpHref} ticketId={ticketId} /> : null}
         <TicketTabs initial={initialTab} tabs={tabs} />
       </div>
-      <div className="lg:sticky lg:top-6"><TicketActions role={actor.role} recordsWork={recordsWork} duplicateOptions={duplicateOptions} ticketId={ticketId} status={String(ticket.status)} version={Number(ticket.version)} buildingId={ticket.building_id ? String(ticket.building_id) : undefined} categoryId={ticket.category_id ? String(ticket.category_id) : undefined} serviceDomainId={String(ticket.service_domain_id)} pendingResolutionId={pendingResolution ? String(pendingResolution.id) : undefined} originType={String(ticket.origin_type)} targetAt={ticket.target_at ? (ticket.target_at as Date).toISOString() : undefined} /></div>
+      <div className="lg:sticky lg:top-6"><TicketActions role={actor.role} recordsWork={recordsWork} duplicateOptions={duplicateOptions} ticketId={ticketId} status={String(ticket.status)} version={Number(ticket.version)} buildingId={ticket.building_id ? String(ticket.building_id) : undefined} categoryId={ticket.category_id ? String(ticket.category_id) : undefined} serviceDomainId={String(ticket.service_domain_id)} pendingResolutionId={pendingResolution ? String(pendingResolution.id) : undefined} verifiesOwnResult={verifiesOwnResult} originType={String(ticket.origin_type)} targetAt={ticket.target_at ? (ticket.target_at as Date).toISOString() : undefined} /></div>
     </div>
   </div>;
 }

@@ -24,7 +24,7 @@ export async function ticketDetail(tx: TransactionSql, ticketId: string) {
 
   const [assignments, workLogs, resolutions, comments, history, attachments] = await Promise.all([
     tx`
-      select id, handler_type, handler_snapshot, assigned_at, ended_at, status, reason, end_reason
+      select id, handler_type, vendor_id, handler_snapshot, assigned_at, ended_at, status, reason, end_reason
       from app.ticket_assignments where ticket_id = ${ticketId} order by assigned_at desc
     `,
     tx`
@@ -39,7 +39,7 @@ export async function ticketDetail(tx: TransactionSql, ticketId: string) {
     tx`
       select resolution.id, resolution.finding, resolution.action_summary, resolution.test_result,
         resolution.no_photo_reason, resolution.occurred_at, resolution.recorded_at, resolution.status,
-        resolution.performer_snapshot,
+        resolution.performer_snapshot, resolution.recorded_by,
         verification.id as verification_id, verification.decision, verification.notes as verification_notes,
         verification.verified_at, app.display_name(verification.verified_by) as verified_by_name
       from app.resolutions resolution
