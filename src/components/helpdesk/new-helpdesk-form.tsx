@@ -4,10 +4,10 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 import { KnownIssues } from "@/components/announcements/announcement-views";
+import { uploadPhoto } from "@/lib/attachments/upload-photo";
 import { ClientApiError, mutateApi } from "@/lib/http/client";
 import { announcementApplies, type Announcement } from "@/modules/announcements/model";
 import { showFieldErrors } from "@/lib/http/field-errors";
-import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
 type Category = { id: string; name: string; requires_location: boolean; domain_name: string; service_domain_id: string };
 type Room = { id: string; code: string; name: string; building_name: string; building_id: string };
@@ -27,20 +27,6 @@ export function NewHelpdeskForm({ categories, rooms, related, initialRoomId, ann
   const [error, setError] = useState<string>();
   const selectedCategory = categories.find((category) => category.id === categoryId);
 
-  async function upload(file: File) {
-    const intent = await mutateApi<{
-      attachment: { id: string; bucket: string };
-      upload: { path: string; token: string };
-    }>("/api/v1/attachments/upload-intents", { purpose: "REPORT", mime_type: file.type, size_bytes: file.size });
-    const supabase = createBrowserSupabaseClient();
-    const { error: uploadError } = await supabase.storage
-      .from(intent.attachment.bucket)
-      .uploadToSignedUrl(intent.upload.path, intent.upload.token, file, { contentType: file.type });
-    if (uploadError) throw new Error("Lampiran gagal diunggah. Coba kembali.");
-    await mutateApi(`/api/v1/attachments/${intent.attachment.id}/complete`, {});
-    return intent.attachment.id;
-  }
-
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formElement = event.currentTarget;
@@ -50,7 +36,7 @@ export function NewHelpdeskForm({ categories, rooms, related, initialRoomId, ann
       const attachmentIds: string[] = [];
       for (let index = 0; index < files.length; index += 1) {
         setProgress(`Mengunggah lampiran ${index + 1} dari ${files.length}…`);
-        attachmentIds.push(await upload(files[index]));
+        attachmentIds.push(await uploadPhoto(files[index], "REPORT", { failure: "Lampiran gagal diunggah. Coba kembali." }));
       }
       setProgress("Menyimpan permintaan…");
       const ticket = await mutateApi<{ id: string }>("/api/v1/helpdesk", {

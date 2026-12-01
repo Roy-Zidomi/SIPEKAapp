@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
-import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { uploadPhoto } from "@/lib/attachments/upload-photo";
 import { ClientApiError, getApi, mutateApi } from "@/lib/http/client";
 import { showFieldErrors } from "@/lib/http/field-errors";
 import { KnownIssues } from "@/components/announcements/announcement-views";
@@ -53,22 +53,6 @@ export function NewTicketForm({ related, initialLocation, announcements = [], fa
       .then((data) => setFacilities(data.items)).catch((caught) => setError(caught.message));
   }, [roomId]);
 
-  async function upload(file: File) {
-    const intent = await mutateApi<{
-      attachment: { id: string; bucket: string };
-      upload: { path: string; token: string };
-    }>("/api/v1/attachments/upload-intents", {
-      purpose: "REPORT", mime_type: file.type, size_bytes: file.size,
-    });
-    const supabase = createBrowserSupabaseClient();
-    const { error: uploadError } = await supabase.storage
-      .from(intent.attachment.bucket)
-      .uploadToSignedUrl(intent.upload.path, intent.upload.token, file, { contentType: file.type });
-    if (uploadError) throw new Error("Foto gagal diunggah. Coba kembali.");
-    await mutateApi(`/api/v1/attachments/${intent.attachment.id}/complete`, {});
-    return intent.attachment.id;
-  }
-
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPending(true); setError(undefined);
@@ -78,7 +62,7 @@ export function NewTicketForm({ related, initialLocation, announcements = [], fa
       const attachmentIds: string[] = [];
       for (let index = 0; index < files.length; index += 1) {
         setProgress(`Mengunggah foto ${index + 1} dari ${files.length}…`);
-        attachmentIds.push(await upload(files[index]));
+        attachmentIds.push(await uploadPhoto(files[index], "REPORT"));
       }
       setProgress("Menyimpan laporan…");
       const ticket = await mutateApi<{ id: string }>("/api/v1/tickets", {
